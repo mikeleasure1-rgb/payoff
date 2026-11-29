@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" id="tcDark">
 <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)" id="tcLight">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v3-8-2">
+<meta name="payoff-build" content="payoff-v3-8-3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -10817,6 +10817,52 @@ if(!data.settings.onboarded)openOnboarding(0);
 /* clear a field's error as soon as the person edits it */
 document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)return;var er=document.getElementById(el.id+'-e');if(er&&er.textContent){er.textContent='';el.removeAttribute('aria-invalid');}});
 
+</script>
+<style id="v381-css">
+/* V3.8.1 hotfix: sharing is blocked while the passcode lock is on and the passcode is under 8 characters */
+.sh-full[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#v381Msg{margin:10px 0 0;font-size:.9rem}
+#v381Msg[hidden]{display:none}
+</style>
+<script id="v381-js">
+/* V3.8.1 hotfix. While the passcode lock is on, Copy, Messages and QR need a passcode of 8+ characters.
+   Wraps shNeedLink (all three actions, and Copy on the QR page, go through it) and shRefreshLink; engine logic is untouched. */
+(function(){
+  var MSG='Enter a passcode of 8+ characters to share a locked link';
+  function lockOn(){var l=document.getElementById('shLock');return !!(l&&l.getAttribute('aria-checked')==='true');}
+  function passLen(){var i=document.getElementById('shPassIn');return i?String(i.value||'').length:0;}
+  function blocked(){return lockOn()&&passLen()<(typeof SH_MIN==='number'?SH_MIN:8);}
+  function apply(){
+    try{
+      var bl=blocked(),ids=['shCopy','shMsg','shQrBtn'];
+      ids.forEach(function(id){var b=document.getElementById(id);if(!b)return;if(bl)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');});
+      if(bl){var ln=document.getElementById('shLen');if(ln)ln.textContent='';}
+      var anchor=document.getElementById('shCopy');
+      if(!anchor)return;
+      var m=document.getElementById('v381Msg');
+      if(!m){m=document.createElement('p');m.id='v381Msg';m.className='small muted';m.setAttribute('role','status');anchor.parentNode.insertBefore(m,anchor);}
+      m.textContent=bl?MSG:'';m.hidden=!bl;
+    }catch(e){}
+  }
+  if(typeof shNeedLink==='function'){
+    var _need=shNeedLink;
+    shNeedLink=async function(){
+      if(blocked()){apply();var i=document.getElementById('shPassIn');try{if(i)i.focus();}catch(e){}try{toast(MSG);}catch(e){}return null;}
+      var L=await _need.apply(this,arguments);
+      /* lock on: only ever return a locked link (kind 'p'); never an unlocked one */
+      if(lockOn()&&(!L||L.kind!=='p'))return null;
+      return L;
+    };
+  }
+  if(typeof shRefreshLink==='function'){
+    var _ref=shRefreshLink;
+    shRefreshLink=async function(){
+      apply();
+      try{return await _ref.apply(this,arguments);}finally{apply();}
+    };
+  }
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='shPassIn')apply();});
+})();
 </script>
 </body>
 </html>

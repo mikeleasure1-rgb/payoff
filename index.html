@@ -1963,6 +1963,63 @@ html, body { overflow-x: hidden; }
 }
 .v4-cal-key .note { margin-top: 4px; }
 
+/* V4.0.1 TOD-D4 (vertical text on PC). Root cause: the TOD-D1 rail grid
+   above flattens .pdr-tx (display:contents) but never placed the
+   "Extra to <debt>" row's .pd-match line ("✓ Matches the Plan tab"), so it
+   was auto-placed into the amount column, widened it to ~207px and left the
+   name/note column at 0px: one letter per line. Place it under the note. */
+@media (min-width: 1100px) {
+  #rail .pdr-b > .pdn { grid-row: 1 / 4; }
+  #rail .pdr-b .pd-match { grid-column: 2 / -1; grid-row: 3; min-width: 0; }
+  #rail .pdr-b .v39paid { grid-row: 4; }
+}
+/* TOD-D4b: even without that line, the ~210-260px rail (1024-1440) left the
+   name/note column only ~86-158px beside the right-hand amount. When the
+   row is narrow, stack the amount under the name so name + note get the
+   full width. Layout only; phone (#payCard) and wide rails (1920) unchanged. */
+#rail .pdr { container-type: inline-size; }
+@container (max-width: 280px) {
+  #rail .pdr-b {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  #rail .pdr-b > .pdn { grid-column: 1; grid-row: 1 / 5; }
+  #rail .pdr-b > .pdr-tx { display: contents; }
+  #rail .pdr-b .pdr-n { grid-column: 2; grid-row: 1; min-width: 0; }
+  #rail .pdr-b > .pdr-v { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: start; }
+  #rail .pdr-b .pdr-s { grid-column: 2; grid-row: 3; min-width: 0; }
+  #rail .pdr-b .pd-match { grid-column: 2; grid-row: 4; min-width: 0; }
+  #rail .pdr-b .v39paid {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+    margin-top: 6px;
+    box-sizing: border-box;
+  }
+}
+/* TOD-D4c: the due checklist lower in the same rail card (ul.ck >
+   button.ckrow) had the same squeeze: .tx only ~78-114px beside the amount at
+   1024-1440. Same rule: when the row is narrow, the amount goes under the
+   name. Layout only; phone (#payCard in the main column) unchanged. */
+#rail .ck > li { container-type: inline-size; }
+@container (max-width: 330px) {
+  #rail .ckrow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  #rail .ckrow > .box { grid-column: 1; grid-row: 1 / 3; }
+  #rail .ckrow > .tx { grid-column: 2; grid-row: 1; min-width: 0; }
+  #rail .ckrow > .am { grid-column: 2; grid-row: 2; justify-self: start; }
+}
+
 </style>
 </head>
 <body>
@@ -8130,7 +8187,7 @@ function pdRows(P){
     var sub=(i===0?pdWhy(x.id):'Then the next in line, since '+esc(shortName(r.extras[0].id))+' is paid off.');
     if(cb)sub='<b class="pd-by">Send by '+esc(dWk(cb.by))+'</b>, before the statement closes '+esc(dShort(cb.close))+'. '+sub;
     var pace=pdPlanPace(),xl=pdLeftLabel();
-    sub=(sub?sub+' ':'')+'<span class="pd-xnote" id="pdXNote">'+esc(xl.charAt(0).toUpperCase()+xl.slice(1))+' after bills, holds and cushion.'+(pace?' Your Plan tab pace: about '+money0(pace.per)+' per check ('+money0(pace.mo)+'/mo).':'')+'</span>';
+    sub=(sub?sub+' ':'')+'<span class="pd-xnote" id="pdXNote">'+esc(xl.charAt(0).toUpperCase()+xl.slice(1))+' after bills, holds and cushion.'+(pace?' Your Plan tab pace: about '+money0(pace.per)+' extra per check ('+money0(pace.extraMo)+'/mo extra).':'')+'</span>';
     rows.push({key:'x:'+x.id,name:'Extra to '+esc(shortName(x.id)),aria:(x.done?'Paid ':'Pay ')+pdM2(x.amt)+' to '+shortName(x.id),sub:sub,c:x.amt,paid:!!x.done,x:1});});
   if(!r.short&&r.extra===0&&hasPlan()&&P.r.pool===0&&PD().extraPct===0)rows.push({key:'',name:'Extra to debt',aria:'',sub:'Off: your extra share is 0%.',c:0,paid:false,info:1});
   return rows.map(function(o){if(o.info)return '<li class="pdr info"><div class="pdr-b"><span class="pdn" aria-hidden="true">–</span><span class="pdr-tx"><span class="pdr-n">'+o.name+'</span><span class="pdr-s">'+o.sub+'</span></span><b class="num pdr-v">$0</b></div></li>';if(!o.paid)n++;return pdRow(n,o);}).join('');

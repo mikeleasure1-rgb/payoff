@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" id="tcDark">
 <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)" id="tcLight">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-0">
+<meta name="payoff-build" content="payoff-v4-0-2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -3478,14 +3478,7 @@ function fld(id,label,val,o){
   o=o||{};
   return '<div class="f"><label for="'+id+'">'+label+(o.chip?' '+EST:'')+'</label>'+(o.hint?'<div class="small muted" style="margin:-2px 0 6px">'+o.hint+'</div>':'')+'<input id="'+id+'" type="'+(o.type||'text')+'" '+(o.type==='date'?'':'inputmode="'+(o.mode||'decimal')+'" ')+'autocomplete="off" value="'+esc(val==null?'':val)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.max?' maxlength="'+o.max+'"':'')+'><div class="err" id="'+id+'-e" role="alert"></div></div>';
 }
-function openSheet(title,body,onSave,opts){
-  opts=opts||{};var d=$('sheet');
-  d.innerHTML='<form method="dialog" class="sheet" id="sheetForm" novalidate><div class="grab" aria-hidden="true"></div><div class="hd"><h2 id="sheetTitle">'+esc(title)+'</h2><button class="btn ghost" type="button" id="sheetX" aria-label="Close">Close</button></div>'+body+'<div class="btns"><button class="btn primary" type="submit" id="sheetOk">'+(opts.ok||'Save')+'</button>'+(opts.extra||'')+'<button class="btn" type="button" id="sheetCancel">Cancel</button></div></form>';
-  $('sheetX').onclick=$('sheetCancel').onclick=function(){d.close();};
-  $('sheetForm').onsubmit=function(e){e.preventDefault();if(onSave()!==false)d.close();};
-  if(!d.open)d.showModal();
-  d.scrollTop=0;
-}
+
 $('sheet').addEventListener('click',function(e){if(e.target===this)this.close();});
 function confirmBox(title,msg,okLabel,fn,focusOk){
   var d=$('confirmDlg');
@@ -3525,47 +3518,10 @@ function readDebt(p,d,kind,isNew){
   d._prev=prev;return true;
 }
 function newDebtObj(){return {id:'n'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),kind:'card',name:'',balance:null,start:null,apr:null,min:null,limit:null,dueDay:1,est:{},note:''};}
-function openDebt(id){
-  var d=data.debts.filter(function(x){return x.id===id;})[0],isNew=!d;
-  if(isNew)d=newDebtObj();
-  var plan=(d.kind==='card'||d.kind==='car');
-  openSheet(isNew?'Add a debt':'Edit '+d.name,debtFields('e',d,isNew),function(){
-    var kind=isNew?$('eKind').value:d.kind;
-    if(!readDebt('e',d,kind,isNew))return false;
-    var prev=d._prev;delete d._prev;
-    if(isNew)data.debts.push(d);
-    if(!isNew&&prev!==d.balance&&d.balance!==null)data.history.push({id:'h'+Date.now(),date:iso(today),debtId:d.id,name:d.name,amount:d.balance,type:'balance',prev:prev,note:'Balance updated'});
-    commit('Saved');
-  },{extra:(!isNew?'<button class="btn danger" type="button" id="eDel">Delete</button>':'')});
-  var del=$('eDel');if(del)del.onclick=function(){$('sheet').close();var ix=data.debts.indexOf(d);data.debts=data.debts.filter(function(x){return x.id!==d.id;});commit('Deleted '+d.name,{undo:function(){data.debts.splice(Math.min(ix,data.debts.length),0,d);commit('Brought back '+d.name);}});};
-}
+
 /* ---------- backup ---------- */
-function exportJSON(){return JSON.stringify({app:'payoff-share',version:1,exportedAt:new Date().toISOString(),data:data},null,2);}
-function openBackup(mode){
-  var json=exportJSON();
-  var body=(mode==='export'?'<p class="small muted">This file has your private numbers. Keep it somewhere safe. You can import it later, or on another device.</p><div class="btns"><button class="btn primary" type="button" id="bDl">Download file</button><button class="btn" type="button" id="bCp">Copy to clipboard</button></div><div class="f"><label for="bTxt">Or copy it from here</label><textarea id="bTxt" rows="5" readonly style="font-size:16px"></textarea></div>':
-   '<p class="small muted">Pick a backup file you saved earlier, or paste it below. This replaces what’s on this device now.</p><div class="f"><label for="bFile">Backup file</label><input id="bFile" type="file" accept="application/json,.json" style="font-size:16px;min-height:48px"></div><div class="f"><label for="bPaste">Or paste the backup text</label><textarea id="bPaste" rows="5" style="font-size:16px"></textarea><div class="err" id="bPaste-e" role="alert"></div></div>');
-  openSheet(mode==='export'?'Export backup':'Import backup',body,function(){
-    if(mode==='export')return true;
-    var t=$('bPaste').value.trim();if(!t){setErr('bPaste','Choose a file or paste the backup text');return false;}
-    return doImport(t);
-  },{ok:mode==='export'?'Done':'Import',extra:''});
-  if(mode==='export'){
-    $('bTxt').value=json;
-    $('bDl').onclick=function(){var bad=function(){toast('Couldn’t download. Copy it from the box instead.');};try{saveFile(new Blob([json],{type:'application/json'}),'payoff-data-'+iso(today)+'.json','application/json').then(function(r){if(r==='cancelled')return;markBackup();toast(r==='shared'?'Backup ready. Pick Save to Files or a place to keep it.':'Backup downloaded');},bad);}catch(e){bad();}};
-    $('bCp').onclick=function(){try{navigator.clipboard.writeText(json).then(function(){markBackup();toast('Copied');},function(){$('bTxt').select();toast('Select and copy the text');});}catch(e){$('bTxt').select();toast('Select and copy the text');}};
-  }else{
-    $('bFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>2e6){setErr('bPaste','That file is too big to be a backup');return;}var r=new FileReader();r.onload=function(){$('bPaste').value=String(r.result||'');};r.readAsText(f);};
-  }
-}
-function doImport(t){
-  var n;
-  try{n=normalize(JSON.parse(t));}
-  catch(e){setErr('bPaste','That doesn’t look like a backup from this app. Nothing was changed.');return false;}
-  setErr('bPaste','');
-  var undo=undoSnap();data=n;offset=0;try{$('sheet').close();}catch(e){}syncInputs();silentWins();showTab(data.settings.tab);commit('Backup imported ('+n.debts.length+' debts, '+n.history.length+' logged payment'+(n.history.length===1?'':'s')+')',{undo:undo});
-  return false;
-}
+
+
 
 /* ===== Toast, money moves, wins, Debts + Money screens, sheets, onboarding ===== */
 var toastT,toastUndo=null;
@@ -3677,18 +3633,13 @@ function coverGap(){
   return data.debts.filter(function(d){return d.balance>0.005&&(d.apr||0)>0&&d.min>0&&d.min<=d.balance*d.apr/1200+0.005;}).map(function(d){
     var intr=d.balance*d.apr/1200;return {d:d,intr:intr,need:Math.ceil(intr+0.01*d.balance)};});
 }
-function gentleNever(){
-  var g=coverGap();
-  if(!g.length)return 'Right now each month’s interest is a bit more than this payment, so the balance can’t go down yet. A little more each month gets it moving.';
-  var x=g[0],o=g.length>1?' The same goes for '+(g.length-1===1?'one other debt':(g.length-1)+' other debts')+'.':'';
-  return esc(x.d.name||'This debt')+': the '+money0(x.d.min)+' minimum is less than the '+money0(x.intr)+' of interest it adds each month, so the balance can’t go down yet. Paying about '+money0(x.need)+' a month would start to bring it down.'+o;
-}
+
 function neverLine(d,pay,bal){
   var intr=bal*(d.apr||0)/1200;
   if(pay>0&&pay<=intr+0.005)return 'This payment ('+money2(pay)+') is less than the '+money2(intr)+' of interest this adds each month, so the balance can’t go down yet. Paying about '+money0(Math.ceil(intr+0.01*bal))+' a month would start to bring it down.';
   return 'At the current plan payment this balance can’t go down yet (the interest is '+money2(intr)+' a month). A little more toward it would get it moving.';
 }
-function pctPaid(d){return (d.start>0&&d.balance!==null)?Math.max(0,Math.min(100,Math.round((1-d.balance/d.start)*100))):0;}
+
 function dueTxt(d){return ord(d.dueDay||1)+(d.est&&d.est.due?' (guess)':'');}
 function renderDebts(){
   var act=planList().filter(function(d){return d.balance>0.005;}).map(function(d){return {id:d.id,apr:d.apr||0,bal:d.balance};});
@@ -3830,25 +3781,8 @@ function loadSample(){
   syncInputs();showTab('today');commit('Example data loaded');
 }
 /* back to a brand-new, empty app (used by Delete my data and Clear example data) */
-function wipeAll(msg,keepThemePref){
-  try{LASTWIPE=JSON.stringify(data);}catch(e){LASTWIPE=null;}
-  try{localStorage.removeItem(KEY);if(!keepThemePref)localStorage.removeItem(TKEY);}catch(e){}
-  data=starter();offset=0;OB={step:0};
-  $('cStart').value='';$('cEnd').value='';
-  try{$('sheet').close();}catch(e){}
-  syncInputs();compute();showTab('today');renderAll();
-  if(msg)toast(msg,LASTWIPE?{undo:function(){try{data=normalize(JSON.parse(LASTWIPE));}catch(e){return;}LASTWIPE=null;save();syncInputs();try{$('onb').close();}catch(e){}showTab(data.settings.tab);renderAll();toast('Your data is back');}}:undefined);
-  openOnboarding(0);
-}
-function openOnboarding(step){
-  OB.step=step||0;var d=$('onb');renderOnb();if(!d.open)d.showModal();var t=$('onbT');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true});}
-}
-function allInInfo(){
-  /* what the sliders give with all of your extra income going to debt: read it, then put everything back */
-  var s=data.settings,sl0=s.sl,sc0=s.scenario;s.sl={ot:0,rentPct:100,extra:0};s.scenario='auto';compute();
-  var r={date:C.df&&C.df.date?C.df.date:null,pay:C.cur&&C.cur.payment?C.cur.payment:0};r.fit=fitFor(r.pay);
-  s.sl=sl0;s.scenario=sc0;compute();return r;
-}
+
+
 /* the guided steps live in input.js */
 
 /* ===== Guided input: one question per screen, shared by first-run setup and the Money tab ===== */
@@ -3902,46 +3836,10 @@ function draftCash(mut){
   try{c=cashflow();}finally{data=real;}return c;
 }
 function outOf(c){return c.bills+c.wb+c.mort+c.loan+(c.cushion||0);}
-function barHtml(c){
-  var neg=isShort(c);
-  return '<div class="lb-row"><span class="lb-l">Left for debt each month</span><b class="num lb-n" id="lbN">'+money0(c.avail)+'</b></div><div class="small muted" id="lbS">'+money0(c.income)+' coming in − '+money0(outOf(c))+' going out'+(c.setAside>0?' − '+money0(c.setAside)+' held for taxes':'')+'</div>'+(neg?'<div class="lb-neg" id="lbW">'+(c.avail<0?'You’re '+money0(-availR(c))+' short this month, before any debt payment. ':'After bills you have '+money0(availR(c))+', but your minimums are '+money0(minsTotal())+'. ')+'You’re '+money0(shortAmt(c))+' short even at minimums. Check the numbers or keep going.</div>':'');
-}
+
 function barWanted(){return OB.mode==='wizard'?!!BAR_WIZ[OB.step]:!!BAR_SHEET[OB.step];}
-function updateBar(){
-  var b=$('liveBar');if(!b)return;
-  if(OB.step==='review'&&OB.mode==='wizard'){
-    var rc=cashflow();
-    if(isShort(rc)){b.hidden=false;b.className='livebar neg';b.innerHTML=shortHeadline(rc)+'<div class="small muted" id="lbR">Tap Change on your pay or bills, or start now and fix it from Money.</div>';}
-    else b.hidden=true;
-    return;
-  }
-  if(!barWanted()){b.hidden=true;return;}
-  var c=draftCash(function(d){draftStep(d);});
-  b.hidden=false;b.className='livebar'+(isShort(c)?' neg':'');b.innerHTML=barHtml(c);
-}
-function draftStep(d){
-  var id=OB.step,inc=d.income;
-  if(id==='pay'||id==='partnerPay'){
-    var who=id==='pay'?'you':'partner',v=readPayVals(who),f=id==='pay'?(chipVal('freq2')||inc.freq):(chipVal('pf')||inc.partnerFreq);
-    var net=payCalc(v,pyOf(f)).net;
-    if(who==='you'){inc.youCheck=net;inc.freq=f;}else{inc.partnerCheck=net;inc.partnerFreq=f;inc.partnerOn=true;}
-    refreshBills(d);
-  }else if(id==='partnerKeeps'){var k=pnum('pk');d.partnerBudget=k>0?[{name:'Kept by partner',amount:k}]:[];}
-  else if(id==='cushion'){d.settings.cushion=pnum('cu');}
-  else if(id==='billsTotal'){var bt=pnum('bt');d.bills=bt>0?[{name:QUICK_BILL,amount:bt,freq:'monthly',entered:bt}]:[];d.debts=d.debts.filter(function(x){return !x.asBill;});}
-  else if(id==='extraAmt'){inc.rent=pnum('xa');}
-  else if(id==='extraTax'){inc.setAsidePct=chipVal('tax')==='yes'?Math.min(100,pnum('xt')):0;}
-  else if(id==='bills'||id==='billOne'){
-    var py=pyOf(inc.freq),rows=readRows(),out=[],tr=0,keep={};
-    rows.forEach(function(r){var m=billMonthly(r.val,r.freq,py);if(r.track&&r.debtId)keep[r.debtId]=1;out.push({name:r.name,amount:m,freq:r.freq,entered:r.val,track:r.track});});
-    if(id==='billOne'){var i=OB.bi;if(out.length){d.bills[i]={name:out[0].name,amount:out[0].amount,freq:out[0].freq,entered:out[0].entered};}else d.bills.splice(i,1);}
-    else{
-      d.bills=out.filter(function(x){return !x.track;}).map(function(x){return {name:x.name,amount:x.amount,freq:x.freq,entered:x.entered};});
-      d.debts=d.debts.filter(function(x){return !x.asBill;});
-      out.filter(function(x){return x.track;}).forEach(function(x){d.debts.push({id:'dm',kind:'mortgage',name:'Mortgage',balance:null,start:null,apr:null,min:x.amount,limit:null,dueDay:1,est:{},note:'',asBill:true});});
-    }
-  }
-}
+
+
 /* ----- pay entry (you or partner) ----- */
 function taxPY(who){return pyOf(who==='you'?(chipVal('freq2')||data.income.freq):(chipVal('pf')||data.income.partnerFreq));}
 /* Finance Dude's estimateWithholding (tax-withholding.js, IRS Pub. 15-T 2026 + FICA + Virginia), called AS-IS. Salary / before-tax mode passes the gross as 1 hour at that rate. */
@@ -3953,15 +3851,7 @@ function taxEstimate(v,py,gross){
       state:v.state==='VA'?'VA':'OTHER',otherStatePct:v.state==='NONE'?0:(v.otherPct>=0?v.otherPct:4),otOver40:h&&v.ot===true});
   }catch(e){return null;}
 }
-function readPayVals(who){
-  var mode=chipVal('pm')||'deposit';
-  var v={mode:mode,typ:pnum('pTyp'),amount:mode==='before'?pnum('pGross'):mode==='deposit'?pnum('pDep'):mode==='varies'?pnum('pLow'):null,tax:pm('pTax',{}).ok&&pm('pTax',{}).val!=null?pm('pTax',{}).val:20,rate:pnum('pRate'),hours:pnum('pHours'),rateBefore:(chipVal('rb')||'before')==='before',ot:chipVal('otq')==='yes',filing:chipVal('fst')||'single',two:!!($('pTJ')&&$('pTJ').checked),state:chipVal('sst')||'VA',otherPct:(pm('pOth',{max:30}).ok&&pm('pOth',{max:30}).val!=null)?pm('pOth',{max:30}).val:4};
-  if(OB.taxAuto&&(mode==='before'||(mode==='hourly'&&v.rateBefore))){
-    var w=who||(OB.step==='partnerPay'?'partner':'you'),py=taxPY(w),g=payCalc(v,py).gross,e=taxEstimate(v,py,g);
-    if(e)v.netAuto=e.net;
-  }
-  return v;
-}
+
 /* hours are always typed as hours in a normal WEEK; the paycheck's hours = weekly hours x 52 / paychecks a year */
 var PAY_WEEKS={weekly:'1 week',biweekly:'2 weeks',semimonthly:'about 2.17 weeks',monthly:'about 4.33 weeks'};
 function hrsFmt(n){return String(Math.round(n*10)/10);}
@@ -3971,17 +3861,7 @@ function hoursHint(who){
   if(h>0)el.textContent='That’s '+hrsFmt(h*52/py)+' hours per paycheck ('+(PAY_WEEKS[f]||'2 weeks')+').';
   else el.textContent='Hours you work in a normal week, not the whole paycheck. Most full-time jobs are 40.';
 }
-function payLiveText(who){
-  var v=readPayVals(who),f=who==='you'?(chipVal('freq2')||data.income.freq):(chipVal('pf')||data.income.partnerFreq),py=pyOf(f),r=payCalc(v,py);
-  if(!(r.net>0))return '';
-  var m='about '+money0(r.monthly)+' a month';
-  if(v.mode==='deposit')return 'That’s '+m+'.';
-  if(v.mode==='varies')return 'We’ll plan with your low check, '+money0(r.net)+' each payday, '+m+'. Better weeks are extra.';
-  if(v.mode==='before')return 'After about '+Math.round(v.tax*10)/10+'% tax: '+money0(r.net)+' each payday, '+m+'.';
-  var wkH=hrsFmt(v.hours),pw=PAY_WEEKS[f]||'2 weeks',hd=wkH+' hrs/week × '+pw+' = '+hrsFmt(r.hrs)+' hours';
-  var base=r.ot>0?hd+' ('+hrsFmt(r.reg)+' regular + '+hrsFmt(r.ot)+' overtime) → '+fm(r.gross):hd+' → '+fm(r.gross);
-  return v.rateBefore?fm(v.rate)+'/hr: '+base+' before tax. After about '+Math.round(v.tax*10)/10+'% tax: '+money0(r.net)+' each payday, '+m+'.':fm(v.rate)+'/hr: '+base+' each payday, '+m+'.';
-}
+
 /* IRS-table tax estimate for the pay step: fills the tax % (whole number) while the user has not typed their own */
 /* after a tax tap or a finished field, bring the % box, the estimate and the take-home line up above the sticky Next */
 function taxReveal(){
@@ -4009,32 +3889,7 @@ function taxRefresh(who){
   src.textContent='Estimate based on IRS '+TAX_UI_YEAR+' tables. It estimates what a paycheck withholds, not your final tax bill. Your pay stub is the final word.';
   var more=$('pTaxMore');if(more)more.textContent='Uses the IRS Pub. 15-T '+TAX_UI_YEAR+' percentage method (Form W-4 2020 or later), 6.2% Social Security and 1.45% Medicare'+(v.state==='VA'?', and Virginia’s published formula':v.state==='OTHER'?', and a flat '+v.otherPct+'% for your state (a rough guess)':'')+'. Your W-4, pre-tax deductions and credits can change it.';
 }
-function payBody(who){
-  var inc=data.income,inp=cleanInp(inc.inp&&inc.inp[who]),py=who==='you'?inc.youCheck:inc.partnerCheck,f=who==='you'?inc.freq:inc.partnerFreq;
-  var you=who==='you',pick=OB.v['pm'+who]||inp.mode;
-  var dep=inp.mode==='deposit'?(inp.amount!=null?inp.amount:py):py,gross=inp.mode==='before'?inp.amount:null;
-  var h='';
-  if(!you||OB.mode==='sheet'){
-    var cur=you?(inc.youCheck>0?inc.freq:''):(OB.v.pf||(inc.partnerCheck>0?inc.partnerFreq:''));
-    h+='<div class="lbl" id="pfL" style="margin-top:14px">'+(you?'How often are you paid?':'How often are they paid?')+'</div>'+chipsHtml(you?'freq2':'pf',FREQ_OPTS.map(function(o){return [o[0],o[1]];}),cur||'',{label:'Pay frequency',cls:'sm'});
-  }
-  h+='<div id="pDepBox"'+(pick==='deposit'?'':' hidden')+'>'+mf('pDep',you?'Take-home pay each payday':'Their take-home pay each payday',nf(dep),{ph:'e.g. 1,500',hint:you?'We ask because everything is planned from the money that really reaches you.':'We ask so your plan counts everyone’s pay that goes to the bills.'})+'</div>';
-  h+='<div id="pVarBox"'+(pick==='varies'?'':' hidden')+'>'+mf('pLow',you?'A low take-home check, like a slow week':'Their low take-home check, like a slow week',nf(inp.mode==='varies'?inp.amount:null),{ph:'e.g. 900',hint:'Use a lower week so the plan holds up. We plan with this, and anything above it becomes a bonus.'})+mf('pTyp','A typical take-home check (optional)',nf(inp.typ),{ph:'e.g. 1,300',hint:'So you can see what a normal week looks like. It does not change the plan.'})+'</div>';
-  h+='<div id="pBefBox"'+(pick==='before'?'':' hidden')+'>'+mf('pGross',you?'Pay each payday before tax':'Their pay each payday before tax',nf(gross),{ph:'e.g. 1,800',hint:'On your paycheck this is called gross pay.'})+'</div>';
-  h+='<div id="pHrBox"'+(pick==='hourly'?'':' hidden')+'>'+mf('pRate','Hourly rate',nf(inp.rate),{ph:'e.g. 22',suf:'/hour',hint:'The rate on your paycheck or offer letter.'})+
-    '<div class="f"><label for="pHours" id="pHoursL">Hours you work each week</label><div class="mi np"><input id="pHours" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 40" value="'+esc(nf(inp.hours))+'" aria-describedby="pHours-h pHours-e" data-m="1"></div><div class="small muted hint" id="pHours-h"></div><div class="err" id="pHours-e" role="alert"></div></div>'+
-    '<div id="pOtBox" hidden><div class="lbl" style="margin-top:12px" id="pOtL">Are hours over 40 a week paid as overtime (1.5×)?</div>'+chipsHtml('otq',[['yes','Yes'],['no','No']],inp.ot===true?'yes':'no',{label:'Overtime paid at one and a half times',cls:'sm'})+'<p class="small muted" id="pOtH"></p></div>'+
-    '<div class="lbl" style="margin-top:12px">Is that rate before or after tax?</div>'+chipsHtml('rb',[['before','Before tax'],['after','After tax']],inp.rateBefore?'before':'after',{label:'Rate before or after tax',cls:'sm'})+'</div>';
-  OB.taxAuto=inp.taxAuto!==false;
-  h+='<div id="pTaxBox"'+((pick==='before'||(pick==='hourly'&&inp.rateBefore))?'':' hidden')+'><div id="pTaxIrs" class="taxblk"><div class="lbl">How do you file taxes?</div>'+chipsHtml('fst',[['single','Single'],['mfj','Married filing jointly'],['hoh','Head of household']],inp.filing,{label:'Federal filing status',cls:'sm'})+
-    '<label class="tj" for="pTJ"><input type="checkbox" id="pTJ"'+(inp.two?' checked':'')+'><span>Spouse works too / I have two jobs</span></label><p class="small muted">Tax is withheld at a higher rate than usual when you tick this (Form W-4, Step 2).</p>'+
-    '<div class="lbl" style="margin-top:12px">State income tax (optional)</div>'+chipsHtml('sst',[['VA','Virginia'],['OTHER','Other state (estimate)'],['NONE','No state income tax']],inp.state,{label:'State income tax',cls:'sm'})+'<div id="pOthBox"'+(inp.state==='OTHER'?'':' hidden')+'>'+mf('pOth','Your state’s income tax rate',nf(inp.otherPct),{nopre:true,suf:'%',ph:'e.g. 4',hint:'A rough estimate. Type your state’s rate, or 0 if it has no income tax.'})+'</div></div>'+mf('pTax','About how much tax comes out?',nf(inp.tax),{nopre:true,suf:'%',ph:'e.g. 20',hint:'Typical is 15 to 25. Not sure? 20 is a fair guess and we mark it as an estimate.'})+'</div>';
-  h+='<div id="pTaxEst" class="taxest" aria-live="polite" hidden><span class="chip est" id="pTaxTag">Estimate from IRS '+TAX_UI_YEAR+' withholding tables</span> <span id="pTaxBd"></span> <button type="button" class="lnk" id="pTaxUse" hidden>Use the IRS estimate</button><p class="small muted" id="pTaxSrc"></p><details class="taxmore"><summary>How this is estimated</summary><p class="small muted" id="pTaxMore"></p></details></div>';
-  h+='<p class="pnote" id="pNote" aria-live="polite" '+(pick==='deposit'?'hidden':'')+'>Payoff plans with take-home pay, the money that actually reaches your bank. Before-tax numbers are turned into take-home with the tax estimate above.</p>';
-  h+='<div class="plive" id="pLive" aria-live="polite"></div>';
-  h+='<div class="lbl" style="margin-top:18px">Pay isn’t a simple deposit? Enter it another way:</div>'+chipsHtml('pm',[['deposit','Bank deposit'],['varies','It changes'],['before','Before tax'],['hourly','Hourly']],pick,{label:'How to enter your pay',cls:'sm'});
-  return h;
-}
+
 function payTitle(who,mode){
   var you=who==='you',m=mode||OB.v['pm'+who]||cleanInp(data.income.inp&&data.income.inp[who]).mode,x=you?'your':'their';
   if(m==='before')return {t:you?'How much is your pay each payday before tax?':'How much is their pay each payday before tax?',s:'The amount on '+x+' paycheck before tax comes out. We take off the tax percent below to plan with what really reaches the bank.'};
@@ -4097,12 +3952,7 @@ function billRowHtml(r,i){
   if(r.track)h+='<div class="btk"><p class="small muted">Optional. Shows the loan on your Accounts tab. It never changes your monthly plan.</p>'+mf('bTB'+i,'How much is left on the loan?',r.track.bal,{ph:'e.g. 210,000'})+mf('bTR'+i,'Interest rate (APR)',r.track.apr,{nopre:true,suf:'%',ph:'e.g. 6.5'})+'</div>';
   return h+'</li>';
 }
-function billsBody(){
-  if(!OB.rows)OB.rows=OB.step==='billOne'?[billRowsInit.call(null)[0]].filter(Boolean):billRowsInit();
-  if(OB.step==='billOne')return '<div id="uBox" aria-live="polite"></div><ul class="brows" id="bRows"></ul>';
-  var used={};OB.rows.forEach(function(r){if(!r.custom)used[r.key]=1;});
-  return '<div id="uBox" aria-live="polite"></div><div class="lbl" style="margin-top:16px">Tap each bill you pay</div><div class="chips bgrid" id="bGrid" role="group" aria-label="Common bills">'+BILL_CHIPS.map(function(c){return '<button type="button" class="chip-btn" data-bchip="'+c[0]+'" aria-pressed="'+(!!used[c[0]])+'">'+icon(c[2])+'<span>'+esc(c[1])+'</span></button>';}).join('')+'<button type="button" class="chip-btn" data-bchip="other">'+icon('plus')+'<span>Other</span></button></div><ul class="brows" id="bRows"></ul><p class="note" id="bEmpty" hidden>No bills yet. Tap the ones you pay. You can add more later.</p>';
-}
+
 function syncRows(){
   (OB.rows||[]).forEach(function(r,i){
     var a=$('bA'+i);if(a)r.raw=a.value;var n=$('bN'+i);if(n)r.name=n.value;
@@ -4116,15 +3966,7 @@ function scrollClear(el){ /* keep the field clear of the live total bar and the 
   var over=r.bottom+28-f;if(over>0)bd.scrollTop+=over;
   r=el.getBoundingClientRect();if(r.top<top+8)bd.scrollTop-=(top+8-r.top);
 }
-function drawRows(focusId){
-  var ul=$('bRows');if(!ul)return;
-  ul.innerHTML=OB.rows.map(billRowHtml).join('');
-  OB.rows.forEach(function(r,i){updConv(i);});
-  var g=$('bGrid');if(g){var used={};OB.rows.forEach(function(r){if(!r.custom)used[r.key]=1;});g.querySelectorAll('[data-bchip]').forEach(function(b){if(b.dataset.bchip!=='other')b.setAttribute('aria-pressed',String(!!used[b.dataset.bchip]));});}
-  var e=$('bEmpty');if(e)e.hidden=OB.rows.length>0;
-  if(focusId){var el=$(focusId);if(el){el.focus({preventScroll:true});scrollClear(el);setTimeout(function(){scrollClear(el);},120);}}
-  updateBar();
-}
+
 function updConv(i){
   var r=OB.rows[i],el=$('bC'+i);if(!r||!el)return;
   var a=$('bA'+i),p=parseMoney(String(a?a.value:r.raw).replace(/^\s*\$\s*/,''),{}),q=fq(r.freq);
@@ -4191,56 +4033,8 @@ function promoLine(d){
 function ensureStarterBills(){var m=cashflow().you;if(!(m>0))return;if(!data.bills.length||data.bills.every(function(b){return b.est;}))data.bills=starterBills(m);}
 function userDebts(){return data.debts.filter(function(d){return !d.asBill;});}
 function debtName(label){var n=1;data.debts.forEach(function(d){if(d.name.indexOf(label+' ')===0)n++;});return label+' '+n;}
-function debtLine(d){
-  var plan=(d.kind==='card'||d.kind==='car'),bits=[];if(d.balance!=null)bits.push(money0(d.balance)+' owed');if(d.apr!=null&&d.apr>0)bits.push(d.apr+'%'+(d.est&&d.est.apr?' (estimate)':''));
-  bits.push(d.min!=null?money0(d.min)+'/month'+(d.est&&d.est.min?' (estimate)':''):(plan?'minimum is an estimate':''));var pl=promoLine(d);if(pl)bits.push(pl);
-  return '<li class="obd"><div><b>'+esc(d.name)+'</b><div class="small muted">'+bits.filter(Boolean).map(esc).join(' · ')+'</div></div><button class="lnk q" type="button" data-drm="'+esc(d.id)+'" aria-label="Remove '+esc(d.name)+'">Remove</button></li>';
-}
-function debtMode(){return (userDebts().length===0||OB.dAdd)?'form':'list';}
-function debtsBody(){
-  var list=userDebts().map(debtLine).join(''),h='<div id="uBox" aria-live="polite"></div>';
-  if(list)h+='<ul class="obdl" aria-label="Debts added">'+list+'</ul>';
-  if(debtMode()==='list')return h+'<button class="btn" type="button" data-dadd="1" style="width:100%;margin-top:14px;min-height:52px">'+icon('plus')+'Add another debt</button>';
-  if(!OB.nd){OB.nd=newDebtObj();OB.dk='card';OB.nameTouched=false;OB.nd.name=debtName('Credit card');}
-  var k=OB.dk||'card',loan=!(k==='card'||k==='promo'||k==='medical'),ty=k;
-  var P1='<div class="lbl" style="margin-top:16px">What kind of debt?</div>'+chipsHtml('dk',DEBT_TYPES.map(function(t){return [t[0],t[1]];}),k,{label:'Kind of debt',cls:'sm'}),
-    NAME=tf('odName','Name (you can rename it)',OB.nd.name,{max:60}),
-    BAL=mf('odBal',ty==='pay4'?'How much do you still owe?':'How much do you owe right now?','',{ph:'e.g. 2,500',hint:'The balance on your latest statement or app.'}),
-    PROMO='<div id="odPromoBox"'+(ty==='promo'?'':' hidden')+'><div class="f"><label for="odPromo">When does the 0% promo end?</label><input id="odPromo" type="date" aria-describedby="odPromo-h odPromo-e"><div class="small muted hint" id="odPromo-h">On your statement or card offer. We warn you 60 days before so the rate doesn’t surprise you.</div><div class="err" id="odPromo-e" role="alert"></div></div>'+mf('odAfter','Rate after the promo ends (optional)','',{nopre:true,suf:'%',ph:'e.g. 24.99',hint:'Blank is fine. We’ll guess 24% and mark it Estimate.'})+'</div>',
-    APR='<div id="odAprBox"'+((ty==='promo'||ty==='pay4')?' hidden':'')+'>'+mf('odApr','Interest rate (APR)','',{nopre:true,suf:'%',ph:ty==='medical'?'e.g. 0':'e.g. 22.9',hint:aprHint(ty)})+'</div>',
-    MIN=mf('odMin',ty==='pay4'?'About how much do you pay each month?':'Smallest payment they ask for each month','',{ph:'e.g. 85',hint:minHint(ty)}),
-    DUE=mf('odDue','Due day of the month','',{nopre:true,mode:'numeric',ph:'e.g. 15',hint:'We use it to show what is due soon. Blank means the 1st (marked Estimate).'}),
-    PASTE='<button type="button" class="btn pastebtn" data-paste="od">Paste a statement to fill this in</button>';
-  if(qv()){
-    var BC='<div class="balchips" role="group" aria-label="Quick balance amounts">'+[500,1000,2500,5000,10000].map(function(n){return '<button type="button" class="btn" data-fillbal="'+n+'">'+money0(n)+'</button>';}).join('')+'</div>';
-    h+=P1+BAL+BC+PASTE+'<details class="more" id="odMore"'+((ty==='promo'||ty==='pay4')?' open':'')+'><summary>I know the rate or minimum (optional)</summary>'+NAME+PROMO+APR+MIN+DUE+'</details><p class="small muted">Leave the rate and minimum blank and we estimate them, tagged Estimate until you confirm them.</p>';
-  }else{
-    h+=P1+PASTE+NAME+BAL+PROMO+APR+MIN+'<details class="more"><summary>More details (optional)</summary>'+DUE+'</details>';
-  }
-  if(userDebts().length)h+='<button class="lnk" type="button" data-dcancel="1">Never mind, go back to my list</button>';
-  return h;
-}
-function saveDebtForm(){
-  var k=OB.dk||'card',T=DEBT_TYPES.filter(function(t){return t[0]===k;})[0],kind=T[2],ok=true;
-  var fr={},b=pm('odBal',{required:true});if(!b.ok&&b.err.indexOf('Type a number')===0){fr.odBal='Add how much you owe to continue';ok=false;}
-    var pe=null,aft=null;
-  if(k==='promo'){
-    pe=parseISO($('odPromo').value);if(!pe){fr.odPromo='Pick the day the 0% promo ends to continue';ok=false;}else setErr('odPromo','');
-    var ap=pm('odAfter',{max:99.99});if(!ap.ok){setErr('odAfter',ap.err);ok=false;}else{setErr('odAfter','');aft=ap.val;}
-  }
-  if(!$('odName').value.trim())$('odName').value=debtName(T[1]);
-  ['odBal','odMin','odApr','odDue'].forEach(function(id){var e=$(id);if(e)e.value=e.value.replace(/^\s*\$\s*/,'');});
-  var aprBlank=!$('odApr').value.trim();
-  if(k==='promo'||k==='pay4')$('odApr').value='0';
-  if(!ok){readDebt('od',OB.nd,kind,true);Object.keys(fr).forEach(function(id){setErr(id,fr[id]);});return false;}
-  if(!readDebt('od',OB.nd,kind,true))return false;
-  var d=OB.nd;delete d._prev;
-  d.tag=(k==='promo'||k==='pay4')?k:(k==='medical'?'zero':'');
-  if(k==='promo'){d.promoEnd=iso(pe);d.afterApr=aft;d.est=d.est||{};d.est.apr=0;}
-  if(k==='pay4'){d.est=d.est||{};d.est.apr=0;}
-  if(k==='medical'&&aprBlank){d.apr=0;d.est=d.est||{};d.est.apr=0;}
-  data.debts.push(d);OB.nd=null;OB.dAdd=false;save();return true;
-}
+
+
 /* ----- pace ----- */
 function paceBody(){
   compute();
@@ -4339,32 +4133,8 @@ var STEP={
 };
 /* ----- rendering: wizard (full screen) and sheet (Money tab) ----- */
 function stepIndex(){var s=curSeq();return s.indexOf(OB.step);}
-function nextLabel(){
-  var id=OB.step,seq=curSeq(),last=stepIndex()===seq.length-1;
-  if(id==='review')return 'Looks right, start';
-  if(id==='debts')return debtMode()==='form'?'Save this debt':'That’s all my debts';
-  if(OB.mode==='sheet')return last?'Save':'Next';
-  return 'Next';
-}
-function renderStep(){
-  var id=OB.step,S=STEP[id],sheet=OB.mode==='sheet',root=sheet?$('sheet'):$('onb');
-  var seq=curSeq(),i=Math.max(0,seq.indexOf(id)),n=seq.length;
-  var prog=sheet?(n>1?'<div class="small muted" aria-hidden="true">Step '+(i+1)+' of '+n+'</div>':''):'<div class="pwrap"><div class="pbar" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="'+n+'" aria-valuenow="'+(i+1)+'"><i style="width:'+Math.round((i+1)/n*100)+'%"></i></div><div class="small muted">Step '+(i+1)+' of '+n+'</div></div>';
-  var showBack=sheet?i>0:(OB.grp?true:i>0);
-  var inner='<div class="body sbody" id="obBody"><h2 id="onbT" tabindex="-1">'+esc(S.t())+'</h2><p class="muted stsub">'+S.s()+'</p>'+S.b()+(id==='debts'?'<div class="err" id="dErr" role="alert"></div>':'')+'</div>'+
-    '<div class="onb-foot"><div class="livebar" id="liveBar" hidden></div><div class="btns"><button class="btn" type="button" id="obBack"'+(showBack?'':' hidden')+'>Back</button>'+(sheet?'<button class="btn" type="button" id="obCancel">Cancel</button>':'')+'<button class="btn primary" type="submit" id="obNext">'+nextLabel()+'</button></div></div>';
-  if(sheet){
-    root.className='flow';
-    root.innerHTML='<form class="sheet flowf" id="flowForm" novalidate><div class="grab" aria-hidden="true"></div><div class="hd"><div style="min-width:0">'+prog+'</div><button class="btn ghost" type="button" id="sheetX" aria-label="Close">Close</button></div>'+inner.replace('<h2 id="onbT"','<h2 id="sheetTitle"').replace('id="obBody"','id="obBody"')+'</form>';
-  }else{
-    root.innerHTML='<form class="onb-in" id="flowForm" novalidate><div class="onb-top">'+prog+'<button class="btn ghost" type="button" id="obSkip">Skip setup</button></div>'+inner+'</form>';
-  }
-  wireFlow(root);
-  if(S.w)S.w();
-  updateBar();
-  var t=sheet?$('sheetTitle'):$('onbT');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true});}
-  var bd=$('obBody');if(bd)bd.scrollTop=0;
-}
+
+
 function wireFlow(root){
   $('flowForm').onsubmit=function(e){e.preventDefault();flowNext();};
   $('obBack').onclick=flowBack;
@@ -4392,11 +4162,7 @@ function flowNext(){
   if(OB.grp){OB.grp=null;OB.step='review';OB.rows=null;renderStep();return;}
   OB.step='review';renderStep();
 }
-function finishWizard(){
-  var key=OB.pace||'auto',s=data.settings;
-  s.scenario=key;if(key==='auto')s.sl={ot:0,rentPct:100,extra:0};else snapToScenario(key);
-  if(OB.upg)s.setupMode='detailed';s.onboarded=true;s.tab='today';save();$('onb').close();$('onb').innerHTML='';showTab('today');renderAll();
-}
+
 function openOnboarding(step){
   var d=$('onb');
   if(!d.open||typeof OB.step!=='string'&&OB.mode!=='wizard')OB=obNew(0);
@@ -4405,15 +4171,7 @@ function openOnboarding(step){
   if(!d.open)d.showModal();
   var t=$('onbT');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true});}
 }
-function renderOnb(){ /* the welcome screen only; every other screen is a step */
-  var d=$('onb'),isRe=!sampleAllowed();
-  d.innerHTML='<form class="onb-in" id="flowForm" novalidate><div class="onb-top"><div></div></div><div class="body" id="obBody"><div class="welcome"><div class="mark" aria-hidden="true">'+LOGO_SVG+'</div><h2 id="onbT" tabindex="-1">Payoff</h2><p style="margin-top:10px;font-size:18px">See exactly when you could be debt-free, and what to pay each paycheck.</p><ul class="wl"><li>Private: your numbers stay on this device.</li><li>No account, no sign-up, works offline.</li><li>Takes about two minutes, one question at a time.</li></ul><p class="priv"><b>Your numbers stay on this phone. Nothing is uploaded.</b></p></div></div><div class="onb-foot"><div class="btns">'+(LASTWIPE?'<button class="btn" type="button" id="obRestore" style="flex:1 1 100%;min-height:52px">Undo: bring back what I just deleted</button>':'')+(sampleAllowed()?'<button class="btn" type="button" id="obSample" style="flex:1 1 100%;min-height:52px">Try with sample data</button><button class="btn primary" type="button" id="obQuick" style="flex:1 1 100%;min-height:52px">Quick start · 3 questions, about a minute</button>':'')+'<button class="btn'+(isRe?' primary':'')+'" type="submit" id="obNext" style="flex:1 1 100%;min-height:52px">'+(isRe?'Edit my numbers':'Detailed setup · step by step')+'</button></div></div></form>';
-  $('flowForm').onsubmit=function(e){e.preventDefault();if(isRe){OB=obNew('review');OB.pace=OB.pace||'auto';}else{OB=obNew('freq');data.settings.setupMode='detailed';}renderStep();};
-  if($('obQuick'))$('obQuick').onclick=function(){OB=obNew('freq');data.settings.setupMode='quick';save();renderStep();};
-  if($('obSample'))$('obSample').onclick=loadSample;
-  if($('obRestore'))$('obRestore').onclick=function(){try{data=normalize(JSON.parse(LASTWIPE));}catch(e){return;}LASTWIPE=null;save();syncInputs();try{$('onb').close();}catch(e){}showTab(data.settings.tab);renderAll();toast('Your data is back');};
-  var tt=$('onbT');if(tt)tt.focus({preventScroll:true});
-}
+
 /* ----- sheets from the Money tab ----- */
 function openEdit(spec){
   var g=spec,bi=null;
@@ -4543,37 +4301,7 @@ document.addEventListener('focusout',function(e){
   var p=parseMoney(raw,{});if(!p.ok)setErr(el.id,p.err);
 });
 /* ----- Money tab: where a month goes ----- */
-function renderMoneyCards(){
-  var c=C.cash,inc=data.income,li=function(l,v,cls){return '<li><span>'+l+'</span><span class="v '+(cls||'')+'">'+v+'</span></li>';};
-  function mrow(lab,sub,val,edit,al){return '<li class="mrow"><div class="mt"><div>'+lab+'</div>'+(sub?'<div class="small muted">'+sub+'</div>':'')+'</div><span class="v num">'+val+'</span>'+(edit?'<button class="btn mini" type="button" data-edit="'+edit+'" aria-label="'+esc(al||'Edit')+'">Edit</button>':'<span></span>')+'</li>';}
-  var inp=cleanInp(inc.inp&&inc.inp.you),pest=inp.mode!=='deposit'?' '+EST:'';
-  var keeps=0;data.partnerBudget.forEach(function(x){keeps+=x.amount;});
-  var fixedNote=[];if(c.mort>0&&!data.debts.some(function(d){return d.asBill;}))fixedNote.push(['Mortgage',c.mort]);
-  var asb=0;data.debts.forEach(function(d){if(d.asBill)asb+=d.min||0;});
-  var h='<div class="lab">Left for debt each month</div><div class="hero-n num" id="mHero" style="color:'+(c.avail>=0?'var(--accent-text)':'var(--red)')+'">'+money0(c.avail)+'</div><p class="small muted" style="margin-top:4px">'+money0(c.income)+' coming in − '+money0(outOf(c))+' going out'+(c.setAside>0?' − '+money0(c.setAside)+' held for taxes ('+gl('setaside','set-aside')+')':'')+'</p>';
-  if(isShort(c))h+=negSteps(false);h+=promoWarnHtml();
-  h+='<div class="hd" style="margin-top:22px"><h2>Where a month goes</h2></div><h3 class="mh">Coming in</h3><ul class="cf mrows">';
-  h+=mrow('Your pay'+pest,money0(inc.youCheck)+' '+FREQ_LABEL[inc.freq],money0(c.you),'payOne','Edit your pay');
-  if(inc.partnerOn)h+=mrow('Partner’s pay'+(inc.partnerEst?' '+EST:''),money0(inc.partnerCheck)+' '+FREQ_LABEL[inc.partnerFreq],money0(c.partner),'partnerPay','Edit partner’s pay');
-  if(inc.extraOn&&c.rent>0)h+=mrow(esc(inc.extraName),'about a month','+'+money0(c.rent),'extraAmt','Edit '+esc(inc.extraName));
-  h+=li('<b>Coming in</b>','<b>'+money0(c.income)+'</b>')+'</ul>';
-  h+='<h3 class="mh">Going out</h3><ul class="cf mrows">';
-  var billEst=data.bills.some(function(b){return b.est;});
-  h+=mrow('Bills'+(billEst?' '+EST:''),'<span id="mBillN">'+data.bills.length+' bill'+(data.bills.length===1?'':'s')+'</span>'+(asb>0?', plus your mortgage':'')+(billEst?' · typical starter amounts <button type="button" class="lnk" data-estok="bills">Looks right</button>':''),'−'+money0(c.bills+asb),'bills','Edit bills');
-  if(inc.partnerOn)h+=mrow('Partner keeps',keeps>0?'for themselves each month':'nothing yet','−'+money0(c.wb),'keeps','Edit what your partner keeps');
-  if(c.cushion>0)h+=mrow(gl('cushion','Safety cushion'),'kept aside first, before extra goes to debt','−'+money0(c.cushion),'cushion','Edit safety cushion');
-  if(fixedNote.length)h+=li('Mortgage<div class="small muted">Listed under Debts</div>','−'+money0(c.mort));
-  if(c.loan>0)h+=li('Other fixed loans<div class="small muted">Listed under Debts</div>','−'+money0(c.loan));
-  h+=li('<b>Going out</b>','<b>−'+money0(outOf(c))+'</b>')+'</ul>';
-  if(inc.extraOn||c.setAside>0){h+='<h3 class="mh">Held for taxes</h3><ul class="cf mrows">'+mrow('Held back'+(inc.rentEst?' '+EST:''),c.setAside>0?(Math.round(inc.setAsidePct*10)/10)+'% of '+esc(inc.extraName.toLowerCase()):'no tax held back','−'+money0(c.setAside),'tax','Edit taxes held back')+'</ul>';}
-  h+='<ul class="cf" style="margin-top:14px">'+li('<b>Left for debt</b>','<b class="tot num" style="color:'+(c.avail>=0?'var(--accent-text)':'var(--red)')+'" id="availAfter">'+money0(c.avail)+'</b>')+'</ul>';
-  h+='<div class="acts" style="grid-template-columns:1fr 1fr">'+(inc.partnerOn?'<button class="btn" type="button" data-rmx="partner">Remove partner’s pay</button>':'<button class="btn" type="button" data-edit="partner">Add a partner’s pay</button>')+(inc.extraOn?'<button class="btn" type="button" data-rmx="extra">Remove other income</button>':'<button class="btn" type="button" data-edit="extra">Add other income</button>')+'<button class="btn" type="button" data-edit="ot">'+(data.settings.otRate>0?'Overtime pay: '+money0(data.settings.otRate)+'/hr':'Add overtime pay')+'</button>'+(c.cushion>0?'':'<button class="btn" type="button" data-edit="cushion">Set a safety cushion</button>')+(hasPlan()?'<button class="btn" type="button" data-checkin="1">Monthly check-in</button>':'')+(data.settings.setupMode==='quick'?'<button class="btn" type="button" data-upg="1">Switch to detailed setup</button>':'')+'</div>';
-  $('cashCard').innerHTML=h;
-  countTo($('mHero'),'money',c.avail,money0);
-  var bkn=$('bkNote');if(bkn)bkn.textContent=bkText();
-  var bl=data.bills.map(function(b,i){return '<li class="mrow"><div class="mt"><div>'+esc(b.name)+'</div>'+(b.fq?'<div class="small fq-ask">How often do you pay this? Counted as monthly until you pick.</div>':(b.freq!=='monthly'?'<div class="small muted">'+fm(b.entered)+' '+fq(b.freq)[3]+'</div>':''))+'</div><span class="v num">'+money2(b.amount)+'</span><button class="btn mini" type="button" data-edit="bill:'+i+'" aria-label="Edit '+esc(b.name)+'">'+(b.fq?'Pick how often':'Edit')+'</button></li>';}).join('')+data.debts.filter(function(d){return d.asBill;}).map(function(d){return '<li class="mrow"><div class="mt"><div>'+esc(d.name)+'</div><div class="small muted">also listed under Debts</div></div><span class="v num">'+money2(d.min||0)+'</span><button class="btn mini" type="button" data-edit="bills" aria-label="Edit '+esc(d.name)+'">Edit</button></li>';}).join('');
-  $('billsCard').innerHTML='<details><summary>Bills · '+money0(c.bills+asb)+' a month</summary><ul class="cf mrows">'+bl+'</ul><div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-edit="bills">Add or change bills</button></div></details>';
-}
+
 
 document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('[data-rmx]'):null;if(!t)return;
@@ -4613,7 +4341,7 @@ function isIosSafari(){
 }
 function isStandalone(){try{return navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}catch(e){return false;}}
 function markBackup(){data.settings.backupAt=iso(today);save();if(typeof renderRot==='function'){renderRot();var n=$('bkNote');if(n)n.textContent=bkText();}}
-function bkText(){var a=data.settings.backupAt;return a?'Last backup file saved '+dShortY(parseISO(a))+'.':'You haven’t saved a backup file yet.';}
+
 /* ----- Today: one rotating card (never more than one) ----- */
 function rotPick(){
   var s=data.settings;if(!s.onboarded||!hasPlan())return null;
@@ -4631,12 +4359,7 @@ function rotPick(){
   if(!data.sample&&s.setupMode==='quick'&&daysSinceISO(s.setupAt)>=3&&!snoozed('up'))return {id:'up',lab:'More detail',t:'Want a more exact plan?',sub:'Add a partner’s pay, other income, or each bill. Nothing you entered is lost.',act:'Switch to detailed setup',days:30};
   return null;
 }
-function renderRot(){
-  var el=$('rotCard');if(!el)return;var p=rotPick();var rc=$('ringCard');if(rc)rc.classList.toggle('compact',!!p);
-  if(!p){el.hidden=true;el.innerHTML='';el.removeAttribute('data-rot');return;}
-  el.hidden=false;el.setAttribute('data-rot',p.id);
-  el.innerHTML='<div class="rot-t"><span class="lab">'+esc(p.lab)+'</span>'+esc(p.t)+'</div>'+(p.sub?'<div class="rot-s">'+esc(p.sub)+'</div>':'')+'<div class="rot-b">'+(p.act?'<button type="button" class="btn primary" data-rotact="'+(p.id==='ci'?'ci0':p.id)+'">'+esc(p.act)+'</button>':'')+(p.alt?'<button type="button" class="btn" data-rotact="'+p.alt.act+'">'+esc(p.alt.label)+'</button>':'')+'<button type="button" class="btn" '+(p.id==='inst'?'data-instno="1"':'data-rotno="'+p.id+'" data-days="'+p.days+'"')+'>'+esc(p.okLabel||'Not now')+'</button></div>';
-}
+
 function rotAct(id){
   if(id==='ci')openCheckin();
   else if(id==='ci0')doCheckin(null);
@@ -4662,24 +4385,7 @@ function afterBalanceUpdate(before,msg){
   commit(t);celebrateQueue(w);
 }
 function checkinDebts(){return data.debts.filter(function(d){return !d.asBill&&d.balance!==null;});}
-function openCheckin(){
-  var ds=checkinDebts();if(!ds.length){toast('Add a debt first');return;}
-  var list='<ul class="cin-list" id="ckList">'+ds.map(function(d){return '<li><span>'+esc(d.name.split(' (')[0])+(d.est&&d.est.balance?' '+EST:'')+'</span><b class="num">'+money2(d.balance)+'</b></li>';}).join('')+'</ul>';
-  var body='<p class="small muted">These are your balances after the payments you marked. If they match your latest statements, tap Nothing changed.</p>'+list+
-    '<details class="more" id="ckEdit" style="margin-top:12px"><summary>Something is different</summary><div style="margin-top:8px"><p class="small muted">Type the balance from your latest statement. Leave a debt as it is if it already matches.</p>'+ds.map(function(d,i){return fld('ck'+i,esc(d.name.split(' (')[0])+' balance ($)',d.balance,{});}).join('')+
-    '<p class="small muted">Made a payment you haven’t logged? <button type="button" class="lnk" id="ckLog">Log a payment</button></p></div></details>';
-  openSheet('Monthly check-in',body,function(){
-    var vals=[],ok=true;
-    ds.forEach(function(d,i){var p=parseMoney($('ck'+i).value,{required:true,max:1e8});if(!p.ok){setErr('ck'+i,p.err);ok=false;}else{setErr('ck'+i,'');vals.push(p.val);}});
-    if(!ok){$('ckEdit').open=true;return false;}
-    var undo=undoSnap();$('sheet').close();doCheckin(vals,undo);return false;
-  },{ok:'Nothing changed'});
-  $('ckEdit').addEventListener('input',function(){
-    var chg=ds.some(function(d,i){var p=parseMoney($('ck'+i).value,{required:true,max:1e8});return p.ok&&Math.abs(p.val-d.balance)>0.004;});
-    $('sheetOk').textContent=chg?'Update my plan':'Nothing changed';
-  });
-  $('ckLog').onclick=function(){$('sheet').close();openLog();};
-}
+
 function openUpdateBal(id){
   var d=debtById(id);if(!d)return;
   openSheet('Update '+d.name.split(' (')[0],'<p class="small muted">Type the balance on your latest statement. We keep your history and update your plan.</p>'+fld('ub','Balance on my statement ($)',d.balance==null?'':d.balance,{})+'<div class="btns" style="margin-top:0"><button type="button" class="btn" id="ubPaste">Paste a statement instead</button></div>',function(){
@@ -4894,66 +4600,15 @@ document.addEventListener('click',function(e){
 function undoSnap(){var s=JSON.stringify(data);return function(){try{data=normalize(JSON.parse(s));}catch(e){return;}save();syncInputs();renderAll();};}
 function setVal(id,v){var e=$(id);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}
 /* ----- estimates: anything the app guessed is tagged until the user confirms it ----- */
-function estItems(){
-  var out=[],s=data.settings,inc=data.income;
-  data.debts.forEach(function(d){
-    if(d.asBill)return;if(d.balance!==null&&d.balance<=0.005)return;
-    var e=d.est||{},nm=d.name.split(' (')[0];
-    if(e.min)out.push({k:'min',id:d.id,label:nm+' minimum',val:d.min!==null?money2(d.min):'about '+money0(minOf(d,d.balance||0)),hint:'estimated, update from statement'});
-    if(e.apr)out.push({k:'apr',id:d.id,label:nm+' rate (APR)',val:(d.apr===null?'?':d.apr+'%'),hint:'a typical rate, update from statement'});
-    if(e.balance)out.push({k:'balance',id:d.id,label:nm+' balance',val:d.balance===null?'?':money2(d.balance),hint:'a guess, update from statement'});
-    if(e.due)out.push({k:'due',id:d.id,label:nm+' due day',val:'the '+ord(d.dueDay||1),hint:'a guess'});
-  });
-  var tb=0,nb=0;data.bills.forEach(function(b){if(b.est){tb+=b.amount||0;nb++;}});
-  if(nb)out.push({k:'bills',label:'Bills',val:'about '+money0(tb)+' a month',hint:'typical starter amounts for your pay, not your real bills'});
-  var yi=cleanInp(inc.inp&&inc.inp.you);
-  if(s.onboarded&&inc.youCheck>0&&yi.taxAuto&&(yi.mode==='before'||(yi.mode==='hourly'&&yi.rateBefore)))out.push({k:'tax',label:'Tax taken out of your pay',val:'about '+yi.tax+'%',hint:'estimate from IRS '+TAX_UI_YEAR+' withholding tables'});
-  if(s.payEst&&s.onboarded)out.push({k:'payday',label:'Next payday',val:dShort(parseISO(s.payAnchor)||today),hint:'we guessed a Friday'});
-  if(inc.partnerOn&&inc.partnerEst)out.push({k:'partner',label:'Partner’s pay',val:money0(inc.partnerCheck),hint:'an estimate'});
-  if(inc.extraOn&&inc.rentEst)out.push({k:'rent',label:inc.extraName,val:money0(inc.rent)+' a month',hint:'an estimate'});
-  return out;
-}
-function estSummary(items){
-  var n={min:0,apr:0,balance:0,due:0,bills:0,payday:0,inc:0,tax:0};
-  items.forEach(function(x){if(x.k==='partner'||x.k==='rent')n.inc++;else n[x.k]++;});
-  var p=[];
-  if(n.min)p.push(plural(n.min,'minimum'));if(n.apr)p.push(n.apr===1?'1 rate':n.apr+' rates');if(n.balance)p.push(plural(n.balance,'balance'));
-  if(n.tax)p.push('your tax percent');if(n.bills)p.push('your bills');if(n.payday)p.push('your payday date');if(n.inc)p.push('some income');if(n.due)p.push(plural(n.due,'due day'));
-  if(p.length>1)return p.slice(0,-1).join(', ')+' and '+p[p.length-1];
-  return p[0]||'';
-}
+
+
 function fqNoteHtml(){
   var bi=-1;data.bills.forEach(function(b,i){if(bi<0&&b.fq)bi=i;});if(bi<0)return '';
   var n=data.bills.filter(function(b){return b.fq;}).length;
   return '<p class="ring-est fq-ask" id="fqNote"><span class="chip est">Pick one</span> '+(n===1?esc(data.bills[bi].name)+' has no pay frequency':n+' bills have no pay frequency')+', so '+(n===1?'it is':'they are')+' counted as monthly for now. <button type="button" class="lnk" data-edit="bill:'+bi+'">Pick how often</button></p>';
 }
-function estNoteHtml(){
-  if(C.debtFree)return '';var it=estItems();if(!it.length||!hasPlan())return fqNoteHtml();
-  return '<p class="ring-est" id="estNote"><span class="chip est">Estimate</span> This date rests on estimates: '+esc(estSummary(it))+'. <button type="button" class="lnk" data-estopen="1">Review estimates</button></p>'+fqNoteHtml();
-}
-function estConfirmItem(it){
-  var d=it.id?debtById(it.id):null,s=data.settings,inc=data.income;
-  if(it.k==='min'||it.k==='apr'||it.k==='balance'||it.k==='due'){if(d){d.est=d.est||{};d.est[it.k]=0;}}
-  else if(it.k==='bills')data.bills.forEach(function(b){b.est=0;});
-  else if(it.k==='payday')s.payEst=false;
-  else if(it.k==='tax'){if(inc.inp&&inc.inp.you)inc.inp.you.taxAuto=false;}
-  else if(it.k==='partner')inc.partnerEst=false;
-  else if(it.k==='rent')inc.rentEst=false;
-}
-function estEditItem(it){
-  try{$('sheet').close();}catch(e){}
-  if(it.id)openDebt(it.id);else if(it.k==='bills')openEdit('bills');else if(it.k==='payday')openPayday();else if(it.k==='tax')openEdit('payOne');else if(it.k==='partner')openEdit('partnerPay');else openEdit('extraAmt');
-}
-function estSheetBody(){
-  var it=estItems();
-  if(!it.length)return '<p>Nothing here is a guess right now. Every number in your plan is one you gave or confirmed.</p>';
-  return '<p class="small muted">The app guessed these numbers, so your debt-free date is an estimate until you confirm them. Tap Looks right if a number matches your statement, or Edit to fix it.</p><ul class="est-list" id="estList">'+it.map(function(x,i){return '<li><div><b>'+esc(x.label)+'</b> <span class="chip est">Estimate</span><div class="small muted">'+esc(x.val)+' · '+esc(x.hint)+'</div></div><div style="display:flex;gap:6px"><button type="button" class="btn mini" data-estc="'+i+'">Looks right</button><button type="button" class="btn mini" data-este="'+i+'">Edit</button></div></li>';}).join('')+'</ul>';
-}
-function openEstimates(){
-  var has=estItems().length>0;
-  openSheet('Estimates',estSheetBody(),function(){return true;},{ok:'Done',extra:has?'<button class="btn" type="button" id="estAll">Looks right, all of them</button>':''});
-  var all=$('estAll');if(all)all.onclick=function(){var u=undoSnap();estItems().forEach(estConfirmItem);save();commit('All estimates confirmed',{undo:function(){u();}});try{$('sheet').close();}catch(e){}};
-}
+
+
 /* ----- Today: one "Do this" hero ----- */
 function cycleItems(cl){
   var np=cl&&cl.np;if(!np)return [];var onDay=diffDays(today,np)===0;
@@ -4972,12 +4627,7 @@ function pdDue(cl){
   if(!items.length)return null;
   return {lp:lp,items:items};
 }
-function reasonFor(it){
-  var nu=nextUp(null),st=data.settings.strategy;if(!nu)return '';
-  var nm=shortName(nu.id);
-  if(it.id===nu.id)return st==='snowball'?'Extra money goes here first: it is your smallest balance, so you clear it soonest.':'Extra money goes here first: it has your highest rate ('+nu.apr+'% APR), so it costs the least interest.';
-  return 'This is the minimum that keeps you current. Extra money goes to '+esc(nm)+' ('+(st==='snowball'?'smallest balance':nu.apr+'% APR, your highest rate')+').';
-}
+
 function whyOrderText(){
   var nu=nextUp(null),st=data.settings.strategy;if(!nu||!hasPlan())return '';var nm=shortName(nu.id);
   return st==='snowball'?'Why this order: every real minimum is paid first, then extra goes to '+nm+', your smallest balance, so you clear whole debts sooner.':'Why this order: every real minimum is paid first, then extra goes to '+nm+' ('+nu.apr+'% APR, your highest rate), which costs the least interest.';
@@ -5027,20 +4677,8 @@ function aheadBehind(prevDf,nowDf){
   if(diff>0)return {k:'ahead',text:'You’re '+plural(Math.max(1,mo),'month')+' ahead of last time: debt-free '+label};
   return {k:'behind',text:'You’re '+plural(Math.max(1,-mo),'month')+' behind last time: debt-free '+label+'. A little extra on payday catches it up.'};
 }
-function doCheckin(vals,undo){
-  var ds=checkinDebts();undo=undo||undoSnap();compute();
-  var prev=lastCheckinRec(),prevDf=prev&&prev.df?prev.df:(data.settings.baseDf||''),n=0;
-  if(vals)ds.forEach(function(d,i){if(setBalance(d,vals[i],'Monthly check-in'))n++;});
-  compute();
-  var nowDf=!C.cur.never&&C.df&&C.df.date?iso(C.df.date):'',v=aheadBehind(prevDf,nowDf);
-  data.checkins.push({id:'c'+Date.now().toString(36),date:iso(today),note:v.text.slice(0,120),df:nowDf,months:C.cur&&!C.cur.never?C.cur.months:null,total:C.total});
-  delete data.settings.snooze.ci;var lp=lastPayday();if(lp)data.settings.ciPay=iso(lp);
-  var w=newWins();commit((n?n+' balance'+(n===1?'':'s')+' updated. ':'Nothing changed. ')+v.text,{undo:undo});celebrateQueue(w);
-}
-function lastCheckinLine(){
-  var c=lastCheckinRec();if(!c||!c.note)return '';var n=daysSinceISO(c.date);if(n===null||n>14)return '';
-  return '<p class="ci-last" id="ciLast"><b>Check-in '+esc(dShort(parseISO(c.date)))+'</b> · '+esc(c.note)+'</p>';
-}
+
+
 /* ----- paste a statement: read it here, show the numbers, one tap to use them ----- */
 function openPaste(cb){
   var d=$('pasteDlg');
@@ -5289,12 +4927,7 @@ document.addEventListener('focusin',function(e){var t=e.target;if(t&&/^(INPUT|TE
 var DEFERRED_INSTALL=null;
 function instDismissed(){try{return localStorage.getItem(IHKEY)==='1';}catch(e){return false;}}
 function installDismiss(){try{localStorage.setItem(IHKEY,'1');}catch(e){}}
-function instKind(){
-  if(isStandalone()||instDismissed())return null;
-  if(isIosSafari())return snoozed('a2hs')?null:'ios';        /* an old "Got it" on the previous hint counts */
-  if(isAndroid())return DEFERRED_INSTALL?'prompt':(/SamsungBrowser/.test(navigator.userAgent||'')?'sam':'menu');
-  return null;
-}
+
 function installCard(){
   var k=instKind();if(!k)return null;
   var keep=' Your numbers live only on this phone, so also tap Back up my data on the Accounts tab for a backup file.';
@@ -5331,28 +4964,9 @@ window.addEventListener('appinstalled',function(){DEFERRED_INSTALL=null;installD
    UI-only extras (which kind of loan, deferred interest, payments left, ...) live in payoffShare.v3ui, keyed by debt id. */
 var V3UI_KEY='payoffShare.v3ui';
 function v3Blank(){return {d:{},guessSeen:0};}
-function v3Clean(o){
-  var out=v3Blank();if(!o||typeof o!=='object')return out;
-  out.guessSeen=o.guessSeen===2?2:(o.guessSeen?1:0);   /* 0 old data (never shown), 2 = just set up: show the guesses card, 1 = seen */
-  var d=o.d&&typeof o.d==='object'?o.d:{};
-  Object.keys(d).slice(0,400).forEach(function(id){
-    var m=d[id];if(!m||typeof m!=='object'||String(id).length>40)return;var r={};
-    if(V3T[m.t])r.t=m.t;
-    if(m.def==='yes'||m.def==='no'||m.def==='unsure')r.def=m.def;
-    var l=Number(m.left);if(isFinite(l)&&l>=1&&l<=600&&Math.round(l)===l)r.left=l;
-    var e=Number(m.each);if(isFinite(e)&&e>0&&e<1e7)r.each=Math.round(e*100)/100;
-    if(m.pf==='weekly'||m.pf==='biweekly'||m.pf==='monthly')r.pf=m.pf;
-    if(typeof m.next==='string'&&/^\d{4}-\d\d-\d\d$/.test(m.next))r.next=m.next;
-    if(m.plan===true||m.plan===false)r.plan=m.plan;
-    if(m.aprHow==='solved'||m.aprHow==='typical'||m.aprHow==='card')r.aprHow=m.aprHow;
-    var cd=Number(m.close);if(isFinite(cd)&&cd>=1&&cd<=31&&Math.round(cd)===cd)r.close=cd;   /* V3.1 statement closing day */
-    out.d[id]=r;
-  });
-  if(o.credit===true)out.credit=true;   /* V3.1 Protect my credit score toggle */
-  return out;
-}
+
 var V3=v3Blank();   /* V3.1 fix: loaded just after V3T below. In V3 this ran before V3T existed, v3Clean threw, and every reload started from blank UI data */
-function v3Save(){try{if(!Object.keys(V3.d).length&&!V3.guessSeen&&!V3.credit)localStorage.removeItem(V3UI_KEY);else localStorage.setItem(V3UI_KEY,JSON.stringify(V3));}catch(e){}}
+
 function v3Meta(id){return V3.d[id]||{};}
 
 /* ---------- debt types: what the user picks -> what the engine already knows ---------- */
@@ -5419,50 +5033,7 @@ function dfTypeRow(p,t,ctx,isNew){
     '<button type="button" class="chip-btn" id="'+p+'MoreBtn" data-dkmore="'+p+'" aria-expanded="'+(inMore)+'" aria-controls="'+p+'MoreBox" aria-pressed="'+inMore+'" data-short="'+(inMore?esc(V3_SHORT[t]||'More'):'More')+'"><span class="mlab">More</span> <span aria-hidden="true">▾</span></button></div>'+
     '<div class="chips sm more4" id="'+p+'MoreBox" role="group" aria-label="More kinds of debt"'+(inMore?'':' hidden')+'>'+more.map(function(k){return '<button type="button" class="chip-btn" data-chip="'+nm+'" data-val="'+k+'" aria-pressed="'+(k===t)+'">'+esc(V3T[k].lab)+'</button>';}).join('')+'</div><div class="err" id="ch-'+nm+'-e" role="alert"></div>';
 }
-function dfQs(p,t,d,m,isNew,ctx){
-  var e=d.est||{},h='',fresh=isNew&&!DF.touched;
-  var minV=d.min,aprV=d.apr,dueV=(isNew&&e.due!==0&&!DF.dueSet)?'':d.dueDay;
-  var estMin=!isNew&&e.min,estApr=!isNew&&e.apr,estDue=!isNew&&e.due;
-  if(t==='card'&&!isNew&&d.min===null&&e.min)minV=minOf(d,d.balance||0);
-  var dueQ=qf(p+'Due','Due day','The day of the month it’s due, so Today can remind you.',estDue&&!isNew?d.dueDay:dueV,{nopre:true,mode:'numeric',ph:'e.g. 15',ns:true,est:estDue,estTxt:'Our guess: the '+ord(d.dueDay||1)+'. Fix it from your statement.'});
-  if(t==='card'){
-    h+=qf(p+'Min','Minimum payment','The smallest payment on your statement, the '+gl('minimum','minimum')+'.',minV,{ph:'e.g. 85',ns:true,est:estMin,estTxt:'Our guess from your balance. Check your statement.'});
-    h+=qf(p+'Apr','Interest rate','The yearly rate on your statement, often called the '+gl('apr','APR')+'.',aprV,{nopre:true,suf:'%',ph:'e.g. 22.9',ns:true,est:estApr,estTxt:'A typical card rate, our guess.'});
-    h+=dueQ;
-    h+=qf(p+'Lim','Credit limit (optional)','The most you can charge on this card. We use it to show how much of the card you’re using. Not sure? Leave it blank and add it later.',d.limit,{ph:'e.g. 5,000',ns:true});
-    if(ctx==='sheet')h+=qf(p+'Close','Statement closing day (optional)','On your statement. Your balance on that day is what gets reported to the credit bureaus.',m.close,{nopre:true,mode:'numeric',ph:'e.g. 25'});
-  }else if(t==='promo'){
-    h+=qf(p+'Promo','When does the 0% end?','On your statement or card offer. We warn you 60 days before.',d.promoEnd||'',{type:'date',nopre:true});
-    h+=qf(p+'After','Rate after the promo','What the rate jumps to once the 0% ends.',d.afterApr,{nopre:true,suf:'%',ph:'e.g. 26.99',ns:true});
-    h+='<div class="f q" id="'+p+'Def-q"><div class="qlab"><span class="lbl0" id="'+p+'Def-l">If it isn’t paid off in time, is interest charged back to day one?</span></div><div class="small muted hint why">This is called deferred interest. Store cards often work this way. Check the offer terms.</div>'+chipsHtml(p+'def',[['yes','Yes'],['no','No'],['unsure','Not sure']],m.def||'',{label:'Deferred interest',cls:'sm three'})+'</div>';
-    h+=qf(p+'Min','Minimum payment','The smallest payment on your statement, the '+gl('minimum','minimum')+'.',minV,{ph:'e.g. 40',ns:true,est:estMin,estTxt:'Our guess from your balance. Check your statement.'});
-    h+=dueQ;
-    h+=qf(p+'Lim','Credit limit (optional)','The most you can charge on this card. We use it to show how much of the card you’re using. Not sure? Leave it blank and add it later.',d.limit,{ph:'e.g. 5,000',ns:true});
-    if(ctx==='sheet')h+=qf(p+'Close','Statement closing day (optional)','On your statement. Your balance on that day is what gets reported to the credit bureaus.',m.close,{nopre:true,mode:'numeric',ph:'e.g. 25'});
-  }else if(isLoanT(t)){
-    h+=qf(p+'Min','Monthly payment','What you pay on it each month.',minV,{ph:'e.g. 298',ns:true,est:estMin,estTxt:'Our guess for a typical '+V3T[t].name.toLowerCase()+'. Check your statement.'});
-    h+=qf(p+'Apr','Interest rate','The yearly rate on your loan statement or app, often called the '+gl('apr','APR')+'.',aprV,{nopre:true,suf:'%',ph:'e.g. 6.5',ns:true,est:estApr,estTxt:m.aprHow==='solved'?'Worked out from your balance, payment and payments left. An estimate.':'A typical rate for a '+V3T[t].name.toLowerCase()+', our guess.'});
-    h+=qf(p+'Left','Payments left (optional)','Helps us check the rate. Tap Not sure on the rate and we work it out from this.',m.left,{nopre:true,mode:'numeric',ph:'e.g. 48'});
-    h+='<p class="small xchk" id="'+p+'Chk" aria-live="polite"></p>';
-    h+=dueQ;
-  }else if(t==='pay4'){
-    h+=qf(p+'Left','Payments left','How many payments are still to go.',m.left,{nopre:true,mode:'numeric',ph:'e.g. 3'});
-    h+=qf(p+'Min','Each payment','The amount of one payment.',m.each!=null?m.each:(isNew?'':d.min),{ph:'e.g. 75'});
-    h+='<div class="f q"><div class="qlab"><span class="lbl0">How often?</span></div>'+chipsHtml(p+'pf',[['biweekly','Every 2 weeks'],['monthly','Monthly'],['weekly','Weekly']],m.pf||'biweekly',{label:'How often you pay',cls:'sm three'})+'</div>';
-    h+=qf(p+'Next','Next payment (optional)','So Today can show it before it’s due.',m.next||'',{type:'date',nopre:true});
-  }else if(t==='medical'){
-    var pl=m.plan===true||(m.plan==null&&!isNew&&d.min!=null&&!e.min);
-    h+='<div class="f q"><div class="qlab"><span class="lbl0">Are you on a payment plan for it?</span></div>'+chipsHtml(p+'mp',[['yes','Yes'],['no','No']],isNew&&m.plan==null?'':(pl?'yes':'no'),{label:'On a payment plan',cls:'sm'})+'</div>';
-    h+='<div id="'+p+'MpBox"'+(pl?'':' hidden')+'>'+qf(p+'Min','Monthly amount','What the plan asks for each month.',pl?d.min:'',{ph:'e.g. 50'})+'</div>';
-    h+='<p class="small muted" id="'+p+'MpNo"'+(m.plan===false||(!pl&&!isNew)?'':' hidden')+'>No interest is counted. We plan a small monthly payment (an estimate) so it gets paid off. Change it any time.</p>';
-    h+=dueQ;
-  }else{ /* mortgage / fixed loan: a bill you pay, not sped up */
-    h+=qf(p+'Min','Monthly payment','The same amount you pay every month.',minV,{ph:'e.g. 1,350'});
-    h+=qf(p+'Apr','Interest rate (optional)','Only shown on the Accounts tab.',aprV,{nopre:true,suf:'%',ph:'e.g. 6.5'});
-    h+=dueQ;
-  }
-  return h;
-}
+
 function dfHtml(p,d,isNew,ctx){
   var t=DF.t,m=DF.m,fixedEdit=!isNew&&(t==='mort'||t==='fixed'),balReq=!(t==='mort'||t==='fixed'),hideBal=t==='pay4';
   var show=!isNew||DF.open||t==='pay4'||!balReq;
@@ -5479,11 +5050,7 @@ function dfStart(p,d,isNew,ctx){
   var m=JSON.parse(JSON.stringify(v3Meta(d.id)));
   DF={p:p,d:d,isNew:isNew,ctx:ctx,t:isNew?(DF&&DF.p===p&&DF.keepT?DF.keepT:'card'):v3Type(d),m:m,open:!isNew,named:!isNew,touched:false};
 }
-function dfCapture(){ /* keep what was typed when the type changes */
-  if(!DF)return {};var p=DF.p,o={};['Name','Bal','Min','Apr','Due','Left','Promo','After','Next','Lim'].forEach(function(k){var e=$(p+k);if(e)o[k]=e.value;});
-  o.est={};document.querySelectorAll('#'+p+'Form input[data-est]').forEach(function(e){o.est[e.id.slice(p.length)]=1;});
-  return o;
-}
+
 function dfRestore(o){
   var p=DF.p;Object.keys(o).forEach(function(k){if(k==='est')return;var e=$(p+k);if(e&&o[k]!==undefined&&o[k]!=='')e.value=o[k];});
   Object.keys(o.est||{}).forEach(function(k){var e=$(p+k);if(e&&e.value)dfMarkEst(e,true,null);});
@@ -7058,14 +6625,7 @@ function calTotals(items){
 function calRange(S,E,opts){var items=calItems(S,E,opts);return {items:items,tot:calTotals(items)};}
 function leftOffBills(){return data.bills.filter(function(b){return !billDated(b);});}
 /* pay periods: each paycheck covers the days until the next one */
-function payPeriods(n){
-  var c=payCtx('you');if(!c||!(data.income.youCheck>0))return [];
-  var p0=nextPaycheck(c,addDays(today,-40)),last=null,g=0;while(p0&&p0<=today&&g<60){last=p0;p0=nextAfter(c,p0);g++;}
-  var st=last||nextPaycheck(c,today),out=[];
-  for(var i=0;i<n&&st;i++){var nx=nextAfter(c,st),r=calRange(st,nx),inc=r.tot.income,due=r.tot.due;
-    out.push({start:st,end:nx,income:inc,due:due,bills:r.tot.bills,debts:r.tot.debts,left:r2c(inc-due),tight:due>inc+0.005,close:!(due>inc+0.005)&&due>=0.9*inc-1e-9&&due>0,items:r.items,tot:r.tot});st=nx;}
-  return out;
-}
+
 /* bills by month on Accounts: bills + fixed payments, each occurrence with its own paid mark */
 function monthBills(y,m){var S=new Date(y,m,1),E=new Date(y,m+1,1),all=calItems(S,E),items=all.filter(function(it){return (it.cat==='bill'||it.kind==='debt')&&!it.hidden;}),hid=all.filter(function(it){return (it.cat==='bill'||it.kind==='debt')&&it.hidden;}).length;var t=calTotals(items);   /* V3.2 batch 3: card and loan plan payments too (same totals as the Calendar month) */return {S:S,items:items,left:t.left,paid:t.paid,total:t.due,hid:hid};}
 /* early payments: show the next date when this one is paid and the next is within 7 days */
@@ -7076,7 +6636,7 @@ function billRowOcc(key,now){
   if(cur.paid&&nxt&&diffDays(now,nxt.date)<=7)return {show:nxt,cur:cur,next:nxt,early:true};
   return {show:cur,cur:cur,next:nxt,early:false};
 }
-function togglePaid(okey){var p=CALD().paid;if(p[okey])delete p[okey];else p[okey]=1;v3Save();}
+
 
 /* ---------------- Calendar tab UI ---------------- */
 var CAL={y:today.getFullYear(),m:today.getMonth(),day:null,preset:'payday',rs:null,re:null,pick:0};
@@ -7161,13 +6721,7 @@ function renderCalDay(){
   h+='<div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-calinc="'+iso(d)+'">Add money received this day</button></div>';
   box.innerHTML=h;
 }
-function renderPeriods(){
-  var ps=payPeriods(4),box=$('calPeriods');
-  if(!ps.length){box.innerHTML='<h2>Pay periods</h2><p class="muted" style="margin-top:6px">Add your take-home per check and your next payday to see what each check has to cover.</p><div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-edit="payOne">Add your pay</button></div>';return;}
-  box.innerHTML='<h2>Pay periods</h2><p class="small muted">Each check and what’s due before the next one.</p><ul class="pps">'+ps.map(function(p){
-    var flag=p.tight?'<span class="badge2 bad">Tight: due is more than comes in</span>':(p.close?'<span class="badge2 warn">Close: 90% or more of this check</span>':'<span class="badge2 ok">Covered</span>');
-    return '<li class="pp'+(p.tight?' tight':(p.close?' close':''))+'"><div class="pp-h"><b>'+esc(dS(p.start))+' check</b>'+flag+'</div><div class="small">'+esc(dS(p.start))+' – '+esc(dS(addDays(p.end,-1)))+'</div><ul class="cf"><li><span>Coming in</span><span class="v num">'+money0(p.income)+'</span></li><li><span>Bills</span><span class="v num">−'+money0(p.bills)+'</span></li><li><span>Card and loan payments</span><span class="v num">−'+money0(p.debts)+'</span></li><li><span><b>Left after them</b></span><span class="v num"><b>'+(p.left<0?'−'+money0(-p.left):money0(p.left))+'</b></span></li></ul></li>';}).join('')+'</ul>';
-}
+
 function billWhen(b){var m=billMeta(b),f=b.freq;if(f==='paycheck')return 'every payday';if(f==='monthly')return m.day?'the '+ord(m.day)+' of each month':'';if(f==='semimonthly')return m.day?'the '+ord(m.day)+' and '+ord(m.day<=15?m.day+15:m.day-15):'';if(!m.next)return '';var lab=(CAL_FREQ.filter(function(x){return x[0]===f;})[0]||['',''])[1].toLowerCase();return lab+', next '+dS(parseISO(m.next));}
 function renderCalSetup(){
   var D=CALD(),inc=data.income,h='<h2 id="calSH">Bills on the calendar</h2>';
@@ -7267,26 +6821,7 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset)
   document.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){var m=CAL.m+(dx<0?1:-1);CAL.y+=Math.floor(m/12);CAL.m=((m%12)+12)%12;renderCal();}},{passive:true});})();
 /* ---------- Accounts: bills by month ---------- */
 var MB={mode:'this',off:0};
-function renderBillMonths(){
-  var box=$('billMonths');if(!box)return;
-  var base=new Date(today.getFullYear(),today.getMonth()+MB.off+(MB.mode==='next'?1:0),1),months=MB.mode==='both'?[base,new Date(base.getFullYear(),base.getMonth()+1,1)]:[base];
-  var h='<h2 id="mbH">Bills by month</h2><div class="mb-sw"><button class="icbtn" type="button" data-mbs="-1" aria-label="Earlier month"'+(MB.off<=0&&MB.mode!=='next'?' disabled':'')+'>'+icon('chev')+'</button><div class="chips sm" role="group" aria-labelledby="mbH"><button type="button" class="chip-btn" data-mbm="this" aria-pressed="'+(MB.mode==='this')+'">This month</button><button type="button" class="chip-btn" data-mbm="next" aria-pressed="'+(MB.mode==='next')+'">Next month</button><button type="button" class="chip-btn" data-mbm="both" aria-pressed="'+(MB.mode==='both')+'" aria-label="This month and next">Both</button></div><button class="icbtn" type="button" data-mbs="1" aria-label="Later month">'+icon('chev')+'</button></div>';
-  var allLeft=0;
-  months.forEach(function(S){
-    var mb=monthBills(S.getFullYear(),S.getMonth()),isCur=S.getFullYear()===today.getFullYear()&&S.getMonth()===today.getMonth();allLeft+=mb.left;
-    h+='<section class="mb-sec" aria-labelledby="mb-'+ymOf(S)+'"><h3 class="mh" id="mb-'+ymOf(S)+'"><span>'+esc(dMY(S))+'</span></h3><p class="mb-tot num" data-mbtot="'+ymOf(S)+'"><span class="nw">Left this month <b>'+money0(mb.left)+'</b></span> · <span class="nw">Paid '+money0(mb.paid)+'</span> · <span class="nw">Total '+money0(mb.total)+'</span></p><ul class="mb-list">';
-    h+=mb.items.map(function(it){return mbRow(it);}).join('');
-    if(isCur){ /* early payments: a paid bill whose next date is within a week shows that date with its own box */
-      var keys={};mb.items.forEach(function(it){keys[it.key]=1;});
-      Object.keys(keys).forEach(function(k){var r=billRowOcc(k,today);if(r.early&&r.show&&r.show.date>=new Date(S.getFullYear(),S.getMonth()+1,1))h+=mbRow(r.show,true);});
-    }
-    if(!mb.items.length)h+='<li class="muted small">No dated bills this month.</li>';
-    h+='</ul></section>';
-  });
-  if(MB.mode==='both')h+='<p class="mb-all num">Left to pay in both months: <b id="mbAll">'+money0(allLeft)+'</b></p>';
-  var lo=leftOffBills().length;if(lo)h+='<p class="small warnline" role="note">'+plural(lo,'bill')+' need'+(lo===1?'s':'')+' a due day before '+(lo===1?'it shows':'they show')+' here. <button type="button" class="lnk" data-calgo data-calsetup>Add due days on Calendar</button></p>';
-  box.innerHTML=h;
-}
+
 function mbRow(it,early){
   var sub=(early?'Next due · counts in '+it.date.toLocaleDateString('en-US',{month:'long'})+' · ':'')+(it.kind==='debt'?(it.extra?'Card/loan payment · plan':'Card/loan payment · minimum')+(it.past?' · earlier this month':''):(it.kind==='fixed'?'Fixed payment':CAL_GLAB[it.grp]))+(it.est?' · estimate':'')+(it.moved?' · moved from the '+ord(it.day)+' (short month)':'')+(pastDue(it)&&!early?' · past due date':'');
   return '<li class="mb-row'+(it.paid?' paid':'')+(early?' early':'')+'"><button type="button" class="ci-b" data-mbpaid="'+esc(it.okey)+'" aria-pressed="'+(!!it.paid)+'" aria-label="'+esc(it.name+', due '+dS(it.date)+', '+money0(it.amt)+(it.paid?', paid. Tap to mark not paid':', not paid. Tap to mark paid'))+'"><span class="ci-box" aria-hidden="true">'+(it.paid?'✓':'')+'</span><span class="ci-t"><b>'+esc(it.name)+'</b><span class="small">'+esc(dS(it.date))+' · '+esc(sub)+'</span></span><span class="num ci-a">'+money0(it.amt)+'</span></button></li>';
@@ -7527,14 +7062,7 @@ rotPick=function(){
   else if(p.id==='cu'){if(data.sample)return null;p.lab='Stay afloat first';p.t='Add a starter cushion?';p.sub='Set aside $500 or $1,000 each month for surprises. It’s off until you turn it on, and it doesn’t change your plan until then.';p.act='Set it up';p.days=90;}
   return p;
 };
-function renderRot(){
-  var el=$('rotCard');if(!el)return;var p=rotPick();var rc=$('ringCard');if(rc)rc.classList.toggle('compact',!!p);
-  try{renderDue35();}catch(e){}
-  if(!p){el.hidden=true;el.innerHTML='';el.removeAttribute('data-rot');return;}
-  el.hidden=false;el.setAttribute('data-rot',p.id);
-  var pa=p.pact||(p.id==='ci'?'ci0':p.id);
-  el.innerHTML='<div class="rot-t"><span class="lab">'+esc(p.lab)+'</span>'+esc(p.t)+'</div>'+(p.sub?'<div class="rot-s">'+esc(p.sub)+'</div>':'')+'<div class="rot-b">'+(p.act?'<button type="button" class="btn primary" data-rotact="'+pa+'">'+esc(p.act)+'</button>':'')+(p.alt?'<button type="button" class="btn" data-rotact="'+p.alt.act+'">'+esc(p.alt.label)+'</button>':'')+'<button type="button" class="btn" '+(p.id==='inst'?'data-instno="1"':'data-rotno="'+p.id+'" data-days="'+p.days+'"')+'>'+esc(p.okLabel||'Not now')+'</button></div>';
-}
+
 
 /* --- 2. Due-date reminders (in-app, day before) --- */
 function dueItems35(){
@@ -7550,47 +7078,10 @@ function dueItems35(){
   });
   return {tm:tm,td:td};
 }
-function renderDue35(){
-  var rc=$('rotCard');if(!rc)return;var el=$('dueCard');
-  if(!el){el=document.createElement('div');el.id='dueCard';el.className='card due-card';el.setAttribute('role','region');el.setAttribute('aria-labelledby','dueLab');rc.parentNode.insertBefore(el,rc);}
-  var r=dueItems35(),all=r.tm.concat(r.td);
-  if(!all.length){el.hidden=true;el.innerHTML='';return;}
-  var D=due35(),ch=false,ti=iso(today);all.forEach(function(it){if(!D.seen[it.okey]){D.seen[it.okey]=ti;ch=true;}});if(ch)try{save();}catch(e){}
-  function nm(it){return esc(String(it.name||'').split(' (')[0]);}
-  var h='';
-  if(r.tm.length){
-    h+='<span class="lab" id="dueLab">Due tomorrow</span>';
-    if(r.tm.length===1)h+='<p class="due-one">'+nm(r.tm[0])+' is due tomorrow · <span class="num">'+amt35(r.tm[0].amt)+'</span></p>';
-    else h+='<h3 class="due-h">Due tomorrow</h3><ul class="due-list">'+r.tm.map(function(it){return '<li><span>'+nm(it)+'</span><b class="num">'+amt35(it.amt)+'</b></li>';}).join('')+'</ul>';
-  }
-  if(r.td.length){
-    if(!r.tm.length)h+='<span class="lab" id="dueLab">Due today</span>';
-    h+=r.td.map(function(it){return '<p class="due-one due-td">Due today: '+nm(it)+' · <span class="num">'+amt35(it.amt)+'</span></p>';}).join('');
-  }
-  var first=(r.tm[0]||r.td[0]).date;
-  h+='<div class="rot-b"><button type="button" class="btn primary" id="dueCal" data-date="'+iso(first)+'">Show on Calendar</button><button type="button" class="btn" id="dueGot">Got it</button></div>';
-  el.innerHTML=h;el.hidden=false;
-  $('dueGot').onclick=function(){var D2=due35();all.forEach(function(it){D2.got[it.okey]=1;});save();renderDue35();try{var g=$('rotCard').querySelector('button');if(g)g.focus();}catch(e){}};
-  $('dueCal').onclick=function(){var d=parseISO(this.dataset.date);if(!d)return;showTab('cal');CAL.y=d.getFullYear();CAL.m=d.getMonth();CAL.day=sod(d);try{renderCal();}catch(e){}};
-}
+
 
 /* --- 3. Monthly "On track?" check-in --- */
-function openCheckin(){
-  var ds=checkinDebts();if(!ds.length){toast('Add a debt first');return;}
-  var body='<p class="small muted" id="ckHint">Type the balance from your latest statement. Leave it as it is if it already matches.</p>'+ds.map(function(d,i){return fld('ck'+i,esc(d.name.split(' (')[0])+' balance ($)',(Math.round(d.balance*100)/100).toFixed(2),{});}).join('')+
-    '<p class="small muted">Made a payment you haven’t logged? <button type="button" class="lnk" id="ckLog">Log a payment</button></p>';
-  openSheet('On track?',body,function(){
-    var vals=[],ok=true;
-    ds.forEach(function(d,i){var p=parseMoney($('ck'+i).value,{required:true,max:1e8});if(!p.ok){setErr('ck'+i,p.err);ok=false;}else{setErr('ck'+i,'');vals.push(p.val);}});
-    if(!ok){var bad=document.querySelector('#sheet [aria-invalid="true"]');if(bad)bad.focus();return false;}
-    var undo=undoSnap();$('sheet').close();doCheckin(vals,undo);return false;
-  },{ok:'Nothing changed'});
-  var f=$('sheetForm');if(f)f.addEventListener('input',function(){
-    var chg=ds.some(function(d,i){var el=$('ck'+i);if(!el)return false;var p=parseMoney(el.value,{required:true,max:1e8});return !p.ok||Math.abs(p.val-d.balance)>0.004;});
-    $('sheetOk').textContent=chg?'Update my plan':'Nothing changed';
-  });
-  $('ckLog').onclick=function(){$('sheet').close();openLog();};
-}
+
 function onTrack35(prevDf,nowDf){
   if(!nowDf)return {k:'none',text:'At these payments the plan can’t finish yet. A little more each month gets it moving.'};
   var lab=dMYs(parseISO(nowDf)),k='on';
@@ -7607,10 +7098,7 @@ function doCheckin(vals,undo){
   delete data.settings.snooze.ci;var lp=lastPayday();if(lp)data.settings.ciPay=iso(lp);
   var w=newWins();commit(v.text+(diffs.length?' '+diffs.join('. ')+'.':''),{undo:undo});celebrateQueue(w);
 }
-function lastCheckinLine(){
-  var c=lastCheckinRec();if(!c||!c.note)return '';var n=daysSinceISO(c.date);if(n===null||n>14)return '';
-  return '<p class="ci-last" id="ciLast"><b>Check-in '+esc(dShort(parseISO(c.date)))+'</b> · '+esc(c.note)+(c.diffs&&c.diffs.length?c.diffs.map(function(s){return '<span class="ci-d">'+esc(s)+'</span>';}).join(''):'')+'</p>';
-}
+
 
 /* --- 4. Starter cushion: None / $500 / $1,000 chips (default stays 0) --- */
 try{STEP.cushion.b=function(){return mf('cu','Kept aside each month',nf(data.settings.cushion),{ph:'e.g. 500',suf:'/month',hint:'Leave it blank for none. You can change it any time from Money.'})+chipsHtml('cuq',[['0','None'],['500','$500'],['1000','$1,000'],['100','$100'],['250','$250']],'',{label:'Quick amounts',cls:'sm'});};}catch(e){}
@@ -7634,12 +7122,7 @@ function gentleNever(){
   var x=g[0],o=g.length>1?' The same goes for '+(g.length-1===1?'one other debt':(g.length-1)+' other debts')+'.':'';
   return esc(x.d.name||'This debt')+': the '+m35(x.d.min)+' minimum is less than the '+m35(x.intr)+' of interest it adds each month, so the balance can’t go down yet. Paying about '+money0(x.need)+' a month would start to bring it down.'+o;
 }
-function intWarn35(d){
-  var g=coverGap().filter(function(x){return x.d.id===d.id;})[0];if(!g)return '';
-  var mn=g.d.min,it=g.intr,same=money0(mn)===money0(it);
-  var f=function(v){return same?money2(v):m35(v);};
-  return 'The '+f(mn)+' minimum doesn’t cover the about '+f(it)+' of interest this adds each month, so paying only the minimum won’t bring the balance down. Paying about '+money0(g.need)+' a month would start to bring it down.';
-}
+
 
 /* --- 6. Sample tour on Accounts → Privacy and files --- */
 function trySample35(){
@@ -7732,16 +7215,7 @@ rotPick=function(){
   return p;
 };
 /* Batch A: Due stays its own banner above the rotator (one-card rotation is Batch B) */
-function renderDue35(){
-  var rc=$('rotCard');if(!rc)return;var el=$('dueBox');
-  if(!el){el=document.createElement('div');el.id='dueBox';el.className='card due-card';rc.parentNode.insertBefore(el,rc);}
-  var r=dueItems35(),all=r.tm.concat(r.td);
-  if(!all.length){el.hidden=true;el.innerHTML='';return;}
-  var D=due35(),ch=false,ti=iso(today);all.forEach(function(it){if(!D.seen[it.okey]){D.seen[it.okey]=ti;ch=true;}});if(ch)try{save();}catch(e){}
-  el.innerHTML=dueHtml35(r);el.hidden=false;
-  $('dueGot').onclick=function(){var D2=due35();all.forEach(function(it){D2.got[it.okey]=1;});save();renderDue35();try{var g=$('rotCard').querySelector('button');if(g)g.focus();}catch(e){}};
-  $('dueCal').onclick=function(){var d=parseISO(this.dataset.date);if(!d)return;showTab('cal');CAL.y=d.getFullYear();CAL.m=d.getMonth();CAL.day=sod(d);try{renderCal();}catch(e){}};
-}
+
 function dueHtml35(r){
   function nm(it){return esc(String(it.name||'').split(' (')[0]);}
   var h='<div id="dueCard" class="due-in" role="group" aria-labelledby="dueLab">';
@@ -7752,20 +7226,7 @@ function dueHtml35(r){
   h+='<div class="rot-b"><button type="button" class="btn primary" id="dueCal" data-date="'+iso(first)+'">Show on Calendar</button><button type="button" class="btn" id="dueGot">Got it</button></div></div>';
   return h;
 }
-function renderRot(){
-  var el=$('rotCard');if(!el)return;renderDue35();var p=rotPick();var rc=$('ringCard');if(rc)rc.classList.toggle('compact',!!p);
-  if(!p){el.hidden=true;el.innerHTML='';el.removeAttribute('data-rot');return;}
-  el.hidden=false;el.setAttribute('data-rot',p.id);
-  if(p.id==='due'){
-    var r=p.due,all=r.tm.concat(r.td),D=due35(),ch=false,ti=iso(today);all.forEach(function(it){if(!D.seen[it.okey]){D.seen[it.okey]=ti;ch=true;}});if(ch)try{save();}catch(e){}
-    el.innerHTML=dueHtml35(r);
-    $('dueGot').onclick=function(){var D2=due35();all.forEach(function(it){D2.got[it.okey]=1;});save();renderRot();try{var g=$('rotCard').querySelector('button');if(g)g.focus();}catch(e){}};
-    $('dueCal').onclick=function(){var d=parseISO(this.dataset.date);if(!d)return;showTab('cal');CAL.y=d.getFullYear();CAL.m=d.getMonth();CAL.day=sod(d);try{renderCal();}catch(e){}};
-    return;
-  }
-  var pa=p.pact||(p.id==='ci'?'ci0':p.id);
-  el.innerHTML='<div class="rot-t">'+(p.lab?'<span class="lab">'+esc(p.lab)+'</span>':'')+esc(p.t)+'</div>'+(p.sub?'<div class="rot-s">'+esc(p.sub)+'</div>':'')+'<div class="rot-b">'+(p.act?'<button type="button" class="btn primary" data-rotact="'+pa+'">'+esc(p.act)+'</button>':'')+(p.alt?'<button type="button" class="btn" data-rotact="'+p.alt.act+'">'+esc(p.alt.label)+'</button>':'')+'<button type="button" class="btn" '+(p.id==='inst'?'data-instno="1"':'data-rotno="'+p.id+'" data-days="'+p.days+'"')+'>'+esc(p.okLabel||'Not now')+'</button></div>';
-}
+
 /* interest warning: plain wording */
 function intWarn35(d){
   var g=coverGap().filter(function(x){return x.d.id===d.id;})[0];if(!g)return '';

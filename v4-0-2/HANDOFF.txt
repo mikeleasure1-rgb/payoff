@@ -1,0 +1,82 @@
+HANDOFF  v4.0.2
+Built:   2026-12-01 18:59 EST from tag v4.0.2 (69d7af0)
+BUILD ID: 727c2701   (first 8 of index.html md5; the ID is not written inside index.html because that would change its md5)
+
+== md5 of every shipped file ==
+44219f0107e48eb2a0a6964871a15577  apple-touch-icon.png
+bb4089e336b9dc296b36187bf67eb08f  icon-192.png
+9f1224813b0e54464a5fa59ea09482ec  icon-512.png
+9f1224813b0e54464a5fa59ea09482ec  icon-maskable-512.png
+727c2701d4f2bb240209df635498b0ee  index.html
+9225a1769be892bf51800f92fded541a  manifest.webmanifest
+fa81a1314b0f264087ab92606a419291  sw.js
+(HANDOFF.txt and BUILD-ID.txt are notes, not shipped.)
+
+== Math files byte-identical check (pins in src/MATH-FILES.txt) ==
+IDENTICAL  engine.js  31bc1a85fa01e22e3ba0390687174d15
+IDENTICAL  app.js  ba750b095ddfdcb7e4c93fb84dae5730
+IDENTICAL  tax-withholding.js  c0b739a8faef07d8eeeaad45f6433ea4
+RESULT: all three math files byte-identical to the pins.
+
+== Service worker cache name ==
+sw.js VERSION = VERSION='payoff-v4-0-2'  (folder prefix added at runtime: payoff-<folder>-<version>)
+
+== Files changed vs previous tag (v4.0.1) ==
+A	CHANGES-v4-0-2.md
+A	CLEANUP.md
+A	FIXES-v4-0-2.txt
+M	cal32.js
+M	input.js
+M	mobile.js
+M	phase2.js
+M	sheets_v1.js
+M	ui2.js
+M	v2.js
+M	v3.js
+index.html md5: v4.0.1 895e966ec81a13e16f4194eb45bcb865  ->  v4.0.2 727c2701d4f2bb240209df635498b0ee
+
+== Trigger fields (for QA / push / live-check scripts) ==
+BUILD_ID=727c2701
+VERSION=v4.0.2
+CACHE_NAME_IN_BUILD=payoff-v4-0-2
+CACHE_NAME_AT_PUSH=payoff-v4-0-2
+PAGE_BUILD_TAG=payoff-v4-0-2
+ROLLBACK_FOLDER=/v4-0-1/
+ROLLBACK_TAG=v4.0.1
+
+== For QA (everything needed to test this build) ==
+BUILD_FOLDER=/workspace/payoff-builder/staged/v4.0.2
+QA_COMMAND=/workspace/app-starter-kit/hooks/qa-test.sh /workspace/payoff-builder/staged/v4.0.2
+PROMISED_FIXES (test each one; from CHANGES-v4-0-2.md):
+  # V4.0.2-draft: Grok cleanup of V4.0.1 (build 895e966e)
+  
+  Candidate only — not a ship. Behavior-preserving cleanup so later V4.1 work starts from leaner source.
+  QA: compare every screen, phone and desktop, light and dark, against live/staged V4.0.1. Nothing visible should change.
+  
+  ## What changed
+  Removed 56 earlier top-level `function` declarations that a later file in BUILD-ORDER.txt already redeclares. In one strict-mode script the last declaration is the one that runs, so the earlier copies were dead. The kept copy of each name is byte-for-byte the same as in V4.0.1.
+  
+  Dead copies were in: `sheets_v1.js`, `ui2.js`, `input.js`, `phase2.js`, `v2.js`, `mobile.js`, `v3.js`, `cal32.js`.
+  Source tree size 1,150,078 → 1,089,438 bytes (about 61 KB smaller), plus a short `CLEANUP.md`.
+  
+  ## What did not change
+  - Math files unchanged (pins in MATH-FILES.txt):
+    - engine.js `31bc1a85fa01e22e3ba0390687174d15`
+    - app.js `ba750b095ddfdcb7e4c93fb84dae5730`
+    - tax-withholding.js `c0b739a8faef07d8eeeaad45f6433ea4`
+  - CSS, head.html, service worker, manifest, icons, BUILD-ORDER.txt, assemble.py: identical to V4.0.1.
+  - No new libraries, CDNs, or network calls. Still one self-contained page plus the service worker.
+  - Example data only.
+  
+  ## What QA should see
+  No visible change vs V4.0.1, pixel-identical on Today, Plan, Calendar, and Accounts, example sets A/B/C, widths 360, 390, 1024, 1280, 1440, 1920, light and dark.
+  
+  CSS layers were left stacked on purpose. Do not restack CSS without a pixel pass.
+
+== FIXES (one line per promised change, for QA's script) ==
+# format: FIX <id> | tab | example set | widths | what QA should see
+FIX C1 | Today | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C2 | Plan | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C3 | Calendar | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C4 | Accounts | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+END FIXES

@@ -1,16 +1,16 @@
-HANDOFF  v4.0.2
-Built:   2026-12-01 18:59 EST from tag v4.0.2 (69d7af0)
-BUILD ID: 727c2701   (first 8 of index.html md5; the ID is not written inside index.html because that would change its md5)
+HANDOFF  v4.3.6
+Built:   2026-12-02 16:23 EST from /workspace/v436-work/src (V4.3.5 source bdf7ac83 + V4.3.6 whole-dollar rule F4 and sweep)
+BUILD ID: 1d5eae91   (first 8 of index.html md5; the ID is not written inside index.html because that would change its md5)
 
 == md5 of every shipped file ==
 44219f0107e48eb2a0a6964871a15577  apple-touch-icon.png
 bb4089e336b9dc296b36187bf67eb08f  icon-192.png
 9f1224813b0e54464a5fa59ea09482ec  icon-512.png
 9f1224813b0e54464a5fa59ea09482ec  icon-maskable-512.png
-727c2701d4f2bb240209df635498b0ee  index.html
-9225a1769be892bf51800f92fded541a  manifest.webmanifest
-fa81a1314b0f264087ab92606a419291  sw.js
-(HANDOFF.txt and BUILD-ID.txt are notes, not shipped.)
+1d5eae919c8089b63f79413a05f827e4  index.html
+0bf347b6f1b148184f16e5a1a6dd30db  manifest.webmanifest
+5ca61b518189317503735a6bde5a9ef5  sw.js
+(HANDOFF.txt and BUILD-ID.txt are notes, not shipped. Ship only the 7 files above; never src/ or docs/.)
 
 == Math files byte-identical check (pins in src/MATH-FILES.txt) ==
 IDENTICAL  engine.js  31bc1a85fa01e22e3ba0390687174d15
@@ -19,64 +19,71 @@ IDENTICAL  tax-withholding.js  c0b739a8faef07d8eeeaad45f6433ea4
 RESULT: all three math files byte-identical to the pins.
 
 == Service worker cache name ==
-sw.js VERSION = VERSION='payoff-v4-0-2'  (folder prefix added at runtime: payoff-<folder>-<version>)
+sw.js VERSION = VERSION='payoff-v4-3-6'  (folder prefix added at runtime: payoff-<folder>-<version>)
 
-== Files changed vs previous tag (v4.0.1) ==
-A	CHANGES-v4-0-2.md
-A	CLEANUP.md
-A	FIXES-v4-0-2.txt
+== Files changed vs V4.3.5 (src) ==
+A	CHANGES-v4-3-6.md
+A	FIXES-v4-3-6.txt
 M	cal32.js
-M	input.js
-M	mobile.js
-M	phase2.js
-M	sheets_v1.js
-M	ui2.js
-M	v2.js
-M	v3.js
-index.html md5: v4.0.1 895e966ec81a13e16f4194eb45bcb865  ->  v4.0.2 727c2701d4f2bb240209df635498b0ee
+M	status.js
+M	ui1.js
+M	v39.js
+M	static/sw.js
+index.html md5: v4.3.5 bdf7ac83757b0f45d3218b3f7ee49aaa  ->  v4.3.6 1d5eae919c8089b63f79413a05f827e4
 
 == Trigger fields (for QA / push / live-check scripts) ==
-BUILD_ID=727c2701
-VERSION=v4.0.2
-CACHE_NAME_IN_BUILD=payoff-v4-0-2
-CACHE_NAME_AT_PUSH=payoff-v4-0-2
-PAGE_BUILD_TAG=payoff-v4-0-2
-ROLLBACK_FOLDER=/v4-0-1/
-ROLLBACK_TAG=v4.0.1
+BUILD_ID=1d5eae91
+VERSION=v4.3.6
+CACHE_NAME_IN_BUILD=payoff-v4-3-6
+CACHE_NAME_AT_PUSH=payoff-v4-3-6
+PAGE_BUILD_TAG=payoff-v4-3-6
+ROLLBACK_FOLDER=/v4-0-2/
+ROLLBACK_TAG=v4.0.2
 
 == For QA (everything needed to test this build) ==
-BUILD_FOLDER=/workspace/payoff-builder/staged/v4.0.2
-QA_COMMAND=/workspace/app-starter-kit/hooks/qa-test.sh /workspace/payoff-builder/staged/v4.0.2
-PROMISED_FIXES (test each one; from CHANGES-v4-0-2.md):
-  # V4.0.2-draft: Grok cleanup of V4.0.1 (build 895e966e)
+BUILD_FOLDER=/workspace/payoff-builder/staged/v4.3.6
+QA_COMMAND=/workspace/app-starter-kit/hooks/qa-test.sh /workspace/payoff-builder/staged/v4.3.6
+PROMISED_FIXES (test each one; from CHANGES-v4-3-6.md):
+  # V4.3.6: one whole-dollar rule for the whole app (F4 and the sweep)
   
-  Candidate only — not a ship. Behavior-preserving cleanup so later V4.1 work starts from leaner source.
-  QA: compare every screen, phone and desktop, light and dark, against live/staged V4.0.1. Nothing visible should change.
+  Written Dec 2, 2026. Source: V4.3.5 (bdf7ac83). Cache name and in-page tag: payoff-v4-3-6. Carries every V4.3.1 to V4.3.5 fix.
   
-  ## What changed
-  Removed 56 earlier top-level `function` declarations that a later file in BUILD-ORDER.txt already redeclares. In one strict-mode script the last declaration is the one that runs, so the earlier copies were dead. The kept copy of each name is byte-for-byte the same as in V4.0.1.
+  ## Must not change
+  - engine.js 31bc1a85fa01e22e3ba0390687174d15, app.js ba750b095ddfdcb7e4c93fb84dae5730, tax-withholding.js c0b739a8faef07d8eeeaad45f6433ea4: byte-identical. Display code only.
   
-  Dead copies were in: `sheets_v1.js`, `ui2.js`, `input.js`, `phase2.js`, `v2.js`, `mobile.js`, `v3.js`, `cal32.js`.
-  Source tree size 1,150,078 → 1,089,438 bytes (about 61 KB smaller), plus a short `CLEANUP.md`.
-  
-  ## What did not change
-  - Math files unchanged (pins in MATH-FILES.txt):
-    - engine.js `31bc1a85fa01e22e3ba0390687174d15`
-    - app.js `ba750b095ddfdcb7e4c93fb84dae5730`
-    - tax-withholding.js `c0b739a8faef07d8eeeaad45f6433ea4`
-  - CSS, head.html, service worker, manifest, icons, BUILD-ORDER.txt, assemble.py: identical to V4.0.1.
-  - No new libraries, CDNs, or network calls. Still one self-contained page plus the service worker.
-  - Example data only.
-  
-  ## What QA should see
-  No visible change vs V4.0.1, pixel-identical on Today, Plan, Calendar, and Accounts, example sets A/B/C, widths 360, 390, 1024, 1280, 1440, 1920, light and dark.
-  
-  CSS layers were left stacked on purpose. Do not restack CSS without a pixel pass.
+  ## Changes
+  - status.js: money0 (defined in locked app.js) is re-bound after load: real amounts under $1 show cents, $0 and $1 and up are unchanged. moneyWhole keeps the original.
+  - cal32.js: calShort (day cells), countTo wrapper. ui1.js: roll(). v39.js: restore-preview m().
 
 == FIXES (one line per promised change, for QA's script) ==
 # format: FIX <id> | tab | example set | widths | what QA should see
-FIX C1 | Today | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
-FIX C2 | Plan | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
-FIX C3 | Calendar | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
-FIX C4 | Accounts | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX V431-B1 | today,money | all | all | One rounding for paid-off percent: floor, never 100% unless the balance is exactly $0. A debt with $4 left of $1,000 reads 99% on the card tile, the bar words, the Today ring and Wins; balance $0 reads 100% everywhere
+FIX V431-B2 | plan | A | all | Plan Compare payoff timelines: the Your pace row says the same number of months as the Plan headline, Today ring and Accounts (33 months in Set A, not 34)
+FIX V431-B3 | plan,money | C | all | The Switch to smallest balance first note names the same debt-free month as Today, Plan and Accounts (Feb 2027 in Set C), and says the same month only when it is the same; otherwise it states the real month difference
+FIX V431-B4 | today,cal | C | all | Today Before then counts the card and loan payments due before payday (item count matches Calendar Until next payday); the dollar total is the required amounts only (see V432-N1)
+FIX V431-B5 | today | A | all | One thing to know never says no room for an extra payment next to a listed extra; it names the check the extra belongs to (Dec 18 check in Set A) or is reworded
+FIX V431-B6 | today | all | 360,390,1280 | Due checklist rows: name column >= 150px checklist; the amount sits under the name on narrow rows; no word spills past its box (includes $3,675 above the $298 minimum in Set C at 360); no horizontal scroll
+FIX V431-B7 | all | all | 390 | Quick start debts step: a blank Due day is not shown as a real due the 1st; the summary, Plan this-month list, Accounts card and Check these numbers say due day not set; typing a day still saves that day
+FIX V431-B8 | today | A | all | Why month and this check differ: names the check that is short (comes up $133 short on the Dec 26 check) and says for this check only when this check is the short one
+FIX V431-B9 | today | all | 360,390 | Phone Today: the This paycheck take-home amount is on the first screen above the Left to pay standings ring card; desktop rail unchanged
+FIX V431-B10 | today | C | all | The same overdue bill reads Past due in both the top list and the Due checklist (Example Auto Loan, Example Visa), not Due today in one and Past due in the other
+FIX V431-X1 | today | B,C | all | Duplicate id pdXNote is gone: each Extra to row note has its own id (dup_ids check passes)
+FIX V432-N1 | today | C | all | Before then: shows the required amount only (bills plus the Visa and Auto Loan minimums, about $2,683 for 6 items), not the plan's extra; a separate sentence says the plan would also put an extra on Example Visa and that part is not due; the line never claims to equal Calendar Until next payday
+FIX V432-N2 | today,money | C | all | The lower Today alert card and the Accounts debt cards for Example Visa and Example Auto Loan say Past due with the real due date (Sun Nov 29, Sat Nov 28), not Due today; bills really due today still say Due today
+FIX V433-01 | today,money | all | all | With under $1 left on a debt the paid-of-start words use cents: $0.40 left of $1,000 reads 99% paid off ($999.60 of $1,000); Today ring line and the Wins milestone detail agree; $0 left still reads 100% ($1,000 of $1,000)
+FIX V433-02 | today | A | all | The Dec 26 deposit is named Partner's pay, Dec 26 everywhere on Today, including the short-check headline (Partner's pay, Dec 26 will be $133 short) and the one-line note under the ring; the user's own checks still read Your Dec 18 check
+FIX V433-03 | plan | all | all | The Plan window card Progress percent and bar never reach 100% while money is still owed at the end of the window; Today Paid so far bar is 100% only when every listed item is paid
+FIX V433-04 | today | all | all | Unpaid Today rows show the chip Mark paid (was Paid, which read as a status); its screen-reader name is Mark paid: <bill and amount>; paid rows still read Paid and tap to undo
+FIX V433-05 | money | all | all | Wins line reads N% of your debt is paid off since you started tracking (so it is not confused with a loan card's own paid-off percent from its starting balance)
+FIX V433-06 | today | all | all | Due checklist amounts show cents only when there are cents (298 not 298.00), matching the Today list above it; row layout and name column unchanged
+FIX V434-N8 | money | all | all | Wins first-win line never reads $0 or a rounded-up dollar while money is owed: with $0.40 left it reads Paying off Example Auto Loan ($0.40) would be one; $0.99 reads ($0.99); whole-dollar balances unchanged
+FIX V434-N3 | today | B | 1024,1280,1440 | Rail heading reads the full text Due checklist (not Due check...); Log another button still visible; no horizontal scroll; phone 360 and 390 rows unchanged
+FIX V434-N4 | today | A | all | First unpaid Today row spoken name starts with Mark paid (matches the visible Mark paid chip), e.g. Mark paid: Example Auto Loan minimum $298; the coach strip still says Next up
+FIX V434-N5 | today | A | all | After tapping Mark paid, the toast count (N of M done) uses the same M as the list header (1 of 9 done in Set A)
+FIX V434-N6 | today | A | all | Set aside rows read (1 of 3 December paydays: Dec 4, Dec 18, Partner's pay, Dec 26) with the capital P phrase, not lowercase partner Dec 26
+FIX V434-N7 | today | C | all | Due checklist Visa row says includes $2,945.52 above the $85 minimum (cents when cents), matching Before then; whole-dollar amounts unchanged
+FIX V435-F1 | cal | all | all | Calendar Lower balance prompt never reads $0 or a rounded-up dollar while money is involved: marking $0.40 paid reads You marked Example Auto Loan $0.40 paid for Dec 5. Lower its balance from $0.40 to $0?; $0.99 reads $0.99; a $298 payment reads $298; cents only when there are cents
+FIX V435-N1 | today | all | all | Screen-reader names and toasts show cents only when there are cents, like the row: Mark paid: Example Auto Loan minimum $298 (not $298.00); toast Logged $298 to Example Auto Loan; $182.57 still shows cents
+FIX V436-F4 | today,plan,cal,money | all | all | With a debt balance of $0.40 (Example Auto Loan) no screen reads $0 or rounds up while money is owed: Calendar rows and day cells show $0.40, Today hero reads $0.40 left on cards and loans, Plan This month's payments row shows $0.40, Accounts card and total show $0.40; $0 still reads $0, $1 and up unchanged (whole dollars)
+FIX V436-SWEEP | all | all | all | Every whole-dollar amount in the app follows one rule: a real amount under $1 shows cents ($0.99 not $1, $0.40 not $0); Calendar row aria names match the row text; no cents flash while a headline figure counts up; nothing else changes (counts, percents, Plan $2,946 vs $2,945.52 and Calendar Planned sub-label as before)
 END FIXES

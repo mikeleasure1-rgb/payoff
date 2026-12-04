@@ -1,0 +1,76 @@
+/* Payoff V4.1 tokens: the ONE place the Looks live.
+   Truth colors (locked rule):
+     GREEN = money in / ahead / paid      AMBER = due soon (0 to 3 days)
+     RED   = past due / short / "Needs extra"      $0 = plain text (never colored)
+     ACCENT = tappable things only (buttons, links, selected tabs/chips, toggles, focus). Never on an amount.
+   Looks (Mike, Dec 1, 2026): B calm dark (navy + cyan, DEFAULT) and C high contrast (white, ink, indigo, text 7:1).
+   One switch: <html data-look="b|c">. Look A (warm light) was dropped.
+   Every Look sets only --p-* tokens. The "app map" block below points the older app variable names (--bg, --s1, --text ...)
+   at those tokens, once, so nothing else in the app has a per-Look color rule. */
+
+:root, :root[data-look="b"] {            /* B: calm dark (default) */
+  color-scheme:dark;
+  --p-page:#0d131d; --p-card:#141c28; --p-raised:#1a2432; --p-raised2:#212d3f; --p-line:rgba(226,234,245,.08); --p-line-strong:rgba(226,234,245,.16);
+  --p-text:#e8edf4; --p-muted:#a2adbd; --p-plain:var(--p-text);
+  --p-accent:#5fd4e3; --p-accent-d:#2fb4c6; --p-on-accent:#05222a; --p-accent-tint:rgba(95,212,227,.13); --p-focus:#9be7f1;
+  --p-green:#5ee08f; --p-green-tint:rgba(94,224,143,.12);
+  --p-amber:#f5c04a; --p-amber-tint:rgba(245,192,74,.13);
+  --p-red:#ff8a80;   --p-red-tint:rgba(255,138,128,.13);
+  --p-neutral:#7d8a9e; --p-track:rgba(226,234,245,.10);
+  --p-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 14px 32px -18px rgba(0,0,0,.6);
+  --p-shadow-lift:0 1px 0 rgba(255,255,255,.04) inset, 0 20px 40px -18px rgba(0,0,0,.75);
+  --p-radius:22px; --p-radius-sm:12px;
+  --p-scrim:rgba(3,6,12,.68); --p-tabbg:rgba(13,19,29,.86); --p-tabsolid:rgba(13,19,29,.97);
+  --p-glass:rgba(26,36,50,.62); --p-glass-hi:rgba(255,255,255,.07); --p-glass-line:rgba(255,255,255,.14); --p-glass-strong:rgba(20,28,40,.92);
+  --p-glow:radial-gradient(60% 60% at 50% 0%,rgba(95,212,227,.14),transparent 70%);
+  --p-quiet:rgba(255,255,255,.07); --p-quiet2:rgba(255,255,255,.12);
+  --p-blob1:rgba(95,212,227,.16); --p-blob2:rgba(129,140,248,.16); --p-blob3:rgba(34,211,238,.10);
+}
+:root[data-look="c"] {                   /* C: high contrast (every text pair at least 7:1) */
+  color-scheme:light;
+  --p-page:#ffffff; --p-card:#ffffff; --p-raised:#f3f4f6; --p-raised2:#e6e8ec; --p-line:#e3e5e9; --p-line-strong:#c9cdd4;
+  --p-text:#0b0d12; --p-muted:#454b55; --p-plain:var(--p-text);
+  --p-accent:#2d27b8; --p-accent-d:#231f94; --p-on-accent:#ffffff; --p-accent-tint:#ecebfd; --p-focus:#2d27b8;
+  --p-green:#0b5a26; --p-green-tint:#e6f4ea;
+  --p-amber:#7a3a00; --p-amber-tint:#fff1d6;
+  --p-red:#9c0f17;   --p-red-tint:#fde7e7;
+  --p-neutral:#6b7280; --p-track:#cfd3da;   /* V4.2.1: slightly stronger track so Look C legend/progress isn't near-invisible */
+  --p-shadow:0 1px 2px rgba(11,13,18,.05);
+  --p-shadow-lift:0 2px 4px rgba(11,13,18,.10);
+  --p-radius:16px; --p-radius-sm:10px;
+  --p-scrim:rgba(11,13,18,.55); --p-tabbg:rgba(255,255,255,.94); --p-tabsolid:rgba(255,255,255,.98);
+  --p-glass:#ffffff; --p-glass-hi:#ffffff; --p-glass-line:#c9cdd4; --p-glass-strong:#ffffff;
+  --p-glow:none;
+  --p-quiet:rgba(11,13,18,.05); --p-quiet2:rgba(11,13,18,.09);
+  --p-blob1:transparent; --p-blob2:transparent; --p-blob3:transparent;
+}
+
+/* App map: the older variable names the whole app already uses now read the --p-* tokens (same in both Looks). */
+:root {
+  --bg:var(--p-page); --s1:var(--p-card); --s2:var(--p-raised); --s3:var(--p-raised2);
+  --line:var(--p-line); --line2:var(--p-line-strong); --text:var(--p-text); --muted:var(--p-muted);
+  --accent:var(--p-accent); --accent-d:var(--p-accent-d); --on-accent:var(--p-on-accent); --accent-text:var(--p-accent);
+  --green-bg:var(--p-green-tint); --amber:var(--p-amber); --amber-bg:var(--p-amber-tint); --red:var(--p-red); --red-bg:var(--p-red-tint);
+  --focus:var(--p-focus); --shadow:var(--p-shadow); --glow:var(--p-glow);
+  --c-min:var(--p-muted); --c-cur:var(--p-accent); --grid:var(--p-line); --scrim:var(--p-scrim);
+  --seg-bills:color-mix(in srgb,var(--p-text) 62%,var(--p-page)); --seg-mort:color-mix(in srgb,var(--p-text) 36%,var(--p-page));
+  --seg-min:var(--p-accent); --seg-extra:var(--p-green); --seg-tax:var(--p-neutral);
+  --tabbg:var(--p-tabbg); --tabsolid:var(--p-tabsolid); --track:var(--p-track);
+  --g1:var(--p-accent); --g2:var(--p-accent-d); --glass:var(--p-glass); --glass-hi:var(--p-glass-hi); --glass-line:var(--p-glass-line); --glass-strong:var(--p-glass-strong);
+  --b1:var(--p-blob1); --b2:var(--p-blob2); --b3:var(--p-blob3);
+  --quiet:var(--p-quiet); --quiet2:var(--p-quiet2);
+}
+
+/* State -> color. Components set data-state="in|soon|late|zero" and read these two vars. */
+[data-state="in"]   { --p-st:var(--p-green); --p-st-tint:var(--p-green-tint); }
+[data-state="soon"] { --p-st:var(--p-amber); --p-st-tint:var(--p-amber-tint); }
+[data-state="late"] { --p-st:var(--p-red);   --p-st-tint:var(--p-red-tint); }
+[data-state="zero"], [data-state="plain"] { --p-st:var(--p-plain); --p-st-tint:transparent; }
+
+/* Number font: tabular figures so columns line up and count-ups do not jitter. The app already bundles Inter (InterSub); the rest is the system stack. */
+:root { --p-font-num: InterSub, Inter, ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.p-num { font-variant-numeric: tabular-nums lining-nums; font-feature-settings:"tnum" 1,"lnum" 1; }
+.p-amt { color:var(--p-st, var(--p-plain)); }          /* an amount takes its state color; $0 / plain stays plain */
+
+/* Focus ring: one consistent ring for every tappable thing */
+.p-tap:focus-visible { outline:3px solid var(--p-focus); outline-offset:2px; }

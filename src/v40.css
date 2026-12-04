@@ -1,0 +1,673 @@
+/* V4.0 layout-only override on live V3.9.2 CSS.
+   Allowed: position, grid/flex, order, spacing, sizing, sticky offsets.
+   No new colors, fonts, shadows, radii, or card styles.
+   Exception: print cell backgrounds (GROWTH DESK PRT-1) use the live
+   V3.9.2 print page color #fff already set on #printSheet. */
+
+/* ===== Today: on phone, the ring / leftover total comes first (TOD-6) ===== */
+@media (max-width: 1099px), (max-height: 499px) {
+  #tab-today {
+    display: flex;
+    flex-direction: column;
+  }
+  #tab-today > .sh { order: 0; }
+  #tab-today > #emptyToday { order: 1; }
+  /* V4.3.1 (B9 / V43-01): on phones the "This paycheck" take-home card leads; the standings ring card sits quietly below it. */
+  #tab-today > #payCard { order: 2; margin-top: 10px; }
+  #tab-today > #ringCard { order: 3; margin-top: 14px; }
+  #tab-today > #rotCard { order: 4; }
+  #tab-today > #rentCard { order: 5; }
+  #tab-today > #insight { order: 6; }
+
+  /* TOD-3: date chip and Private stay on one row, not over the title */
+  #tab-today > .sh {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 10px;
+  }
+  #tab-today .hchips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+}
+
+/* Debt-free date under the leftover number — spacing only; typography from existing .lab / .num */
+.v4-df-under { margin: 4px 0 10px; display: block; }
+
+/* One-line shortfall under the leftover total. Colors/type come from live .pd-tight.
+   These rules only size and neutralize the button UA so it can sit in the ring card. */
+#ringCard .v4-short-under {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--p-red);
+  color: var(--p-red);   /* V41-04: this one-line note is only the red first line */
+  cursor: pointer;
+  text-align: left;
+}
+
+/* TOD-2 / TOD-D2 / PLN-D2: do not pin "Free to spend" over the shortfall note */
+#payCard .v39pin,
+#rail .v39pin,
+.v39pin {
+  position: static;
+  margin-top: 12px;
+}
+#payCard { padding-bottom: 8px; }
+#payCard #pdAhead,
+#payCard #pdTight,
+#payCard .pd-tight,
+#rail #pdAhead,
+#rail #pdTight {
+  margin-bottom: 12px;
+  scroll-margin-bottom: 24px;
+}
+
+/* V4.2.1 / V4.3: Due checklist + Log another must stay one row in the narrow rail */
+/* V4.3.4 (N3): the heading is never cut ("Due check…" at 1024/1280). It keeps its full width; if the row is ever too tight the button wraps under it instead. */
+#payCard div:has(> #logOther),
+#rail div:has(> #logOther) {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+#payCard div:has(> #logOther) h2,
+#rail div:has(> #logOther) h2 {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+#rail #logOther { padding-left: 8px; padding-right: 8px; }
+#payCard #logOther,
+#rail #logOther {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Free-to-spend reason stays beside the amount (layout) */
+.pd-free {
+  align-items: flex-start;
+  gap: 10px;
+}
+.pd-free .v4-free-why,
+.pd-free .pd-fs {
+  max-width: 22em;
+}
+.pd-free .pd-fv {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* TOD-5 / TOD-D1: in-item Set aside chip and the full-width #pdNext
+   CTA must wrap inside the control and not clip at the ends.
+   Live .pd-next is white-space:nowrap, which cuts "Set" / "transport"
+   at 390 and on the desktop rail. Padding is sizing only; no new radius. */
+#payCard .v39paid,
+#rail .v39paid {
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+#rail .v39paid {
+  flex: 1 1 100%;
+}
+#payCard #pdNext,
+#payCard .pd-next,
+#rail #pdNext,
+#rail .pd-next {
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  padding-left: 22px;
+  padding-right: 22px;
+  justify-content: center;
+}
+
+/* Ring mid-text: allow wrap (sizing / overflow), no font changes */
+.ringwrap .mid {
+  padding: 0 10%;
+  box-sizing: border-box;
+}
+.ringwrap .mid .k,
+.ringwrap .mid .v,
+.ringwrap .mid .s {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  max-width: 100%;
+}
+
+/* TOD-D3: do not shrink the live sidebar (it is already ~230px at 1280).
+   Give the label a balanced two-line wrap so "loans" does not sit alone. */
+@media (min-width: 1100px) {
+  .side-sum .l-long {
+    white-space: normal;
+    overflow-wrap: normal;
+    text-wrap: balance;
+  }
+}
+
+/* TOD-D1: in the desktop rail, the Set aside / Paid action is a full-width
+   row under the item (like a bar), not a narrow square in the title column. */
+@media (min-width: 1100px) {
+  #rail .pdr-b {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 12px;
+  }
+  #rail .pdr-b > .pdn { grid-column: 1; grid-row: 1 / 3; }
+  #rail .pdr-b > .pdr-tx { display: contents; }
+  #rail .pdr-b .pdr-n { grid-column: 2; grid-row: 1; min-width: 0; }
+  #rail .pdr-b .pdr-s { grid-column: 2; grid-row: 2; min-width: 0; }
+  #rail .pdr-b > .pdr-v { grid-column: 3; grid-row: 1; }
+  #rail .pdr-b .v39paid {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+    justify-content: flex-start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+}
+
+/* PLN-D1: keep the overall credit-use figure on Plan; per-card percents
+   live on the Accounts cards (DEB-3). */
+#planUtilCards { display: none; }
+.v4-plan-cards-jump { margin-top: 8px; }
+
+/* Plan: consistent card gaps; room above the tab bar (PLN-1) */
+#tab-plan > .card { margin-top: 14px; }
+#tab-plan > #cmpCard { margin-top: 10px; }
+
+/* Calendar key line sits in an existing .card; only spacing here */
+.v4-cal-key { margin: 0 0 12px; }
+#calCard.v4-has-key .v39np,
+#calCard.v4-has-key button.v39np { display: none !important; }
+
+/* CAL-D1: calendar + Pay periods share the first desktop screen, side by side.
+   An empty #calAsk must not take a grid cell and push the calendar right. */
+@media (min-width: 1280px) {
+  #tab-cal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 14px 18px;
+    align-items: start;
+  }
+  #tab-cal > .sh,
+  #tab-cal > .v4-cal-key { grid-column: 1 / -1; }
+  #tab-cal > #calAsk:empty,
+  #tab-cal > #calAsk:not(:has(*)) {
+    display: none;
+  }
+  #tab-cal > #calCard { grid-column: 1; }
+  #tab-cal > #calPeriods { grid-column: 2; }
+  #tab-cal > #calRange,
+  #tab-cal > #calSetup { grid-column: 1 / -1; }
+}
+
+/* Phone / tab-bar clearance (PLN-1, CAL-1, BIL-1, DEB-2) */
+@media (max-width: 1099px), (max-height: 499px) {
+  #tab-plan,
+  #tab-cal,
+  #tab-money,
+  #tab-today {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ===== Accounts: hide sections that peek into the wrong sub-tab (INC-1, SET-1) ===== */
+#tab-money[data-v39show=debts] #setCard,
+#tab-money[data-v39show=debts] #backupCard,
+#tab-money[data-v39show=debts] #cashCard,
+#tab-money[data-v39show=debts] #billsCard,
+#tab-money[data-v39show=debts] #billMonths,
+#tab-money[data-v39show=bills] #setCard,
+#tab-money[data-v39show=bills] #backupCard,
+#tab-money[data-v39show=bills] #actCard,
+#tab-money[data-v39show=bills] #winsCard,
+#tab-money[data-v39show=bills] #cashCard,
+#tab-money[data-v39show=income] #setCard,
+#tab-money[data-v39show=income] #backupCard,
+#tab-money[data-v39show=income] #actCard,
+#tab-money[data-v39show=income] #winsCard,
+#tab-money[data-v39show=income] #billsCard,
+#tab-money[data-v39show=income] #billMonths,
+#tab-money[data-v39show=settings] #billMonths,
+#tab-money[data-v39show=settings] #billsCard,
+#tab-money[data-v39show=settings] #cashCard {
+  display: none !important;
+}
+
+/* Income: cash card first (INC-1). Bills by month stays on Bills at every width. */
+#tab-money[data-v39show=income] {
+  display: flex;
+  flex-direction: column;
+}
+#tab-money[data-v39show=income] > .sh { order: 0; }
+#tab-money[data-v39show=income] > .accjump,
+#tab-money[data-v39show=income] > .v39acc-act { order: 1; }
+#tab-money[data-v39show=income] > #h-cash { order: 2; }
+#tab-money[data-v39show=income] > #cashCard { order: 2; margin-top: 14px; }
+
+/* Bills by month stays full width so two item columns have room */
+@media (min-width: 1024px) {
+  #tab-money[data-v39show=bills] > #billMonths,
+  #tab-money[data-v39show=bills] > #billsCard {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (min-width: 1100px) {
+  #billMonths .mb-list,
+  main .mb-list,
+  .tab .mb-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Bill amount on the same line as the due day (flex placement only) */
+#billMonths .ci-t .small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  width: 100%;
+}
+#billMonths .ci-t .small .ci-a {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#billMonths .ci-b { align-items: flex-start; }
+#billMonths .ci-t b,
+#billMonths .ci-t .small {
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 0;
+}
+
+/* Monthly total key — spacing only; uses existing .lab / .hero-n */
+.v4-bills-key { margin: 8px 0 12px; }
+.v4-bills-key .lab { margin-bottom: 2px; }
+
+/* Credit-use % / promo beside the balance (DEB-1–4) */
+.t-bal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+/* ===== Setup: reserve space equal to the sticky "Left for debt" /
+   "Looks right, start" footer, and scroll-margin so a row can sit above it
+   (SUP-3, SUP-5). Padding is on the list/review container, not each row. */
+/* Scoped to #onb so the money-tab bill editor (same #obBody / #bRows
+   ids inside #sheet) keeps live V3.9.2 spacing and click targets. */
+#onb #obBody,
+#onb .onb-in .body,
+#onb #flowForm .body {
+  scroll-padding-bottom: 160px;
+}
+#onb #obBody #v392TypL,
+#onb #obBody .v392lines,
+#onb #obBody #bRows {
+  padding-bottom: 148px;
+}
+#onb #obBody .v392line,
+#onb #obBody .v392line input,
+#onb #obBody #bRows input,
+#onb #obBody .v392line .mi {
+  scroll-margin-bottom: 148px;
+}
+#onb #obBody .rvhint,
+#onb #obBody .note:last-child,
+#onb #obBody p:last-of-type {
+  scroll-margin-bottom: 148px;
+}
+#onb #obBody:has(#v392TypL),
+#onb #obBody:has(.v392lines),
+#onb #flowForm[data-step="review"] #obBody,
+#onb #obBody:has(.rvstep),
+#onb #obBody:has(#mHero) {
+  padding-bottom: 160px;
+}
+
+/* SH-1: dock the Save / Delete / Cancel row as a real footer so it
+   no longer overlays the last visible field (due-day hint). Fields
+   scroll inside #eForm. Same flex pattern V3.9.2 already uses on
+   .sheet.flowf. Position / flex / overflow / sizing only. */
+#sheet[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#sheetForm.sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+#sheet .grab,
+#sheet .hd {
+  flex: 0 0 auto;
+}
+#sheet #eForm {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 14px;
+}
+#sheetForm.sheet > .btns,
+#sheet > .sheet > .btns {
+  position: static;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+/* Tap targets — sizing */
+#tab-money .accjump .chip-btn,
+.btn, .chip-btn, .v39more, .v39fix {
+  min-height: 44px;
+}
+
+/* ===== Print exception (PRT-1, PRT-2) =====
+   Light cell backgrounds: same #fff already used as the V3.9.2 print
+   page background on #printSheet. Debt-free cell sized to match the
+   live 12px print body cells. Tables wrap so text is not clipped. */
+@media print {
+  #printSheet th,
+  #printSheet td {
+    background: #fff;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  #printSheet td.big,
+  #printSheet td.big.v392pr {
+    font-size: 12px;
+  }
+  #printSheet table { width: 100%; table-layout: auto; }
+}
+
+/* On-screen print preview: layout only, plus the same print exception */
+body.v4-print-preview > *:not(#printSheet) { display: none !important; }
+body.v4-print-preview #printSheet {
+  display: block !important;
+  padding: 24px 28px 40px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+body.v4-print-preview #printSheet th,
+body.v4-print-preview #printSheet td {
+  background: #fff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+body.v4-print-preview #printSheet td.big,
+body.v4-print-preview #printSheet td.big.v392pr {
+  font-size: 12px;
+}
+body.v4-print-preview #printSheet table { width: 100%; table-layout: auto; }
+
+/* No sideways scroll at 360 (sizing / overflow) */
+html, body { overflow-x: hidden; }
+.app, main, .screen, .card, #tab-today, #tab-plan, #tab-cal, #tab-money {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* TOD-1: leftover total on its own row in the payday summary (phone).
+   On desktop live already hides .v39hero; #v39Hero { display:flex } must
+   not override that, or $16,460 / $1,900 repeat in the rail. */
+#v39Hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+@media (min-width: 1024px) {
+  #v39Hero,
+  #v39Hero.v39hero {
+    display: none;
+  }
+}
+.v4-cal-key .note { margin-top: 4px; }
+
+/* V4.0.1 TOD-D4 (vertical text on PC). Root cause: the TOD-D1 rail grid
+   above flattens .pdr-tx (display:contents) but never placed the
+   "Extra to <debt>" row's .pd-match line ("✓ Matches the Plan tab"), so it
+   was auto-placed into the amount column, widened it to ~207px and left the
+   name/note column at 0px: one letter per line. Place it under the note. */
+@media (min-width: 1100px) {
+  #rail .pdr-b > .pdn { grid-row: 1 / 4; }
+  #rail .pdr-b .pd-match { grid-column: 2 / -1; grid-row: 3; min-width: 0; }
+  #rail .pdr-b .v39paid { grid-row: 4; }
+}
+/* TOD-D4b: even without that line, the ~210-260px rail (1024-1440) left the
+   name/note column only ~86-158px beside the right-hand amount. When the
+   row is narrow, stack the amount under the name so name + note get the
+   full width. Layout only; phone (#payCard) and wide rails (1920) unchanged. */
+#rail .pdr { container-type: inline-size; }
+@container (max-width: 280px) {
+  #rail .pdr-b {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  #rail .pdr-b > .pdn { grid-column: 1; grid-row: 1 / 5; }
+  #rail .pdr-b > .pdr-tx { display: contents; }
+  #rail .pdr-b .pdr-n { grid-column: 2; grid-row: 1; min-width: 0; }
+  #rail .pdr-b > .pdr-v { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: start; }
+  #rail .pdr-b .pdr-s { grid-column: 2; grid-row: 3; min-width: 0; }
+  #rail .pdr-b .pd-match { grid-column: 2; grid-row: 4; min-width: 0; }
+  #rail .pdr-b .v39paid {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+    margin-top: 6px;
+    box-sizing: border-box;
+  }
+}
+/* TOD-D4c: the due checklist lower in the same rail card (ul.ck >
+   button.ckrow) had the same squeeze: .tx only ~78-114px beside the amount at
+   1024-1440. Same rule: when the row is narrow, the amount goes under the
+   name. Layout only; phone (#payCard in the main column) unchanged. */
+#rail .ck > li { container-type: inline-size; }
+@container (max-width: 330px) {
+  #rail .ckrow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  #rail .ckrow > .box { grid-column: 1; grid-row: 1 / 3; }
+  #rail .ckrow > .tx { grid-column: 2; grid-row: 1; min-width: 0; }
+  #rail .ckrow > .am { grid-column: 2; grid-row: 2; justify-self: start; }
+}
+
+/* ===== V4.3 sensible hierarchy (layout + density; tokens unchanged) =====
+   This-check take-home always leads. Coach is the next-action strip.
+   Win / quiet standings / month expl sit after the action surface. */
+
+/* Always show the big this-check amount (was desktop-only in v39.css). */
+#payCard .pdp .pdp-top,
+#rail .pdp .pdp-top,
+.pdp .pdp-top {
+  display: flex !important;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 4px;
+}
+.pdp .pdp-k {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 58%;
+}
+.pdp .pdp-amt {
+  font-size: clamp(30px, 7vw, 36px);
+  letter-spacing: -0.03em;
+}
+.pdp .pdp-sub {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Coach: clearer presence, less padding waste on the rail */
+#payCard .v39coach,
+#rail .v39coach {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+#rail .v39coach {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+/* Quiet standings hero (no longer packs the check amount) */
+#v39Hero.v39hero,
+#v39Hero {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--muted);
+}
+#v39Hero b { color: var(--text); font-weight: 700; }
+@media (min-width: 1100px) {
+  /* Sidebar already shows left-to-pay / debt-free — hide quiet hero in rail */
+  #rail #v39Hero,
+  #rail #v39Hero.v39hero {
+    display: none;
+  }
+}
+
+/* Win banner: supporting, after actions — tighter on rail */
+#payCard .v39win,
+#rail .v39win {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  border-radius: 12px;
+}
+#rail .v39win .v39w-i { font-size: 14px; }
+
+/* Month-vs-check explanation: collapsed by default */
+.v39expl-det {
+  margin: 6px 0 8px;
+  border: 0;
+  padding: 0;
+}
+.v39expl-sum {
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.v39expl-sum::-webkit-details-marker { display: none; }
+.v39expl-det[open] .v39expl-sum { color: var(--text); margin-bottom: 4px; }
+.v39expl-det .v39expl { margin: 0; }
+
+/* Progress sits tight above the list */
+#payCard .v39prog,
+#rail .v39prog {
+  margin: 4px 0 4px;
+}
+
+/* Next CTA before free-to-spend: a little air, full width already set */
+#payCard .pd-next,
+#rail .pd-next {
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+
+/* Free-to-spend pin denser on rail */
+#rail .v39pin {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+#rail .pd-fs,
+#payCard .pd-fs {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* Details summary quieter so the paycheck block remains primary */
+#payCard .pay-det > summary,
+#rail .pay-det > summary {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+}
+#payCard.pd-on .do-links,
+#rail.pd-on .do-links {
+  margin-top: 8px;
+  gap: 8px;
+}
+#payCard.pd-on .do-links .lnk,
+#rail.pd-on .do-links .lnk {
+  font-size: 13px;
+}
+
+/* ===== V4.3.1 (B6): Due checklist rows keep a name column of at least 150px =====
+   The row is a flex line: check circle, name, amount. When the row is narrower than 360px the amount
+   drops under the name (same idea as the rail rule above, which only applied at 330px in #rail).
+   Layout only. Wide rows (desktop centre column) are untouched. */
+.ck > li { container-type: inline-size; }
+@container (max-width: 360px) {
+  .ckrow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  .ckrow > .box { grid-column: 1; grid-row: 1 / 3; }
+  .ckrow > .tx { grid-column: 2; grid-row: 1; min-width: 0; }
+  .ckrow > .am { grid-column: 2; grid-row: 2; justify-self: start; }
+}

@@ -1,0 +1,124 @@
+/* ===================== V3.9 ===================== */
+.btn.v39off{opacity:.55}
+.v39see{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--s2);border:1px solid var(--line);font-size:14px;line-height:1.4}
+.v39see ul{margin:6px 0 0;padding-left:18px}.v39see li{margin:2px 0}
+.v39cmp{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.v39cmp th,.v39cmp td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.v39cmp thead th{font-size:12px;color:var(--muted);font-weight:700}
+.v39cmp tbody th{font-weight:650;color:var(--muted)}
+.v39drop{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:var(--text);font-size:14px}
+.v39drop ul{margin:6px 0 0;padding-left:18px}
+.v39cf .btns.col{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.v39cf .btns.col .btn{min-height:48px;width:100%}
+/* S1: one slim bar */
+.savewrap{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
+.savewrap .savebar{flex:1 1 auto;width:auto;min-width:0}
+.savewrap .sample-bar{display:none;flex:0 0 auto;margin:0;padding:0;background:transparent;border-radius:0;gap:6px;color:var(--text);font-size:13px;border-bottom:1px solid var(--line);min-height:44px;align-items:center}
+.isample .savewrap .sample-bar{display:flex}
+.savewrap .sample-bar .btn{min-height:44px;min-width:44px;padding:0 10px;font-size:13px;border-radius:12px}
+.savewrap .sample-bar .v39lg{font-weight:500}
+@media (max-width:420px){.savewrap .sample-bar .v39lg{display:none}.savewrap .savebar .sv-go{display:none}}
+.v39undo{flex:1 1 100%;display:flex;align-items:center;gap:8px;padding:6px 10px;margin:4px 0 6px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:600}
+.v39undo[hidden]{display:none}
+.v39undo span{flex:1}
+.v39undo .btn,.v39undo .lnk{min-height:44px;min-width:44px;padding:0 12px}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+@media (min-width:1024px){.toast{bottom:28px}}
+p.v39mv{margin:6px 0;font-size:14px;color:var(--muted)}
+/* ---- Today card (F3 F5 F8 F9 F10 S2) ---- */
+.v39hero{margin:10px 0 2px;font-size:17px;line-height:1.35;font-weight:600}
+.v39hero b{font-weight:800}
+/* V4.2.1: one coach strip under the hero — next action / short / done (existing copy only) */
+.v39coach{margin:4px 0 8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--s2);color:var(--text);font-size:14px;line-height:1.4}
+.v39coach b{font-weight:750}
+.pdp.short .v39coach{border-left-color:var(--p-red,var(--danger,#c0392b));color:var(--text)}
+.pdp-hd{align-items:baseline;gap:8px 12px;margin-bottom:2px}
+.pdp-hd .pdp-t{font-size:clamp(17px,2.4vw,20px);letter-spacing:-.01em;flex:1 1 auto;min-width:0}
+.v39win{display:flex;gap:10px;align-items:flex-start;margin:8px 0 0;padding:10px 12px;border-radius:14px;background:var(--green-bg);color:var(--accent-text);font-size:15px;line-height:1.35}
+.v39win .v39w-i{flex:none;font-size:18px}
+.v39prog{display:flex;align-items:center;gap:10px;margin:8px 0 6px;font-size:13px;color:var(--muted)}
+.v39prog[hidden]{display:none}
+.v39pbar{flex:0 0 72px;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.v39pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.v39more{display:block;width:100%;min-height:48px;margin:6px 0 0;border:1px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent-text);font:inherit;font-weight:700;font-size:15px}
+.v39expl{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
+.v39expl b{color:var(--text)}
+.v39fixrow{display:block;margin-top:10px}
+.btn.v39fix{min-height:44px;padding:0 14px;font-size:14px}
+.pd-assumed{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--s3);color:var(--text);font-weight:700;font-size:12px}
+.v39pin{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;margin-top:12px;padding:10px 4px 2px;background:var(--s1);border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+@media (min-width:1024px){.v39pin{bottom:0}.v39hero{display:none}}
+.pdp .pdp-top{display:none}
+@media (min-width:1024px){.pdp .pdp-top{display:flex}}
+.v39paid{align-self:flex-start;margin-top:6px;min-height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:99px;border:1.5px solid var(--accent);color:var(--accent-text);font-size:13px;font-weight:750}
+.pdr.paid .v39paid{border-color:var(--line2);color:var(--muted)}
+/* ---- Calendar (F1 F2 S4 O7) ---- */
+.v39np{margin:0 0 10px;min-height:44px;padding:0 14px;font-size:14px}
+.pps .pp details>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px}
+.pps .pp details>summary::-webkit-details-marker{display:none}
+.pps .pp details>summary::after{content:'+';margin-left:auto;font-weight:800;color:var(--muted)}
+.pps .pp details[open]>summary::after{content:'–'}
+.pp-lf{font-size:13px;color:var(--muted);flex-basis:100%}
+.v39empty{margin-top:10px}
+.v39bonus{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--green-bg);color:var(--accent-text);font-size:15px;line-height:1.35}
+.sl:has(#slRent){opacity:.75}
+
+/* ---- P2 batch ---- */
+.v39delta{margin-top:8px;color:var(--mut,#5b6470)}
+.v39how{min-height:44px;padding:0 4px;display:inline-flex;align-items:center}
+.v39howt{display:block;margin-top:6px}
+.crtog{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 14px;border:1px solid var(--line,#d9dee5);border-radius:14px;cursor:pointer}
+.crtog>span{flex:1;min-width:0}
+.crtog>span b{display:block;font-size:17px}
+.crtog input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;order:2;width:52px;height:32px;border-radius:99px;background:#aab2bd;position:relative;transition:background .15s;margin:0}
+.crtog input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.crtog input[type=checkbox]:checked{background:var(--acc,#0a7a4b)}
+.crtog input[type=checkbox]:checked::after{left:23px}
+.crtog input[type=checkbox]:focus-visible{outline:3px solid #1d6fdc;outline-offset:2px}
+.v39acc-act{display:flex;gap:8px;margin:8px 0 4px}
+.v39acc-act .btn{flex:1;min-height:44px}
+#tab-money .accjump{display:flex;gap:6px;overflow-x:auto}
+#tab-money .accjump .chip-btn{min-height:44px;flex:1 0 auto}
+#tab-money .accjump .chip-btn[aria-pressed=true]{background:var(--ink,#16202c);color:#fff}
+#tab-money[data-v39show=debts] [data-v39s]:not([data-v39s=debts]),
+#tab-money[data-v39show=bills] [data-v39s]:not([data-v39s=bills]),
+#tab-money[data-v39show=income] [data-v39s]:not([data-v39s=income]),
+#tab-money[data-v39show=settings] [data-v39s]:not([data-v39s=settings]){display:none!important}
+#shCard,#saveNow{display:none!important}
+.v39raw{margin:10px 0}.v39raw summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.v39ass{margin-top:4px}.v39ass .lnk{min-height:44px}
+.v39as .lnk{min-height:44px}
+button.ns{min-height:44px;min-width:44px}
+.savewrap .sample-bar .btn{background:transparent;border:0;box-shadow:none;color:var(--accent-text);font-weight:700;text-decoration:underline}
+/* O10: on desktop the sidebar stays while Share is open */
+@media (min-width:1024px){
+  body.sh-open #tabs{visibility:visible}
+  body.sh-open #rail{visibility:hidden}
+  body.sh-open .sh-ov{left:268px}
+}
+
+/* ---- V3.8.1 hotfix folded into V3.9 (verbatim from 2277745a) ---- */
+/* V3.8.1 hotfix: sharing is blocked while the passcode lock is on and the passcode is under 8 characters */
+.sh-full[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#v381Msg{margin:10px 0 0;font-size:.9rem}
+#v381Msg[hidden]{display:none}
+/* Look C: the Paid tap on the mint row uses the darker accent */
+:root[data-look="c"] .v39paid{color:var(--accent-d)}
+/* ---------- V3.9 layout: Bills and income on desktop (CSS only, phone unchanged) ---------- */
+@media (min-width:1024px){
+ #tab-money[data-v39show=bills],#tab-money[data-v39show=income]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 18px;align-items:start}
+ #tab-money[data-v39show=bills]>*,#tab-money[data-v39show=income]>*{grid-column:1/-1;grid-row:auto!important;margin-top:0}
+ #tab-money[data-v39show=bills]>#billMonths,#tab-money[data-v39show=bills]>#billsCard,
+ #tab-money[data-v39show=income]>#billMonths,#tab-money[data-v39show=income]>#cashCard{grid-column:auto!important;min-width:0}
+ #tab-money[data-v39show=bills]>#billsCard>details{margin-top:0}
+}
+/* ---------- V3.9 pills: "missing info" and Estimate / Needs info tags ---------- */
+.btn.needinfo{display:inline-block;width:auto;justify-self:start;align-self:flex-start;max-width:100%;box-sizing:border-box;height:44px;min-height:44px;padding:0 18px;margin:10px 0 4px;border-radius:999px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:42px;text-align:center;text-transform:none;letter-spacing:0;
+ font-size:15px;font-weight:650;background:var(--s2);border:1px solid var(--line2);color:var(--text)}
+.badge.need,.chip.est,.pc-tag{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;min-height:24px;padding:0 10px;
+ border-radius:999px;white-space:nowrap;line-height:1;font-size:12px;font-weight:700;letter-spacing:.01em;text-transform:none;vertical-align:middle;flex:none}
+.v38 .chip.est{white-space:nowrap;padding:0 10px;line-height:1}
+/* S5 longer labels ("Change payday date", "Split this check"): wrap the button under the title instead of squeezing the date */
+.hd:has(> #pdEdit){flex-wrap:wrap;row-gap:8px}.hd:has(> #pdEdit) .num{white-space:nowrap}#pdEdit{white-space:nowrap}
+.pdp-hd{flex-wrap:wrap;row-gap:2px}.pdp-t{white-space:nowrap}.pdp-set{white-space:nowrap}

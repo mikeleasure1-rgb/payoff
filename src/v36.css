@@ -1,0 +1,75 @@
+/* ===== V3.6 payday plan ===== */
+#payCard.pd-on #pcBreak,#payCard.pd-on #doHero{display:none}
+.pdp{margin:16px 0 4px;padding:16px 0 0;border-top:1px solid var(--line)}
+.pdp-hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pdp-t{font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0}
+.pdp-set{min-height:44px;padding:0 4px;font-size:var(--t2);flex:none}
+.pdp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:8px}
+.pdp-k{font-size:12px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);min-width:0}
+.pdp-k .nw{white-space:nowrap}
+.pdp-amt{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.pdp-sub{font-size:var(--t1);color:var(--muted);margin-top:4px}.pdp-sub .nw{white-space:nowrap}
+.pdp-note{font-size:var(--t1);color:var(--muted);margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--quiet2)}
+.pd-tight{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2);color:var(--text);border:1px solid var(--line);border-left:4px solid var(--p-red);font-size:var(--t2);line-height:1.4}
+.pd-tight b{font-weight:800}
+.pd-tight>b:first-child{color:var(--p-red)}   /* V41-04: only the first line is red */
+.pdl{list-style:none;margin:12px 0 0;padding:4px 12px;border-radius:18px;background:var(--s2);border:1px solid var(--line)}
+.short .pdl{background:var(--quiet2);border-color:var(--line)}
+.pdr{border-top:1px solid var(--line);position:relative}
+.pdr[data-state]{padding-left:12px}
+.pdr[data-state]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--p-st,var(--line2))}
+.pdr[data-state="plain"]::before{background:var(--line2)}
+.pdr .pdr-v{color:var(--p-st,var(--text))}
+.pdr:first-child{border-top:0}
+.pdr-b{all:unset;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:12px 0;min-height:44px;cursor:pointer;color:var(--text);-webkit-tap-highlight-color:transparent}
+.pdr-b:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:10px}
+.pdn{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--s1);color:var(--muted);border:1.5px solid var(--line2);margin-top:-2px}
+.pdn .ico{width:16px;height:16px;stroke-width:2.6}
+.pdr.paid .pdn{background:var(--p-green);border-color:var(--p-green);color:var(--p-card)}
+.pdr.paid .pdr-n,.pdr.paid .pdr-v{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .pdr.just{animation:pdr-paid 1.2s ease-out 1}
+  .pdr.just .pdn{animation:pdr-pop .45s cubic-bezier(.2,.9,.3,1.3) 1}
+}
+@keyframes pdr-paid{from{background:var(--p-green-tint)}to{background:transparent}}
+@keyframes pdr-pop{from{transform:scale(.7)}to{transform:scale(1)}}
+.pdr.paid .pdr-v{text-decoration:line-through;text-decoration-thickness:1.5px}
+.pdr-tx{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:2px}   /* V41-11: the name column keeps at least 150px; if it can't, the amount drops under the name */
+.pdr-n{font-weight:700;font-size:var(--t3);line-height:1.25;overflow-wrap:anywhere}
+.pdr-s{font-size:var(--t1);color:var(--muted);line-height:1.35}
+.pdr-v{font-weight:750;font-size:var(--t3);white-space:nowrap;margin-left:auto}
+.pdr.paid.x .pdr-v{color:var(--muted)}
+.pd-by{color:var(--accent-text);font-weight:750}
+.pdr.info .pdr-b{cursor:default}
+.pd-free{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:0 2px}
+.pd-fl{font-weight:800;font-size:var(--t4);letter-spacing:-.01em}
+.pd-fs{font-size:var(--t1);color:var(--muted)}
+.pd-fv{font-size:30px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.pd-free.neg .pd-fv{color:var(--red)}
+.pd-sum{font-size:12px;color:var(--muted);margin-top:4px;padding:0 2px}
+.pd-oh{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:16px 2px 6px}
+.pdo{list-style:none;margin:0;padding:0;counter-reset:pdo}
+.pdo li{counter-increment:pdo;position:relative;padding:12px 14px 12px 46px;border:1px solid var(--line2);border-radius:16px;margin-top:8px;background:var(--s1)}
+.pdo li::before{content:counter(pdo,lower-alpha);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--green-bg);color:var(--accent-text)}
+.pdo li.no::before{background:var(--quiet2);color:var(--muted)}
+.pdo li b{display:block;font-size:var(--t2);font-weight:750}
+.pdo li span{display:block;font-size:var(--t1);color:var(--muted);margin-top:2px;line-height:1.4}
+.pd-never{font-size:var(--t1);margin:12px 0 0;padding:11px 14px;border-radius:14px;background:var(--quiet2);color:var(--text);line-height:1.4}
+.pd-next{width:100%;margin-top:14px;white-space:nowrap}
+.pd-all{margin:14px 0 0;font-weight:700;color:var(--accent-text);text-align:center}
+.pdi{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.pdi li{padding:10px 2px;border-bottom:1px solid var(--line);font-size:var(--t2);line-height:1.4}
+.pdi li:last-child{border-bottom:0}
+.pdi-col{display:flex;flex-direction:column;align-items:flex-start}
+.pdi .lnk{min-height:44px;display:inline-flex;align-items:center;margin-bottom:-8px}
+.pd-range{width:100%;min-height:44px;accent-color:var(--accent)}
+@media (max-width:380px){.pdp-amt{font-size:30px}.pd-fv{font-size:26px}.pdl{padding:2px 10px;margin-left:-6px;margin-right:-6px}}
+
+.pdo-mv{display:block;margin-top:6px;color:var(--text);font-weight:650}
+.pdo-warn{display:block;margin-top:3px;padding:6px 10px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-weight:600}
+/* V3.6 holds: a later check still short after holds (FD 3:00 PM) */
+.pd-ahead{margin-top:10px}
+.pd-ahead .pd-fix{display:block;margin-top:6px}
+/* V3.6 Ops 10:31 PM: each check’s own shortfall; combined total on its own line */
+.pd-across{display:block;margin-top:6px}
+.pd-xnote{display:block;margin-top:2px;font-weight:550}

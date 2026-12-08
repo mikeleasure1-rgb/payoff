@@ -1,0 +1,219 @@
+/* ===== V3.2 ===== */
+.tabs .in{grid-template-columns:repeat(4,1fr)}
+.tabs button span{white-space:nowrap}
+.savewrap{position:sticky;top:0;z-index:30;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:var(--bg)}
+.savebar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:0 2px;text-align:left;border-bottom:1px solid var(--line)}
+.savebar .sv-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--green-bg);color:var(--accent-text);font-weight:800;font-size:13px;flex:none}
+.savebar .sv-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.savebar .sv-go{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px;flex:none}
+.savebar.bad .sv-ic{background:var(--red-bg);color:var(--red)}.savebar.bad .sv-t{color:var(--red);white-space:normal}
+.app .screen>.sh{padding-top:14px}
+.isample .sample-bar{margin-top:10px}
+.savecard .sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.savecard .sc-st{margin-top:4px;font-weight:650;color:var(--accent-text)}
+.savecard .sc-auto{margin-top:8px}
+.sc-act{margin-top:12px}.sc-act .btn{width:100%;min-height:48px}.sc-act p{margin-top:6px}
+.sc-two{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--quiet);border:1px solid var(--line)}
+.acc-h{font-size:20px;font-weight:750;margin:26px 2px 8px}
+.acc-debts>.acc-h{margin-top:22px}
+.req{font-weight:500;color:var(--muted);font-size:13px}
+.tmini.r32{background:rgba(0,0,0,.38);border-radius:50%;width:62px;height:62px}
+.tmini.r32 span{flex-direction:column;line-height:1.05}
+.tmini.r32 span b{font-size:14px}.tmini.r32 span small{font-size:9.5px;font-weight:700;opacity:.95}
+.tmini.r32.warn svg circle:last-child{stroke:#fde047}.tmini.r32.bad svg circle:last-child{stroke:#fca5a5}
+.r32s .arc{stroke:var(--accent)}.r32s.warn .arc{stroke:var(--amber)}.r32s.bad .arc{stroke:var(--red)}
+.tile .badge.need{background:transparent;border:1px dashed var(--line2);color:var(--muted)}
+.t-close{margin-top:6px;opacity:.95;line-height:1.35}
+.btn.needinfo{width:100%;margin:8px 0 4px;min-height:44px;white-space:normal;text-align:left;justify-content:flex-start;border-color:var(--line2);color:var(--text)}
+.needall{margin:6px 2px 10px;padding:10px 12px;border-radius:12px;background:var(--s2);color:var(--text);border:1px solid var(--line2);font-size:14px}
+.ver{margin-top:14px}
+/* calendar */
+#tab-cal .card{margin-top:14px}
+.calcard{padding:12px 2px!important}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+.cal-hd h2{font-size:18px;font-weight:750}
+.cal-hd [data-calm="-1"] .ico{transform:rotate(180deg)}
+.cal-wk,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+.cal-wk span{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
+.cd{position:relative;min-height:56px;min-width:0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font:inherit;padding:3px 1px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd.blank{border:0}
+.cd .cn{font-size:13px;font-weight:700}
+.cd .ca{font-size:10.5px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cd .cm{display:flex;gap:2px;font-size:10px;line-height:1;min-height:11px}
+.cd.l1{background:rgba(96,165,250,.14)}.cd.l2{background:rgba(96,165,250,.30)}.cd.l3{background:rgba(96,165,250,.50);border-color:rgba(96,165,250,.9)}
+:root[data-look="c"] .cd.l1{background:#e6effd}:root[data-look="c"] .cd.l2{background:#c5dafb}:root[data-look="c"] .cd.l3{background:#9dc0f7;border-color:#3b74d6}
+.cd.l3 .ca{text-decoration:underline;text-underline-offset:2px}
+.cd.inr{outline:2px dashed var(--accent);outline-offset:-3px}
+.cd.tdy .cn{background:var(--text);color:var(--bg);border-radius:999px;padding:0 5px}
+.cd[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--focus)}
+.cd.allp .ca{color:var(--p-green)}
+.mk-pay{font-style:normal;font-weight:800;color:var(--p-green)}.mk-cl{font-style:normal;color:var(--muted)}
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);padding:10px 6px 4px}
+.cal-leg span{display:inline-flex;align-items:center;gap:5px}
+.cal-leg .sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line2)}
+.sw.l1{background:rgba(96,165,250,.14)}.sw.l2{background:rgba(96,165,250,.30)}.sw.l3{background:rgba(96,165,250,.50)}
+#calCard>p{padding:0 6px}
+.calpre{margin-top:10px}.calpick{margin-top:8px;font-weight:650;color:var(--accent-text)}
+.calrg{margin-top:12px}
+.calfb{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 10px 8px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:var(--text);font-weight:650;font-size:14px}
+.calfb .btn{min-height:44px}
+.caltot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.caltot>div{padding:10px;border-radius:14px;background:var(--quiet);border:1px solid var(--line);min-width:0}
+.caltot .lab{display:block;font-size:12px;color:var(--muted)}.caltot b{font-size:20px;font-weight:800;display:block;overflow-wrap:anywhere}
+.caltot>div:first-child b{color:var(--text)}
+.calsplit{margin-top:10px}.calsplit small,.calby small{font-weight:500}
+.calby,.calf{margin-top:12px}.calby summary,.calf summary{min-height:44px;display:flex;align-items:center;font-weight:650;cursor:pointer}
+.cfg{margin-top:10px}.cfg>.chip-btn{min-height:44px}.cfi{display:grid;gap:0;margin:4px 0 0 6px}
+.cfi .chkrow,.calf>.chkrow{display:flex;gap:12px;align-items:center;min-height:44px}.cfi input,.calf>.chkrow input{width:24px;height:24px;flex:none}
+.warnline{margin-top:10px;color:var(--text);background:var(--s2);border:1px solid var(--line);padding:8px 10px;border-radius:10px}
+.needday{color:var(--muted);font-weight:650}
+.calitems,.mb-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.ci{border:1px solid var(--line);border-radius:14px;padding:4px}
+.ci.inc,.ci.cl{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ci.cl{border-style:dashed;border-color:var(--amber)}
+.ci-b{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:0;background:transparent;color:var(--text);font:inherit;text-align:left;padding:6px 8px;border-radius:10px}
+.ci-box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none;color:var(--on-accent)}
+.ci-b[aria-pressed="true"] .ci-box{background:var(--accent);border-color:var(--accent)}
+.ci-t{flex:1;min-width:0;display:flex;flex-direction:column}.ci-t .small{color:var(--muted)}
+.ci-a{font-weight:750;flex:none}
+.ci.paid .ci-t b,.ci.paid .ci-a,.mb-row.paid .ci-t b,.mb-row.paid .ci-a{color:var(--muted);text-decoration:line-through}
+.ci.hid{opacity:.6}
+.ci .lnk{margin:0 0 6px 44px;min-height:44px}
+.mvnote{margin:0 8px 6px 44px;color:var(--muted)}
+.ci.inc .btn{min-height:44px}
+.pps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.pp{border:1px solid var(--line);border-radius:14px;padding:12px}
+.pp.tight{border-color:var(--red)}.pp.close{border-color:var(--amber)}
+.pp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge2{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line2)}
+.badge2.bad{background:var(--red-bg);color:var(--red);border-color:var(--red)}.badge2.warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}.badge2.ok{background:var(--green-bg);color:var(--accent-text)}
+.calbl{list-style:none;margin:10px 0 0;padding:0}.calbl .qrow>span{display:flex;flex-direction:column;text-align:left}
+.calask{border:1px solid var(--amber)}
+.mb-sw{display:flex;align-items:center;gap:4px;margin-top:10px}.mb-sw .chips{flex:1;margin:0;justify-content:center;flex-wrap:wrap}
+.mb-sw [data-mbs="-1"] .ico{transform:rotate(180deg)}
+.mb-sw .chip-btn{min-height:44px;padding:0 10px}
+.mb-tot{margin:2px 2px 0;font-size:14px}.mb-all{margin-top:14px;font-size:16px}
+.mb-row{border:1px solid var(--line);border-radius:14px;padding:2px 2px 2px 8px;position:relative}.mb-row.early{border-style:dashed}
+.mb-row::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:4px;background:var(--p-st,var(--line2))}
+.mb-row[data-state="plain"]::before{background:var(--line2)}
+.mb-row[data-state="late"] .ci-a,.mb-row[data-state="soon"] .ci-a{color:var(--p-st)}
+.mb-row .small .p-pill{margin-right:4px}
+@media (min-width:768px) and (max-width:1023px) and (min-height:500px),(min-width:1600px){
+ #tab-money>#saveCard,#tab-money>#tab-debts,#tab-money>.acc-h,#tab-cal>*{grid-column:1/-1}
+ #tab-money>#cashCard{grid-row:auto}
+}
+#saveNow{white-space:nowrap;flex:none}
+/* "Lower balance?" prompt: sits above the tab bar, never covers it */
+.lowask{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom,0px));z-index:40;max-width:520px;margin:0 auto;background:var(--tabsolid,#161a22);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.lowask p{margin:0 0 10px;line-height:1.4}
+.lowask .acts{display:flex;gap:8px;flex-wrap:wrap}
+.lowask .btn{min-height:44px;flex:1 1 auto}
+@media (min-width:1024px){.lowask{bottom:24px}}
+/* cleaner Accounts: jump chips, compact "Your data" */
+.accjump{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px 0 12px;padding:2px 0}
+.accjump::-webkit-scrollbar{display:none}
+.accjump .chip-btn{flex:none;min-height:44px;white-space:nowrap}
+.savecard .sc-auto{margin:2px 0 10px}
+.sc-acts{display:grid;grid-template-columns:1fr;gap:10px}
+.sc-act p{margin:6px 2px 0}
+/* Bills by month: one-row switcher (arrows + 3-way segmented control), paid group */
+.mb-sw{display:flex;align-items:center;gap:2px;margin:6px -12px 12px}
+.mb-sw .icbtn{flex:none;width:44px;height:46px;min-width:44px;min-height:46px;padding:0}
+.seg3{flex:1 1 auto;min-width:0;display:flex;border:1px solid var(--line);border-radius:14px;padding:2px;background:var(--glass,transparent)}
+.seg3 button{flex:1 1 0;min-width:0;min-height:46px;padding:0 1px;border:0;border-radius:11px;background:transparent;color:var(--text);font:inherit;font-size:12.5px;font-weight:650;white-space:nowrap;letter-spacing:-.01em;cursor:pointer}
+.seg3 button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#05281c)}
+.seg3 button:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:1px}
+details.mb-paid{margin-top:10px;border-top:1px solid var(--line)}
+details.mb-paid>summary{min-height:44px;display:flex;align-items:center;font-weight:650;cursor:pointer;color:var(--muted)}
+.pp-note{margin:8px 0 0}
+/* calendar "Show all" never wraps */
+.calfb .btn{white-space:nowrap;flex:none}
+.cfinc .lbl0{font-weight:650;margin:10px 0 4px}
+/* rings: own class names so the global .warn/.bad badge styles (red text + outline) never apply */
+.tmini.r32.r32-warn svg circle:last-child{stroke:#fde047}.tmini.r32.r32-bad svg circle:last-child{stroke:#fca5a5}
+.r32s.r32-warn .arc{stroke:var(--amber)}.r32s.r32-bad .arc{stroke:var(--red)}
+:root[data-look="c"] .tmini.r32{background:transparent}:root[data-look="c"] .tmini.r32.r32-warn svg circle:last-child{stroke:var(--amber)}:root[data-look="c"] .tmini.r32.r32-bad svg circle:last-child{stroke:var(--red)}
+.bdue{margin-top:8px}.bdue input{max-width:200px}
+#needAsk{bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:370px){.seg3 button{font-size:12px;letter-spacing:-.15px}}
+.pastdue{display:inline-block;padding:0 6px;border-radius:6px;background:var(--red-bg);color:var(--red);font-weight:600}.pp-split{border-top:0!important;padding-top:0!important}.pp-split .small{color:var(--muted)}
+/* V3.3 N1: light mode rings were white-on-white (ringSvg draws #fff arc + white track for the dark tile). Give them a visible track and a green arc. */
+:root[data-look="c"] .tmini.r32 svg circle:first-child{stroke:var(--track)}:root[data-look="c"] .tmini.r32.r32-ok svg circle:last-child{stroke:var(--accent)}:root[data-look="c"] .r32s.r32-ok .arc{stroke:var(--accent)}
+/* V3.3 pace step: timeframes */
+.pc-opt{min-height:44px;padding:14px 16px}.pc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.pc-top b{font-size:17px}
+.pc-d{display:block;margin-top:4px;line-height:1.45}.pc-pay{font-weight:800;font-size:18px;white-space:nowrap}
+.pc-fit{display:inline-block;margin-top:4px;font-size:14px;font-weight:600}.pc-fit.ok{color:var(--green,var(--accent))}.pc-fit.bad{color:var(--red);background:var(--red-bg);padding:2px 8px;border-radius:8px}
+.pc-lab{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}.pc-tag{font-size:12px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:transparent;color:var(--muted);border:1px dashed var(--line2)}
+.pc-custom{margin-top:12px}.pc-custom input{max-width:160px}
+/* V3.4: full-width Add a debt (top of the Debts list, and under the last tile when 2+) */
+.add-debt-wide{display:flex;width:100%;min-height:48px;margin-top:12px;justify-content:center;align-items:center;gap:8px;font-size:16px;font-weight:700;box-sizing:border-box}
+.add-debt-wide.top{margin:4px 0 14px}.add-debt-wide[hidden]{display:none}
+/* V3.5 */
+.sl .row{flex-wrap:wrap;row-gap:2px}
+.sl .row label{flex:1 1 11em;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.sl .row .val{white-space:nowrap;margin-left:auto}
+.sl .hint{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.due-card{margin-top:12px}
+.due-card .lab{display:block;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.due-card .due-one{margin:6px 0 0;font-weight:700;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.due-card .due-h{margin:6px 0 4px;font-size:17px}
+.due-card .due-list{list-style:none;margin:0;padding:0}
+.due-card .due-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.due-card .rot-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.due-card .rot-b .btn{min-height:44px;flex:1 1 9em}
+.ci-last .ci-d{display:block;font-size:13px;margin-top:2px}
+.tile .t-warn{font-weight:700}
+.v35-int{margin:8px 0 4px}
+#dueCard{grid-column:1/-1}
+.pc-fit{max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+/* V3.5 polish */
+.btn{white-space:nowrap}
+.nw{white-space:nowrap}
+.rot-card .rot-s{display:block;-webkit-line-clamp:unset;overflow:visible}
+.rot-card .rot-b,.due-in .rot-b{display:flex;flex-wrap:wrap;gap:8px}
+.rot-card .rot-b .btn{flex:1 1 auto;min-height:46px;padding-left:16px;padding-right:16px}
+.rot-card .rot-b .btn.primary{flex-grow:2}
+.due-in{border-left:4px solid var(--p-st,var(--amber));padding-left:12px}
+.due-in .due-one{margin:0;font-weight:700;font-size:16px;line-height:1.35}
+.due-in .due-td+.due-td{margin-top:4px}
+.due-in .due-h{margin:0 0 4px;font-size:17px}
+.due-in .due-list{list-style:none;margin:0;padding:0}
+.due-in .due-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.due-in .rot-b{margin-top:12px}
+.acts:not(.sample-only),.isample .acts.sample-only{display:flex;flex-wrap:wrap;gap:10px}
+.acts.sample-only{flex-wrap:wrap;gap:10px}
+.acts>.btn{flex:1 1 auto;min-height:48px;padding-left:16px;padding-right:16px}
+.sheet .btns .btn{flex:1 1 auto;padding-left:16px;padding-right:16px}
+.sheet .btns.ds35{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .btns.ds35 .btn{min-height:48px;height:48px;width:100%;padding:0 12px}
+.sheet .btns.ds35 .btn.wide{grid-column:1/-1}
+.sheet .btns.ds35 [hidden]{display:none!important}
+#strat button{white-space:nowrap}
+.cf li .btn.mini{flex:0 0 auto;white-space:nowrap}
+.ck-sheet .field,.ck-sheet .fld{margin-top:8px}
+.ck-sheet #ckHint{margin:0 0 4px}
+.ck-sheet .ck-log{margin-top:8px}
+.ci-last .ci-d{display:block}
+#tab-cal .chip-btn{white-space:nowrap}
+.seg button{white-space:nowrap}
+.scmp{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scol .btn{width:100%;padding-left:8px;padding-right:8px;font-size:15px}
+#stratBox{display:block}
+.more-d .btns .btn{flex:1 1 auto}
+@media (max-width:440px){.bgrid{grid-template-columns:1fr}.bgrid .chip-btn{min-height:48px;white-space:nowrap}}
+#dueBox{grid-column:1/-1}
+.due-card .rot-b .btn{flex:1 1 auto;padding-left:18px;padding-right:18px}
+.due-card .rot-b .btn.primary{flex-grow:2}
+/* V3.5 Batch B */
+.cf li [data-calpay]{justify-content:center;text-align:center;padding-left:18px;padding-right:18px}
+/* Batch B: month switcher gets breathing room (labels This month / Next month / Both) */
+.seg3 button{flex:1 1 auto;padding:0 4px;font-size:13px;letter-spacing:0}
+@media (max-width:370px){.seg3 button{font-size:13px;letter-spacing:0}}
+/* Batch B: Export / Import side by side at equal width */
+#expBtn,#impBtn{flex:1 1 0;min-width:0;padding-left:14px;padding-right:14px}
+/* Batch B: calendar range split rows keep amounts on one line */
+.calsplit .v{white-space:nowrap}
+.v3plan .ph,.nw{-webkit-hyphens:none;hyphens:none}
+.seg3 button{min-width:44px}
+/* .btn.mini picked up the .mini grid (2 columns): text sat left in a too-wide button. Mini buttons are plain centered pills. */
+.btn.mini{display:inline-flex;align-items:center;justify-content:center;grid-template-columns:none}

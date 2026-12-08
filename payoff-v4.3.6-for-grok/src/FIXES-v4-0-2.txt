@@ -1,0 +1,7 @@
+# V4.0.2-draft: dead superseded function copies removed from earlier UI layers.
+# No math, CSS, wording, or layout changes. Kept function bodies are byte-identical to V4.0.1.
+# format: FIX <id> | tab | example set | widths | what QA should see
+FIX C1 | Today | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C2 | Plan | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C3 | Calendar | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical
+FIX C4 | Accounts | A,B,C | 360,390,1024,1280,1440,1920 | no visible change vs V4.0.1, pixel-identical

@@ -1,0 +1,12 @@
+# V4.3.1 fixes (Site Factory, Dec 2, 2026). Format: FIX <id> | tab | example set | widths | what QA should see
+FIX V431-B1 | today,money | all | all | One rounding for paid-off percent: floor, never 100% unless the balance is exactly $0. A debt with $4 left of $1,000 reads 99% on the card tile, the bar words, the Today ring and Wins; balance $0 reads 100% everywhere
+FIX V431-B2 | plan | A | all | Plan Compare payoff timelines: the Your pace row says the same number of months as the Plan headline, Today ring and Accounts (33 months in Set A, not 34)
+FIX V431-B3 | plan,money | C | all | The Switch to smallest balance first note names the same debt-free month as Today, Plan and Accounts (Feb 2027 in Set C), and says the same month only when it is the same; otherwise it states the real month difference
+FIX V431-B4 | today,cal | C | all | Today Before then total and item count equal Calendar Until next payday total and item count (card and loan payments due before payday are counted on Today)
+FIX V431-B5 | today | A | all | One thing to know never says no room for an extra payment next to a listed extra; it names the check the extra belongs to (Dec 18 check in Set A) or is reworded
+FIX V431-B6 | today | all | 360,390,1280 | Due checklist rows: name column >= 150px checklist; the amount sits under the name on narrow rows; no word spills past its box (includes $3,675 above the $298 minimum in Set C at 360); no horizontal scroll
+FIX V431-B7 | all | all | 390 | Quick start debts step: a blank Due day is not shown as a real due the 1st; the summary, Plan this-month list, Accounts card and Check these numbers say due day not set; typing a day still saves that day
+FIX V431-B8 | today | A | all | Why month and this check differ: names the check that is short (comes up $133 short on the Dec 26 check) and says for this check only when this check is the short one
+FIX V431-B9 | today | all | 360,390 | Phone Today: the This paycheck take-home amount is on the first screen above the Left to pay standings ring card; desktop rail unchanged
+FIX V431-B10 | today | C | all | The same overdue bill reads Past due in both the top list and the Due checklist (Example Auto Loan, Example Visa), not Due today in one and Past due in the other
+FIX V431-X1 | today | B,C | all | Duplicate id pdXNote is gone: each Extra to row note has its own id (dup_ids check passes)

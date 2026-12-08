@@ -1,0 +1,50 @@
+/* V3.7 Share my plan */
+.sh-full{width:100%;min-height:48px;margin-top:10px;justify-content:center}
+#shCard .sh-full{margin-top:12px}
+body.sh-open #tabs,body.sh-open #saveBar,body.sh-open #toast.show{/* keep toast visible */}
+body.sh-open .app>section.screen,body.sh-open #foot,body.sh-open #tabs,body.sh-open #saveBar,body.sh-open #sampleBar,body.sh-open .sample-bar{visibility:hidden}
+body.sh-open .sh-ov{visibility:visible}
+.sh-ov{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--text);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.sh-in{max-width:430px;margin:0 auto}
+.sh-top{display:flex;align-items:center;min-height:44px;margin:0 0 4px}
+.sh-back{font-weight:650;min-height:44px;padding:8px 8px 8px 0}
+.sh-smh{font-size:26px}
+.sh-card{margin-top:12px}
+.sh-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--line)}
+.sh-row:first-of-type{border-top:0}
+.sh-rt{flex:1;min-width:0}
+.sh-rt b{display:block;font-weight:750}
+.sh-sw{flex:none;width:52px;height:32px;border-radius:999px;border:2px solid var(--line2);background:var(--quiet);padding:0;position:relative;min-width:52px}
+.sh-sw i{display:block;width:24px;height:24px;border-radius:50%;background:var(--muted);position:absolute;top:2px;left:2px;transition:left .15s}
+.sh-sw[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.sh-sw[aria-checked="true"] i{left:22px;background:var(--on-accent,#fff)}
+.sh-call{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:600}
+.sh-call.a{background:var(--amber-bg);color:var(--text)}
+.sh-call.n{background:var(--quiet);color:var(--text);border:1px solid var(--line)}
+.sh-qr{margin:14px auto 8px;width:260px;height:260px;padding:12px;background:#fff;border-radius:16px;border:1px solid var(--line)}
+.sh-qr svg{display:block;width:236px;height:236px}
+.sh-linkbox{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--quiet);border:1px solid var(--line);font-size:13px;font-weight:600;word-break:break-all;text-align:left;color:var(--text)}
+.sh-tag{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sh-ck{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:4px}
+.sh-ck h3,.sh-left h3{font-size:18px;font-weight:750;margin:0}
+.sh-big{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.sh-acts{list-style:none;margin:8px 0 0;padding:0}
+.sh-acts li{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line);min-height:48px}
+.sh-n{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.sh-acts li.paid .sh-n{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.sh-t{flex:1;min-width:0}
+.sh-acts b.num,.sh-left b.num{flex:none;font-weight:800}
+.sh-left{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.sh-neg{color:var(--red)}
+.sh-or{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.sh-on{flex:none;width:26px;height:26px;border-radius:50%;background:var(--quiet);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.sh-mo{margin:8px 0 0;padding:0 0 4px 18px}
+.sh-mo li{margin:8px 0;font-size:14px}
+.sh-safe{height:16px}
+#shConf{background:transparent;overflow:hidden}
+#shConf .sh-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#shConf .sh-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);color:var(--text);border-radius:20px 20px 0 0;padding:8px 16px max(20px,env(safe-area-inset-bottom));max-width:430px;margin:0 auto;box-shadow:0 -8px 32px rgba(0,0,0,.2)}
+#shConf .sh-sheet h2{margin:8px 0 0;font-size:22px}
+@media (min-width:700px){#shConf .sh-sheet{bottom:auto;top:50%;transform:translateY(-50%);border-radius:20px;padding:16px 20px 20px}}
+/* dark QR stays high-contrast (black on white) so it scans */
+.sh-qr{background:#fff}

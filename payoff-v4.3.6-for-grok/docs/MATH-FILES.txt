@@ -1,0 +1,4 @@
+# The three math files that must stay byte-identical across versions (md5).
+31bc1a85fa01e22e3ba0390687174d15  engine.js
+ba750b095ddfdcb7e4c93fb84dae5730  app.js
+c0b739a8faef07d8eeeaad45f6433ea4  tax-withholding.js

@@ -1,0 +1,38 @@
+# Payoff build order. build.py reads this. One entry per line: "<kind> <file>".
+# css files are joined (in this order, newline between) into head.html at /*V32CSS*/.
+# js files are joined (in this order, newline between) inside one <script> block.
+# Order matters. Add a new version layer by adding a line here.
+css tokens.css
+css v32.css
+css v36.css
+css v37.css
+css v38.css
+css v39.css
+css v391.css
+css v392.css
+css v40.css
+css components.css
+js engine.js
+js app.js
+js tax-withholding.js
+js status.js
+js ui1.js
+js ui_win.js
+js sheets_v1.js
+js ui2.js
+js input.js
+js phase2.js
+js v2.js
+js desktop.js
+js mobile.js
+js v3.js
+js v32.js
+js cal32.js
+js v36.js
+js v37.js
+js v38.js
+js v39.js
+js v391.js
+js v392.js
+js v40.js
+js events.js

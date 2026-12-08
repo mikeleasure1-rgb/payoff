@@ -1,0 +1,16 @@
+/* Payoff V4.1 shared parts: components.css  (reads the tokens in tokens.css)
+   Status pills and mini bars. Rows, edges and cards are styled where each screen lives. */
+
+/* ---- Status pills: the WORDS carry the meaning; color is a second signal, never the only one. ----
+   Markup: <span class="p-pill" data-state="late">Past due</span>   (in = green, soon = amber, late = red, plain/zero = neutral) */
+.p-pill { display:inline-flex; align-items:center; gap:.35em; font:600 .78rem/1 var(--p-font-num,system-ui); padding:.38em .7em; border-radius:999px;
+          color:var(--p-st,var(--p-text)); background:var(--p-st-tint,transparent); border:1px solid color-mix(in srgb, var(--p-st,var(--p-text)) 35%, transparent); white-space:nowrap; vertical-align:middle; }
+.p-pill.p-dash { border-style:dashed; }
+.p-pill[data-state="zero"],.p-pill[data-state="plain"] { color:var(--p-muted); background:transparent; border-color:var(--p-line-strong); }
+
+/* ---- Mini debt bar: this debt's share of the total. The words always sit beside it as text. ----
+   <div class="p-bar p-anim" style="--p-pct:19" role="img" aria-label="19% of your total"><i></i></div> */
+.p-bar { height:8px; border-radius:8px; background:var(--p-track); overflow:hidden; }
+.p-bar > i { display:block; height:100%; width:calc(var(--p-pct,0) * 1%); max-width:100%; background:var(--p-st, var(--p-neutral)); border-radius:8px; }
+@media (prefers-reduced-motion:no-preference) { .p-bar.p-anim > i { animation:p-bar-grow .7s cubic-bezier(.2,.7,.2,1) both; } }
+@keyframes p-bar-grow { from { width:0 } to { width:calc(var(--p-pct,0) * 1%) } }

@@ -1,0 +1,29 @@
+V4.3 fixes / checks (store smoke + constraints)
+==============================================
+When: Dec 2, 2026 (America/New_York)
+Tag: payoff-v4-3
+
+V43-01 This-check primacy
+  - #pdAmt / .pdp-top visible on phone and rail
+  - #v39Hero quiet standings only (no competing check $)
+  - #v39Win after action surface
+
+V43-02 Coach / next action
+  - #v39Coach uses Next up / Short this check / You’re clear
+  - #pdNext immediately under checklist
+  - Free to spend: “safe until the next payday, after this list”
+
+V43-03 Density / wording
+  - #v39WholeDet details for month-vs-check
+  - payDet summary: Where this check goes
+  - Due checklist (was Pay these)
+
+V43-04 Version
+  - sw.js + meta payoff-v4-3
+
+Constraints
+  - Math md5s unchanged
+  - Looks B+C only
+  - v37 untouched
+  - No new MutationObservers
+  - generate-once Today (v39EmitToday)

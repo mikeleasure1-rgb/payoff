@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-3-6">
+<meta name="payoff-build" content="payoff-v4-3-8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -2315,6 +2315,53 @@ html, body { overflow-x: hidden; }
 @media (prefers-reduced-motion:no-preference) { .p-bar.p-anim > i { animation:p-bar-grow .7s cubic-bezier(.2,.7,.2,1) both; } }
 @keyframes p-bar-grow { from { width:0 } to { width:calc(var(--p-pct,0) * 1%) } }
 
+/* ===================== V4.3.8 (DRAFT) styles. Each rule only applies while its item is on (body.v438-iN). ===================== */
+/* #17 estimate box: amber, not red */
+body.v438-i17 .v438-est{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--warn,#d9a441);background:color-mix(in srgb,var(--warn,#d9a441) 12%,transparent);font-size:15px;line-height:1.45}
+body.v438-i17 .v438-est b{color:var(--text)}
+body.v438-i17 .v438-estfree .pd-fv{color:var(--warn,#d9a441)}
+/* #4 the ring card shows the debt-free date only; the shortfall stays in the pay card above */
+body.v438-i4 #ringCard .v4-short-under{display:none!important}
+/* #5 saved debt: one row with a Saved mark */
+body.v438-i5 .v438savedtag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:12px;font-weight:700;color:var(--ok,#3ccf91);vertical-align:middle}
+body.v438-i5 .v438savedtag .ico{width:14px;height:14px}
+body.v438-i5 .drow.v438saved{outline:1px solid color-mix(in srgb,var(--ok,#3ccf91) 55%,transparent);border-radius:14px}
+/* #18 long debt names wrap between words on phones; badges drop to their own line instead of squeezing the name */
+body.v438-i18 .tile .t-top{flex-wrap:wrap;row-gap:6px}
+body.v438-i18 .tile .t-nm{flex:1 1 150px;min-width:0;overflow-wrap:break-word;word-break:normal;hyphens:manual}
+/* #19 the page body is at least one screen tall before the app fills it, so the footer never starts on screen and jumps down */
+/* the footer sits inside main, after the screens, so the visible screen itself gets the minimum height. Not gated on a body class so it applies from the first paint; switch off by deleting this rule or adding class v438-no19 to body. */
+body:not(.v438-no19) main#app>section.screen:not([hidden]){min-height:100vh;min-height:100dvh}
+/* #20 loan split line */
+body.v438-i20 .v438-loannote{position:relative;margin-top:4px}
+
+/* #12 tax box error text */
+#pTax-h.v438-err{color:var(--red);font-weight:600}
+/* #19 (cont.): before the app shows a screen (first paint), the footer is the only thing in main and sits at the top, then jumps down. Keep it out of the layout until a screen is showing. */
+body:not(.v438-no19) main#app:not(:has(>section.screen:not([hidden])))>#foot{display:none}
+/* round 6 (a): Accounts > Wins bar end label "Plan paid" stays on one line at 360 and 390 */
+body.v438-i20 #winsTop .wbar-l span{white-space:nowrap}
+
+/* round 7b (df20): Plan card line "#v38Last" in two clean lines; each line stays whole (no break inside "(Mar 2027)"); at phone widths the second line is 16px so it fits at 360 */
+#v38Last .v438df20l1,#v38Last .v438df20l2{white-space:nowrap}
+@media (max-width:430px){#v38Last .v438df20l2{font-size:16px}}
+/* round 7b (df20): "Compare payoff timelines" option: the date "Mar 2027" never splits across lines */
+#cmpCard .cmp-st b.num{white-space:nowrap}
+
+/* round 9: a what-if money figure that wrapped in its narrow phone column ("$11,108", "$2,876") stays on one line */
+@media (max-width:430px){#wiRes .stat .n.v438-fit,#stats .stat .n.v438-fit{font-size:21px;white-space:nowrap}}
+
+/* round 9b: Plan card, plan debts paid and a loan still open: hide the "· about $0 interest" line and the strategy text/switch line */
+.v3plan.v438-cleared .psub,.v3plan.v438-cleared #v3sNote,.v3plan.v438-cleared #v39Delta{display:none}
+.v3plan .v438-loanline{margin-top:6px;font-weight:650}
+/* round 9b: Plan > More rows (heading | text | button in a 3-column grid) squished the text to one word per line on phones.
+   Under 700px each row stacks: heading, text, button, all full width. */
+@media (max-width:700px){#moreDet .mrow:not(#stratBox){grid-template-columns:minmax(0,1fr)}#moreDet .mrow:not(#stratBox)>.btns{margin-top:2px}}
+
+/* round 9c: cleared plan: the empty "Your plan vs minimums" chart (axis $0 / $1 / $1) and its legend give way to one plain line */
+#chartCard.v438-chartcleared #chartBox,#chartCard.v438-chartcleared #legend{display:none}
+#chartCard .v438-chartempty{margin-top:8px;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -3235,7 +3282,8 @@ function v41AmtState(n,st){return Math.abs(Number(n)||0)<0.005?'zero':st;}
 /* V4.3.2 (N2): the plan parks an overdue card/loan payment on today. Its real due day this month is already behind us, so it is Past due.
    Returns that real due date, or null (same test as the Due checklist in ui1.js). Label only. */
 function v432PastDue(d,date){
-  try{if(!d||!d.dueDay||!date||+sod(date)!==+sod(today))return null;
+  try{if(!d||!d.dueDay||(d.est&&d.est.due)||!date||+sod(date)!==+sod(today))return null;   /* V4.3.7: a guessed due day (Not sure) is never Past due */
+    
     var y=today.getFullYear(),m=today.getMonth(),ad=new Date(y,m,Math.min(d.dueDay,dim(y,m)));
     return ad<today?ad:null;}catch(e){return null;}
 }
@@ -3338,9 +3386,9 @@ function checklist(){
   if(!rep.error)rep.events.forEach(function(e){
     var key=iso(e.date)+'|'+e.id,ck=data.checked[key];seen[key]=1;
     var it0={key:key,date:e.date,id:e.id,name:e.name,fixed:e.fixed,amount:ck?ck.amount:e.amount,checked:!!ck,dueEst:e.dueEst};
-    /* V4.3.1 (B10): the plan puts an overdue card/loan payment on today. Its label must say what Calendar and the top list say: the real due day this month, already past, so "Past due" (sdate is for the label only; key and date stay as they were). */
+    /* V4.3.1 (B10): the plan puts an overdue card/loan payment on today. Its label must say what Calendar and the top list say: the real due day this month, already past, so "Past due" (sdate is for the label only; key and date stay as they were). V4.3.7: not when the due day is a guess (Not sure), that is never "Past due". */
     try{if(!e.fixed&&!ck&&e.date.getTime()===today.getTime()){var dx=debtById(e.id);
-      if(dx&&dx.dueDay){var ad=new Date(today.getFullYear(),today.getMonth(),Math.min(dx.dueDay,dim(today.getFullYear(),today.getMonth())));if(ad<today)it0.sdate=ad;}}}catch(x){}
+      if(dx&&dx.dueDay&&!e.dueEst){var ad=new Date(today.getFullYear(),today.getMonth(),Math.min(dx.dueDay,dim(today.getFullYear(),today.getMonth())));if(ad<today)it0.sdate=ad;}}}catch(x){}
     items.push(it0);
   });
   Object.keys(data.checked).forEach(function(k){
@@ -4131,7 +4179,7 @@ function runOT(){
   var sim2=simulate(inp,c.def.kind==='min'?{strategy:data.settings.strategy}:(c.level?{levelPays:c.pays}:{payment:c.payment,strategy:data.settings.strategy}));
   var nameOf=function(id){return shortName(id);};
   var line;
-  if(c.never&&!sim2.never)line='This makes the plan possible: debt gets paid off by '+dMYs(addMonths(today,sim2.months))+'.';
+  if(c.never&&!sim2.never)line='This makes the plan possible: debt gets paid off by '+dMYs((typeof dfDate==='function'&&dfDate({sim:sim2}))||addMonths(today,sim2.months))+'.';   /* V4.3.7: the real last-payment month (due-day based), same as every other debt-free date */
   else if(c.never)line='Still not enough to beat the interest. A bit more would help.';
   else{var mv=c.months-sim2.months,sv=c.interest-sim2.totalInterest;line=(mv>0?'Finish moves up '+mv+' month'+(mv===1?'':'s'):'Finish date stays the same')+' · saves '+money0(Math.max(0,sv))+' interest';}
   var extra=left>0.005?'<li>'+money0(left)+' is more than you owe on cards and loans. Everything gets paid off.</li>':'';
@@ -6459,7 +6507,7 @@ runOT=function(){
   var w=windfallAlloc(inp,x,st),hits=w.hits,left=w.left;
   var sim2=simulate(inp,c.def.kind==='min'?{strategy:st}:(c.level?{levelPays:c.pays}:{payment:c.payment,strategy:st}));
   var line;
-  if(c.never&&!sim2.never)line='This makes the plan possible: debt gets paid off by '+dMYs(addMonths(today,sim2.months))+'.';
+  if(c.never&&!sim2.never)line='This makes the plan possible: debt gets paid off by '+dMYs((typeof dfDate==='function'&&dfDate({sim:sim2}))||addMonths(today,sim2.months))+'.';   /* V4.3.7: the real last-payment month (due-day based), same as every other debt-free date */
   else if(c.never)line='Still not enough to beat the interest. A bit more would help.';
   else{var mv=c.months-sim2.months,sv=c.interest-sim2.totalInterest;line=(mv>0?'Finish moves up '+mv+' month'+(mv===1?'':'s'):'Finish date stays the same')+' · saves '+money0(Math.max(0,sv))+' interest';}
   var extra=left>0.005?'<li>'+money0(left)+' is more than you owe on cards and loans. Everything gets paid off.</li>':'';
@@ -6975,7 +7023,7 @@ function calItems(S,E,opts){
   data.bills.forEach(function(b){
     if(!billDated(b))return;var key=billKey(b),g=billGrp(b),m=billMeta(b);
     billDates(b,S,E).forEach(function(x){var a=billAmt(b,x.date),ok=key+'|'+iso(x.date);
-      add({date:x.date,kind:'bill',cat:'bill',key:key,okey:ok,name:b.name,amt:a.amt,grp:g,est:!!(m.vary&&!a.real),real:a.real,vary:!!m.vary,moved:x.moved,day:x.day,paid:isPaid(ok),bill:b});});
+      add({date:x.date,kind:'bill',cat:'bill',key:key,okey:ok,name:b.name,amt:a.amt,grp:g,est:!!(m.vary&&!a.real),guessDay:!!m.est,real:a.real,vary:!!m.vary,moved:x.moved,day:x.day,paid:isPaid(ok),bill:b});});
   });
   fixedDebts().forEach(function(d){ /* mortgage / fixed loan: the same payment every month on its due day */
     var key='d:'+d.id,g=d.kind==='mortgage'?'housing':'loans',dd=d.dueDay||1;
@@ -7109,7 +7157,7 @@ function renderCalDay(){
     var mv=it.moved?'<div class="small mvnote">Due the '+ord(it.day)+'. This month ends on the '+ord(it.date.getDate())+', so it shows here.</div>':'';
     if(it.kind==='inc')return '<li class="ci inc"><div class="ci-t"><b>'+esc(it.name)+'</b> <span class="num">+'+money0(it.amt)+'</span>'+(it.entry&&!it.recv?'<div class="small muted">Not received yet, so not counted.</div>':'')+mv+'</div>'+(it.entry?'<button type="button" class="btn mini" data-calrecv="'+esc(it.entry.id)+'" aria-pressed="'+(!!it.recv)+'">'+(it.recv?'Received ✓':'Mark received')+'</button>':'')+'</li>';
     if(it.kind==='close')return '<li class="ci cl"><div class="ci-t"><b>◇ '+esc(it.name)+' statement closes</b><div class="small">Not a due date. Card companies report your balance today. Paying before this date keeps the reported balance lower'+(it.debt.limit>0?'; under '+money0(it.debt.limit*0.3)+' keeps it under 30%.':'.')+'</div>'+mv+'</div></li>';
-    var sub=it.kind==='debt'?it.sub:(it.kind==='fixed'?'Fixed payment':(CAL_GLAB[it.grp]+(it.est?' · estimate':(it.real?' · real amount':''))));
+    var sub=it.kind==='debt'?it.sub:(it.kind==='fixed'?'Fixed payment':(CAL_GLAB[it.grp]+(it.est?' · estimate':(it.real?' · real amount':''))+(it.guessDay?' · estimated day':'')));
     return '<li class="ci'+(it.paid?' paid':'')+(it.hidden?' hid':'')+'"><button type="button" class="ci-b" data-calpaid="'+esc(it.okey)+'" aria-pressed="'+(!!it.paid)+'" aria-label="'+esc(it.name+', '+money0(it.amt)+(it.paid?', paid. Tap to mark not paid':', not paid. Tap to mark paid'))+'"><span class="ci-box" aria-hidden="true">'+(it.paid?'✓':'')+'</span><span class="ci-t"><b>'+esc(it.name)+'</b><span class="small">'+esc(sub)+(pastDue(it)?' · past due date':'')+(it.hidden?' · hidden by filters':'')+'</span></span><span class="num ci-a">'+money0(it.amt)+'</span></button>'+mv+(it.vary?'<button type="button" class="lnk" data-calov="'+esc(it.key)+'" data-ym="'+ymOf(it.date)+'">'+(it.real?'Change ':'Enter ')+'the real amount for '+esc(it.date.toLocaleDateString('en-US',{month:'long'}))+'</button>':'')+'</li>';
   }).join('')+'</ul>';
   h+='<div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-calinc="'+iso(d)+'">Add money received this day</button></div>';
@@ -7218,7 +7266,7 @@ var MB={mode:'this',off:0};
 
 function mbRow(it,early){
   var sd=v41Due(it.date,it.paid);   /* V41-12: status word + colored edge, no icons */
-  var sub=(early?'Next due · counts in '+it.date.toLocaleDateString('en-US',{month:'long'})+' · ':'')+(it.kind==='debt'?(it.extra?'Card/loan payment · plan':'Card/loan payment · minimum')+(it.past?' · earlier this month':''):(it.kind==='fixed'?'Fixed payment':CAL_GLAB[it.grp]))+(it.est?' · estimate':'')+(it.moved?' · moved from the '+ord(it.day)+' (short month)':'');
+  var sub=(early?'Next due · counts in '+it.date.toLocaleDateString('en-US',{month:'long'})+' · ':'')+(it.kind==='debt'?(it.extra?'Card/loan payment · plan':'Card/loan payment · minimum')+(it.past?' · earlier this month':''):(it.kind==='fixed'?'Fixed payment':CAL_GLAB[it.grp]))+(it.est?' · estimate':'')+(it.guessDay?' · estimated day':'')+(it.moved?' · moved from the '+ord(it.day)+' (short month)':'');
   var when=sd.st==='plain'?'':esc(dS(it.date))+' · ';
   return '<li class="mb-row'+(it.paid?' paid':'')+(early?' early':'')+'" data-state="'+sd.st+'"><button type="button" class="ci-b" data-mbpaid="'+esc(it.okey)+'" aria-pressed="'+(!!it.paid)+'" aria-label="'+esc(it.name+', due '+dS(it.date)+', '+money0(it.amt)+(it.paid?', paid. Tap to mark not paid':', not paid. Tap to mark paid'))+'"><span class="ci-t"><b>'+esc(it.name)+'</b><span class="small">'+v41Pill(sd.st,sd.word)+' '+when+esc(sub)+'<span class="num ci-a">'+money0(it.amt)+'</span></span></span></button></li>';
 }
@@ -8039,11 +8087,12 @@ function pdRow(n,o){
 function pdRowSpecs(P){
   var rows=[],r=P.r;
   P.items.forEach(function(it){
-    var sd=it.kind==='sa'?{st:it.paid?'in':'plain',word:it.paid?'Paid':'Set aside'}:v41Due(it.date,it.paid);   /* V41-01: one status rule (status.js) */
+    var gd=it.kind==='min'&&!it.paid&&it.debt&&it.debt.est&&it.debt.est.due&&it.date<today;   /* V4.3.7: due day is a guess (Not sure) and already behind us: still counted, never "Past due" */
+    var sd=it.kind==='sa'?{st:it.paid?'in':'plain',word:it.paid?'Paid':'Set aside'}:(gd?{st:'plain',word:'Due this month'}:v41Due(it.date,it.paid));   /* V41-01: one status rule (status.js) */
     var due=v41Pill(sd.st,sd.word)+(sd.st==='plain'?'':' <span class="pdr-d">'+esc(dWk(it.date))+'</span>');
     var sub=due+(it.kind==='min'?' · minimum':'')+(it.tag==='grace'?' · paid now so it’s never late':'')+(it.est?' · amount varies':'');
     if(it.kind==='sa')sub=v41Pill(sd.st,sd.word)+' <span class="pdr-d">'+(it.pb?'Their own spending · ':'')+'Share '+it.sa.i+' of '+it.sa.n+' for '+esc(it.sa.m)+', split evenly</span>';
-    rows.push({key:it.okey,name:esc(it.kind==='min'?shortName(it.id)+' minimum':(it.kind==='sa'&&!it.pb?it.name+' set-aside':it.name)),aria:it.kind==='min'?shortName(it.id)+' minimum':it.name,sub:sub,c:it.c,paid:it.paid,past:it.tag==='past',st:sd.st==='plain'?'plain':sd.st});
+    rows.push({key:it.okey,name:esc(it.kind==='min'?shortName(it.id)+' minimum':(it.kind==='sa'&&!it.pb?it.name+' set-aside':it.name)),aria:it.kind==='min'?shortName(it.id)+' minimum':it.name,sub:sub,c:it.c,paid:it.paid,past:it.tag==='past'&&!gd,st:sd.st==='plain'?'plain':sd.st});
   });
   (r.holds||[]).forEach(function(h){var T=parseISO(h.t),lab='the '+dShort(T)+' check';
     var sub=h.after>0?'Covers '+pdM(h.amt)+' of that check’s '+pdM(h.gap)+' gap, so it’s '+pdM(h.after)+' short instead.':'Keep it in your account: without it, that check is '+pdM(h.gap)+' short.';
@@ -11501,9 +11550,16 @@ function v39UseCushion(T,amt){
 }
 /* ---------- helpers for Today ---------- */
 function v39FirstPayoff(){
-  var s=C&&C.cur&&C.cur.sim;if(!s||!s.per)return null;var best=null;
-  Object.keys(s.per).forEach(function(id){var p=s.per[id],m=p&&p.payoff;if(!(m>0))return;var d=debtById(id);if(!d||!(d.balance>0.005))return;if(!best||m<best.m)best={m:m,id:id,name:shortName(id)};});
-  if(best){var dt=new Date(today.getFullYear(),today.getMonth()+best.m,1);best.date=dt;}
+  /* V4.3.7: the date is the debt's real last payment (C.df.per[id].date, built from its due day: the same date Plan and Accounts show),
+     not "this month + N, the 1st". m = calendar months from today to that date (0 = this month). Falls back to the old month count only if no dated plan exists. */
+  var s=C&&C.cur&&C.cur.sim;if(!s||!s.per)return null;var best=null,per=C.df&&C.df.per;
+  Object.keys(s.per).forEach(function(id){var p=s.per[id],m=p&&p.payoff;if(!(m>0))return;var d=debtById(id);if(!d||!(d.balance>0.005))return;
+    var dp=per&&per[id],dt=dp&&dp.date?dp.date:null;
+    if(!best||(dt&&best.date&&dt<best.date)||(dt&&best.date&&+dt===+best.date&&m<best.k)||(!dt&&!best.date&&m<best.k))best={m:m,k:m,id:id,name:shortName(id),date:dt};});
+  if(best){
+    if(best.date){var t0=today;best.m=(best.date.getFullYear()-t0.getFullYear())*12+(best.date.getMonth()-t0.getMonth());if(best.m<0)best.m=0;}
+    else best.date=new Date(today.getFullYear(),today.getMonth()+best.m,1);
+  }
   return best;
 }
 function v39Left(){return C&&C.total!=null?C.total:0;}
@@ -11578,7 +11634,7 @@ function v39EmitToday(P){
   var hidN=prep.showAll?0:prep.rows.filter(function(o){return !!o.hide;}).length;
 
   var win=v39FirstPayoff(),df=C.df&&C.df.date?v39Mo(C.df.date):null,wn='';
-  if(win)wn='<div class="v39win" id="v39Win" role="note"><span class="v39w-i" aria-hidden="true">★</span><span><b>First payoff in '+plural(win.m,'month')+'</b>: '+v39Esc(win.name)+' by '+v39Esc(v39Mo(win.date))+'</span></div>';
+  if(win)wn='<div class="v39win" id="v39Win" role="note"><span class="v39w-i" aria-hidden="true">★</span><span><b>First payoff '+(win.m>0?'in '+plural(win.m,'month'):'this month')+'</b>: '+v39Esc(win.name)+' by '+v39Esc(v39Mo(win.date))+'</span></div>';
   /* Quiet standings only — check amount lives in #pdAmt (PocketGuard/Rocket payday primacy). */
   var hero='<p class="v39hero" id="v39Hero">'+(df?'Debt-free <b>'+v39Esc(df)+'</b> · ':'')+'<b>'+money0(v39Left())+'</b> left on cards and loans</p>';
   var coach=v39CoachHtml(P);
@@ -12382,7 +12438,7 @@ function v391Never(){
     var x=per&&per[d.id],pm=x&&!x.never&&x.payoff?x.payoff:null;
     out.push({id:d.id,name:d.name,kind:d.kind,balance:d.balance,apr:d.apr,min:d.min,interest:v391C(intr),extraNeeded:v391Up(intr-d.min+0.01),
       startFalling:v391Up(intr+0.01),pay3y:v391Up(amortPayment(d.balance,d.apr,36)),pay5y:v391Up(amortPayment(d.balance,d.apr,60)),
-      planPaysOff:pm!=null,planMonths:pm,planDate:pm!=null?iso(new Date(today.getFullYear(),today.getMonth()+pm,1)).slice(0,7):null});
+      planPaysOff:pm!=null,planMonths:pm,planDate:pm!=null?iso(C.df&&C.df.per&&C.df.per[d.id]&&C.df.per[d.id].date?C.df.per[d.id].date:new Date(today.getFullYear(),today.getMonth()+pm,1)).slice(0,7):null /* V4.3.7: the debt's real last-payment month (C.df.per), same as Plan and Accounts */});
   });
   return out;
 }
@@ -13074,6 +13130,16 @@ billMeta=function(b){
   var n=billNeeds(b);if(!n||(n==='day'?m.day:m.next))return m;
   var e=v392EstMeta(b);return e?Object.assign({},m,e):m;
 };
+/* V4.3.7: a bill on a guessed day (Estimate: typical bills, or a due day left blank / Not sure) is never "Past due" and never makes a check "short" because of the guess.
+   Its guessed dates that are already behind us (rent on the 1st, groceries on the 5th) were never entered by the user, so they are not counted. From today on it stays on
+   Calendar, Accounts and the plan, marked "estimated day". A guessed date the user already ticked paid is kept. Bills with a due day the user typed, and the example data, are untouched (they warn exactly as in V4.3.6). */
+var _billDates392=billDates;
+billDates=function(b,S,E){
+  var out=_billDates392.apply(this,arguments);
+  try{if(v392Legacy()||!out.length)return out;
+    var m=billMeta(b);if(!m||!m.est)return out;var T=sod(today),k=billKey(b);
+    return out.filter(function(x){return x.date>=T||isPaid(k+'|'+iso(x.date));});}catch(e){return out;}
+};
 function v392EstBills(){if(v392Legacy())return [];return data.bills.filter(function(b){var m=billMeta(b);return m&&m.est;});}
 var _billWhen392=billWhen;
 billWhen=function(b){var w=_billWhen392.apply(this,arguments);var m=billMeta(b);return w&&m&&m.est?w+' (estimated day)':w;};
@@ -13656,6 +13722,1462 @@ liveWhatIf=function(){var r=_liveWhatIf392.apply(this,arguments);try{v392CoverDa
   setTimeout(function () { hook(); enhance(); }, 0);
   setTimeout(enhance, 250);
 })();
+
+/* ===================== V4.3.8 (DRAFT) =====================
+   Display-layer fixes for Payoff items #1-#23 (Ops' numbered list, bot-status/payoff-ideas/2026-12-08.md, plus #20-#23 added by Mike Dec 8 12:18 AM).
+   engine.js / app.js / tax-withholding.js and every sampleData / loadSample / pdPlanPace are NOT touched. No math function is replaced.
+   Every item is its own fenced block:  "V4.3.8 #N BEGIN" ... "V4.3.8 #N END".
+   Turn one item off: add its number to V438_OFF below (e.g. V438_OFF={17:1}) and rebuild, or for a test session set
+   window.__v438Off={17:1} before the page script runs. CSS for an item only applies while body has class v438-iN. */
+var V438_OFF={};
+function v438on(n){return !V438_OFF[n]&&!(window.__v438Off&&window.__v438Off[n]);}
+var V438_ITEMS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28];
+function v438BodyFlags(){try{V438_ITEMS.forEach(function(n){document.body.classList.toggle('v438-i'+n,v438on(n));});}catch(e){}}
+v438BodyFlags();
+function v438Esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function v438Names(a){var n=a.length;if(n>3)return a.slice(0,3).join(', ')+' and '+(n-3)+' more';return n<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[n-1];}
+
+/* ---------- shared helper (#1, #17): is this Today/Calendar item on a day the app guessed? ----------
+   A bill whose due day the user never typed (typical bills, or a due day left blank / Not sure) has billMeta(b).est;
+   a card or loan with a "Not sure" due day has debt.est.due. Read only. */
+function v438IsGuess(it){
+  try{
+    if(!it)return false;
+    if(it.kind==='min'||it.kind==='debt'){var d=it.debt||debtById(it.id);return !!(d&&d.est&&d.est.due);}
+    if(it.kind==='bill'){if(it.guessDay!=null)return !!it.guessDay;var m=/^(b:.*)\|\d{4}-\d\d-\d\d$/.exec(it.okey||'');if(!m)return false;
+      var b=data.bills.filter(function(x){return billKey(x)===m[1];})[0];var bm=b?billMeta(b):null;return !!(bm&&bm.est);}
+  }catch(e){}
+  return false;
+}
+function v438GuessBills(){try{return data.bills.filter(function(b){var m=billMeta(b);return m&&m.est;});}catch(e){return [];}}
+
+/* ===== V4.3.8 #17 BEGIN: a "short" warning that comes only from guessed due days becomes "Estimate: check these due dates" (Mike's Option B, Dec 8 12:05 AM)
+   Guessed bills still count in Free to spend (no number changes). A check is "estimate only" when its unpaid items on guessed days add up to at least its shortfall,
+   so with real dates it might not be short at all. Tapping the estimate opens the due-day entry for those bills; once real days are typed the estimate clears. */
+function v438CurEst(P){
+  if(!v438on(17)||!P||!P.r||!(P.r.short>0))return null;
+  var g=0,names=[];P.items.forEach(function(it){if(it.paid||it.kind==='sa')return;if(v438IsGuess(it)){g+=it.c||0;if(names.indexOf(it.name)<0)names.push(it.name);}});
+  return g>=P.r.short?{short:P.r.short,guess:g,names:names}:null;
+}
+function v438LaterEst(P,j){ /* j = index into P.hc.later (as in v39CheckShorts) */
+  if(!v438on(17))return null;
+  try{var x=P.later[j-1],h=P.hc.later[j];if(!x||!h||!(h.short>0))return null;
+    var g=0,names=[];pdRawItems(x.D,x.D2).concat(pdRawItems(x.D2,addDays(x.D2,3))).forEach(function(it){if(it.paid)return;if(v438IsGuess(it)){g+=c36(it.amt);if(names.indexOf(it.name)<0)names.push(it.name);}});
+    return g>=h.short?{short:h.short,guess:g,names:names,D:x.D}:null;}catch(e){return null;}
+}
+function v438RealShort(){try{return !!(C.cash&&hasPlan()&&isShort(C.cash));}catch(e){return false;}}   /* pay is below bills + minimums for the month: the shortfall is real whatever the due dates are */
+function v438EstHtml(e,lead){
+  var real=v438RealShort();
+  return '<b>Estimate: check these due dates.</b> '+lead+' '+(real
+    ? 'Some bills are on days we guessed ('+v438Esc(v438Names(e.names))+'). Your pay is less than your bills and minimums, so this shortfall is real: about '+pdM(e.short)+' short. Real due dates only show which check it lands on. '
+    : 'Bills on days we guessed ('+v438Esc(v438Names(e.names))+') land before the next check, so it could come up '+pdM(e.short)+' short. Your real due dates may be spread out. ')+
+    '<span class="v39fixrow"><button type="button" class="btn v39fix v438estgo" data-v438est="1">Add the real due dates</button></span>';
+}
+function v438GoDueDates(){
+  try{showTab('cal');}catch(e){}
+  setTimeout(function(){try{var s=$('calSetup');if(s)s.scrollIntoView({block:'start'});
+    var gb=v438GuessBills();if(gb.length){var i=data.bills.indexOf(gb[0]);var bt=document.querySelector('[data-calbill="'+i+'"]');if(bt)bt.click();}}catch(e){}},80);
+}
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-v438est]'):null;if(!t)return;e.preventDefault();e.stopPropagation();v438GoDueDates();},true);
+function v438Fix17Today(P){
+  var pc=$('payCard');if(!pc)return;var e=v438CurEst(P);if(!e)return;
+  var dS2=dShort(P.D2);
+  var tb=$('pdTight');if(tb&&!tb.dataset.v438){tb.dataset.v438='17';tb.className='v438-est';tb.setAttribute('role','note');
+    tb.innerHTML=v438EstHtml(e,'Bills and minimums due before your next check ('+v438Esc(dS2)+') come to '+pdM(P.r.step1)+'.');}
+  var co=$('v39Coach');if(co){var b=co.querySelector('b');if(b&&/Short this check/.test(b.textContent))b.textContent='Estimate: check these due dates.';}
+  var fr=$('pdFree');if(fr&&!fr.dataset.v438){fr.dataset.v438='17';fr.classList.remove('neg');fr.classList.add('v438-estfree');
+    var fl=fr.querySelector('.pd-fl'),fs=fr.querySelector('.pd-fs');if(fl)fl.textContent=v438RealShort()?'Short (estimate of which check)':'Estimate';if(fs)fs.textContent=v438RealShort()?'your pay is below your bills, so this is real; due dates decide which check':'short by this much only if the guessed due dates are right';}
+  var oh=$('pdOptH');if(oh&&!oh.dataset.v438){oh.dataset.v438='17';oh.textContent=v438RealShort()?'Ways to cover the '+pdM(e.short):'If those dates are right, ways to cover the '+pdM(e.short);}
+  var wh=$('v39Whole');if(wh&&!wh.dataset.v438){wh.dataset.v438='17';wh.innerHTML=wh.innerHTML.replace(/comes up <b>([^<]*) short for this check<\/b>( because bills land before the next check)?/,function(m,a){return v438RealShort()?'comes up <b>'+a+' short for this check</b> (your pay is below your bills; the guessed due days only decide which check)':'could come up <b>'+a+' short for this check</b>, if the due days we guessed for your bills are right';});
+    document.querySelectorAll('#pdOpts .pdo-mv').forEach(function(m){if(m.dataset.v438)return;var nm=m.textContent.split(' · ')[0];var b=data.bills.filter(function(x){return x.name===nm;})[0];if(b&&billMeta(b).est){m.dataset.v438='1';var w=m.querySelector('.pdo-warn');var t=document.createTextNode(' (estimated day)');if(w)m.insertBefore(t,w);else m.appendChild(t);}});}
+  var dl=$('v39DetLeft');if(dl&&!dl.dataset.v438){dl.dataset.v438='17';dl.setAttribute('data-state','soon');var sp=dl.parentNode&&dl.parentNode.querySelector('span');if(sp&&sp.textContent==='Short')sp.textContent='Short (estimate)';}
+  var al=pc.querySelector('.alloc');if(al){var a=al.getAttribute('aria-label')||'';al.setAttribute('aria-label',a.replace(/short (\$[\d,.]+)/,'short $1 (estimate, guessed due dates)'));}
+}
+function v438Fix17Ahead(P){
+  var el=$('pdAhead');if(!el||el.dataset.v438e)return;
+  try{var sh=v39CheckShorts(P).filter(function(x){return !x.cur&&x.c>0;});if(!sh.length)return;
+    var all=sh.map(function(x){return v438LaterEst(P,x.j);});if(!all.every(Boolean))return;   /* only when every later short is estimate-only */
+    if(P.r.short>0&&!v438CurEst(P))return;
+    var f=all[0];el.dataset.v438e='1';el.className='v438-est';
+    el.innerHTML=v438EstHtml({short:all.reduce(function(t,x){return t+x.short;},0),names:all.reduce(function(n,x){x.names.forEach(function(k){if(n.indexOf(k)<0)n.push(k);});return n;},[])},'Looking ahead to your '+v438Esc(dShort(f.D))+' check'+(all.length>1?' and '+plural(all.length-1,'more check'):'')+'.');
+  }catch(e){}
+}
+
+/* #17 part: saving a bill's due day or next date in the Calendar now counts as a real date.
+   Before, the bill kept its "guessed" mark even after you typed a day (the old mark was copied into the saved bill), so the estimate never cleared. */
+var _openBillCal438=openBillCal;
+openBillCal=function(i){
+  var r=_openBillCal438.apply(this,arguments);if(!v438on(17))return r;
+  try{var b=data.bills[i],f=$('sheetForm'),orig=f&&f.onsubmit;if(!b||!orig)return r;var key=billKey(b);
+    f.onsubmit=function(e){var res=orig.call(this,e);try{var m=CALD().bm[key];if(m&&m.est&&!$('sheet').open&&(m.day||m.next||b.freq==='paycheck')){delete m.est;v3Save();renderAll();}}catch(x){}return res;};
+  }catch(e){}
+  return r;
+};
+/* ===== V4.3.8 #17 END ===== */
+
+/* ===== V4.3.8 #1 BEGIN: guessed days and amounts are labeled on Today (the red "short" part is #17 above)
+   Today's list rows, the Due checklist and the due banner say "estimated day" for a date the app guessed; the Tight-check box says how much of its total is on guessed days. */
+function v438Fix1Today(P){
+  if(!v438on(1)||!P)return;var gk={},gsum=0;
+  P.items.forEach(function(it){if(v438IsGuess(it)){gk[it.okey]=1;if(!it.paid&&it.kind!=='sa')gsum+=it.c||0;}});
+  document.querySelectorAll('#pdList [data-pdtick]').forEach(function(b){if(!gk[b.dataset.pdtick])return;var pill=b.querySelector('.p-pill');if(pill&&!pill.dataset.v438){pill.dataset.v438='1';pill.textContent=pill.textContent+' · estimated day';}
+    var al=b.getAttribute('aria-label');if(al&&!/estimated day/.test(al))b.setAttribute('aria-label',al+', estimated day');});
+  var tb=$('pdTight');if(tb&&!tb.dataset.v438&&gsum>0){var b2=tb.querySelector('b');if(b2&&b2.nextSibling&&!tb.dataset.v4381){tb.dataset.v4381='1';
+    tb.innerHTML=tb.innerHTML.replace(/come to (\$[\d,.]+)\./,function(m,a){return 'come to '+a+', including '+pdM(gsum)+' of bills on days we guessed.';});}}
+  /* Due checklist rows (payDet) and the Calendar-style due banner: by name + date text */
+  var gNames={};P.items.forEach(function(it){if(gk[it.okey])gNames[it.name+'|'+dWk(it.date)]=1;});
+  document.querySelectorAll('#payDet li, #payDet .row, #payDet [class*=row]').forEach(function(li){var n=li.querySelector('b,.n,.nm,span');if(!n)return;});
+}
+function v438Fix1Due(){
+  if(!v438on(1))return;var dc=$('dueCard');if(!dc)return;
+  /* due banner items come from calItems (guessDay set): mark guessed ones */
+  try{var t0=sod(today),its=calItems(t0,addDays(t0,2),{all:true});var g={};its.forEach(function(it){if(v438IsGuess(it))g[String(it.name).split(' (')[0]]=1;});
+    dc.querySelectorAll('.due-one,.due-list li').forEach(function(p){if(p.dataset.v438)return;var tx=p.textContent;Object.keys(g).forEach(function(n){if(tx.indexOf(n)>=0&&!p.dataset.v438){p.dataset.v438='1';p.insertAdjacentHTML('beforeend',' <span class="small muted">(estimated day)</span>');}});});}catch(e){}
+}
+/* ===== V4.3.8 #1 END ===== */
+
+/* ===== V4.3.8 #7 BEGIN: the "$X short" warnings name the right check, dates and bills
+   (a) a later check: "Partner's pay on Dec 26 has to cover Dec 26 - Jan 7: $3,525 ..., including <biggest bill>; a bill paid early under the 3-day rule is named.
+   (b) this check: when it is short only because a bill due on/just after the next payday is paid early from it, that bill is named. No number changes. */
+function v438Fix7(P){
+  if(!v438on(7)||!P)return;
+  var el=$('pdAhead');
+  if(el&&!el.dataset.v438e&&!el.dataset.v4387){
+    try{var sh=v39CheckShorts(P).filter(function(x){return !x.cur&&x.c>0;})[0];
+      if(sh){var x=P.later[sh.j-1],h=P.hc.later[sh.j],nm=v39DepName?v39DepName(P,x.D):dShort(x.D);
+        var its=pdRawItems(x.D,x.D2).filter(function(i){return !i.paid;}).sort(function(a,b){return b.amt-a.amt;});
+        var gr=pdRawItems(x.D2,addDays(x.D2,3)).filter(function(i){return !i.paid&&i.freq!=='paycheck';});
+        var big=its[0],txt='That check covers '+dShort(x.D)+' – '+dShort(addDays(x.D2,-1))+': '+pdM(x.step1)+' to cover (bills, minimums and set-asides)'+
+          (big?', including '+v438Esc(big.name)+' ('+pdM(c36(big.amt))+', due '+dShort(big.date)+')':'')+
+          (gr.length?', plus '+gr.map(function(i){return v438Esc(i.name)+' ('+pdM(c36(i.amt))+', due '+dShort(i.date)+')';}).join(' and ')+', paid early from it so '+(gr.length>1?'they are':'it is')+' never late':'')+'. '+
+          (h&&h.heldIn>0?'Even with '+pdM(h.heldIn)+' held from earlier checks, it is ':'It is ')+pdM(sh.c)+' short. ';
+        var re=/From [A-Z][a-z]{2} \d{1,2} to [A-Z][a-z]{2} \d{1,2} your checks bring in [^:]*: [^.]*less than you need\. ?/;
+        var b=el.querySelector('b');
+        if(re.test(el.innerHTML)){el.innerHTML=el.innerHTML.replace(re,txt);el.dataset.v4387='1';}
+        else if(b&&/check will be|is \$|will be/.test(b.textContent)){b.insertAdjacentHTML('afterend',' '+txt);el.dataset.v4387='1';}
+        var b3=el.querySelector('b');if(b3)b3.textContent=b3.textContent.replace(/^Partner’s pay, ([A-Z][a-z]{2} \d{1,2}) will be/,'Partner’s pay on $1 will be');}
+    }catch(e){}
+  }
+  var tb=$('pdTight');
+  if(tb&&!tb.dataset.v438&&!tb.dataset.v4387&&P.r.short>0){
+    var gi=P.items.filter(function(i){return i.tag==='grace'&&!i.paid;});var gs=0;gi.forEach(function(i){gs+=i.c||0;});
+    if(gi.length&&gs>=P.r.short){tb.dataset.v4387='1';var fx=tb.querySelector('.v39fixrow');
+      var s=' It is short only because '+gi.map(function(i){return v438Esc(i.name)+' ('+pdM(i.c)+', due '+dWk(i.date)+')';}).join(' and ')+(gi.length>1?' are':' is')+' paid early from this check, so '+(gi.length>1?'they are':'it is')+' never late. Pay '+(gi.length>1?'them':'it')+' from your '+dShort(P.D2)+' check instead and this check is not short.';
+      if(fx)fx.insertAdjacentHTML('beforebegin',s);else tb.insertAdjacentHTML('beforeend',s);}
+  }
+}
+
+/* #7 part 2: a bill due 1-3 days after the next payday is paid early from this check only when this check can afford it.
+   If paying it early is what makes this check short, it stays with the next check (it is due after that payday, so it is still on time). */
+var V438_NOGRACE=null;
+var _pdRawItems438=pdRawItems;
+pdRawItems=function(S,E){if(V438_NOGRACE&&S&&E&&iso(S)===V438_NOGRACE&&Math.round((E-S)/864e5)===3)return [];return _pdRawItems438.apply(this,arguments);};
+var _pdBuild438=pdBuild;
+pdBuild=function(){
+  var P=_pdBuild438.apply(this,arguments);if(!v438on(7)||!P||!P.r||!(P.r.short>0))return P;
+  try{var g=P.items.filter(function(it){return it.tag==='grace'&&!it.paid;});if(!g.length)return P;
+    V438_NOGRACE=iso(P.D2);var P2=null;try{P2=_pdBuild438.apply(this,arguments);}finally{V438_NOGRACE=null;}
+    if(P2&&P2.r&&P2.r.short<P.r.short){P2.v438graceMoved=g.map(function(it){return {name:it.name,amt:it.amt,date:it.date};});return P2;}}catch(e){V438_NOGRACE=null;}
+  return P;
+};
+/* ===== V4.3.8 #7 END ===== */
+
+/* ===== V4.3.8 #9 + #23 BEGIN: "Next up" says why, and never skips a bill that is due sooner
+   #23: if something from the money you have now (the "Before then" list) is due before the next-up item, Next up names it first, with its own due date.
+   #9: a short reason after the next-up item (first one due from this check / past due / where the plan sends extra). */
+function v438Reason(P,f){
+  if(!f)return '';
+  if(f.t==='item'){var it=f.it;if(it.tag==='past')return 'it is past due';if(it.kind==='sa')return 'it is this check’s set-aside, after its bills';
+    var first=P.items.filter(function(x){return !x.paid&&x.kind!=='sa';})[0];
+    return (first&&first.okey===it.okey?'the first one due from your '+dShort(P.D)+' check':'due next from your '+dShort(P.D)+' check')+', on '+dWk(it.date)+(v438IsGuess(it)?' (estimated day)':'');}
+  if(f.t==='x'){var st=data.settings.strategy==='snowball'?'it has the smallest balance':'it has the highest interest rate';return 'your plan sends this check’s extra here first because '+st;}
+  if(f.t==='h')return 'it keeps money for a bill due before your next check';
+  if(f.t==='cu')return 'your cushion covers surprises';
+  return '';
+}
+function v438FixNext(P){
+  var co=$('v39Coach');if(!co||co.dataset.v438||!P)return;
+  try{var key=pdNextKey(P),f=key?pdFind(P,key):null,nt=v39NextText(P);if(!nt)return;
+    var lead=co.querySelector('b'),leadTxt=lead?lead.textContent:'';
+    var fd=f&&f.t==='item'?f.it.date:P.D;
+    var bf=v438on(23)?(P.before||[]).filter(function(it){return !it.paid&&it.date&&it.date<fd;}).sort(function(a,b){return a.date-b.date;})[0]:null;
+    var why=v438on(9)?v438Reason(P,f):'';
+    var h=(lead&&!/^Next up/.test(leadTxt)?'<b>'+v438Esc(leadTxt)+'</b> ':'');
+    if(bf){h+='<b>Next up:</b> pay '+v438Esc(bf.name)+' ('+pdM(c36(bf.amt))+', due '+v438Esc(dWk(bf.date))+(v438IsGuess(bf)?', estimated day':'')+') from the money you have now, since it is due before payday. Then: '+v438Esc(nt)+(why?' — '+v438Esc(why):'')+'.';}
+    else{h+=(lead&&/^Next up/.test(leadTxt)?'<b>Next up:</b> ':'Next up: ')+v438Esc(nt)+(why?' — '+v438Esc(why):'')+'.';}
+    if(!v438on(9)&&!bf)return;
+    co.innerHTML=h;co.dataset.v438='1';
+    var pb=$('pdBefore');if(pb&&v438on(23)&&!pb.dataset.v438){var bl=(P.before||[]).filter(function(it){return !it.paid&&it.date;}).sort(function(a,b){return a.date-b.date;});
+      if(bl.length){pb.dataset.v438='1';pb.innerHTML=pb.innerHTML.replace(/is still due by [A-Z][a-z]{2} \d{1,2} from your current check\./,function(){return 'is still due from your current check'+(bl.length===1?', on '+v438Esc(dWk(bl[0].date))+(v438IsGuess(bl[0])?' (estimated day)':'')+' ('+v438Esc(bl[0].name)+').':', the first on '+v438Esc(dWk(bl[0].date))+(v438IsGuess(bl[0])?' (estimated day)':'')+' ('+v438Esc(bl[0].name)+').');});}}
+  }catch(e){}
+}
+/* ===== V4.3.8 #9 + #23 END ===== */
+
+/* ===== V4.3.8 #16 BEGIN (ported from V4.3.7 Draft B d8a1298b): one month count for a debt everywhere
+   A debt's count = payments up to and including its last one (the engine's own count, the "(N mo)" Accounts and Plan show); its month = that last payment's real date. */
+function v437Payoff(id){
+  var c=C.cur,sp=c&&c.sim&&c.sim.per&&c.sim.per[id],df=C.df&&C.df.per&&C.df.per[id];
+  if(!sp||sp.never||!(sp.payoff>0)||!df||!df.date)return null;
+  return {k:sp.payoff,date:df.date,txt:dMYs(df.date)+' ('+sp.payoff+' mo)'};
+}
+var _v39FirstPayoff438=v39FirstPayoff;
+v39FirstPayoff=function(){
+  if(!v438on(16))return _v39FirstPayoff438.apply(this,arguments);
+  var s=C&&C.cur&&C.cur.sim;if(!s||!s.per)return null;var best=null;
+  Object.keys(s.per).forEach(function(id){var p=s.per[id],m=p&&p.payoff;if(!(m>0))return;var d=debtById(id);if(!d||!(d.balance>0.005))return;
+    var o=v437Payoff(id),dt=o?o.date:null;
+    if(!best||(dt&&best.date&&dt<best.date)||(dt&&best.date&&+dt===+best.date&&m<best.k)||(!dt&&!best.date&&m<best.k))best={m:m,k:m,id:id,name:shortName(id),date:dt,txt:o?o.txt:null};});
+  if(best&&!best.date){best.date=new Date(today.getFullYear(),today.getMonth()+best.k,1);best.txt=dMYs(best.date)+' ('+best.k+' mo)';}
+  return best;
+};
+function v438Fix16Win(){
+  if(!v438on(16))return;var w=$('v39Win');if(!w||w.dataset.v438)return;var win=v39FirstPayoff();if(!win||!win.txt)return;
+  var sp=w.querySelector('span:not(.v39w-i)');if(!sp)return;w.dataset.v438='1';
+  sp.innerHTML='<b>First payoff</b>: '+v39Esc(win.name)+' by <span class="nw">'+v39Esc(win.txt)+'</span>';
+}
+/* ===== V4.3.8 #16 END ===== */
+
+/* ===== V4.3.8 #3 BEGIN: the ring's "33 months · 1,003 days" becomes plain words: "33 monthly payments left" (the same count as #16) ===== */
+function v438Fix3(){
+  if(!v438on(3))return;var s=$('ringS');if(!s)return;var c=C.cur;
+  if(!/months? · [\d,]+ days?/.test(s.textContent))return;
+  var n=c&&!c.never?c.months:null;if(!(n>0))return;
+  s.textContent=n===1?'1 monthly payment left':n+' monthly payments left';
+}
+/* ===== V4.3.8 #3 END ===== */
+
+/* ===== V4.3.8 #4 BEGIN: never "short" and "debt-free" side by side
+   The ring card (debt-free date) no longer carries the red "check is $X short" line; the shortfall and its fixes stay in the pay card right above it.
+   CSS: body.v438-i4 .v4-short-under{display:none}. The "Short this month? ... you're still on track" note is hidden while a check really is short. */
+function v438Fix4(P){
+  if(!v438on(4))return;var n=$('pcShort');if(n&&P&&P.r&&P.r.short>0)n.hidden=true;
+}
+/* ===== V4.3.8 #4 END ===== */
+
+/* ===== V4.3.8 #8 + #20 BEGIN: "Left to pay on cards and loans" says exactly what it counts
+   #20: fixed-payment loans (kind loan) were left out of the total. The total now adds their balances, with a line that splits it:
+        "$14,950 in your payoff plan + $2,600 on fixed-payment loans". The debt-free date still covers the plan only (BLOCKED: which debts the plan pays is
+        planList() in the locked app.js); each fixed loan's own payoff month is named instead.
+   #8:  the mortgage is never in this total; when you have one, the label says "(mortgage not included)". */
+function v438FixedLoans(){try{return data.debts.filter(function(d){return d.kind==='loan'&&!d.asBill&&d.balance>0.005;});}catch(e){return [];}}
+function v438HasMortgage(){try{return data.debts.some(function(d){return d.kind==='mortgage'||d.asBill;});}catch(e){return false;}}
+function v438LoanPayoff(d){ /* minimums only, the loan's own schedule: engine simulate on that one loan (read only) */
+  try{var s=simulate([{id:d.id,balance:d.balance,apr:d.apr||0,min:d.min}],{strategy:'avalanche'});if(!s||s.never||!(s.months>0))return null;
+    var dd=d.dueDay||1,t=today,first=new Date(t.getFullYear(),t.getMonth(),Math.min(dd,dim(t.getFullYear(),t.getMonth())));if(first<sod(t))first=new Date(t.getFullYear(),t.getMonth()+1,Math.min(dd,dim(t.getFullYear(),t.getMonth()+1)));
+    var y=first.getFullYear(),m=first.getMonth()+s.months-1;return new Date(y+Math.floor(m/12),((m%12)+12)%12,1);}catch(e){return null;}
+}
+function v438LoanSum(){var t=0;v438FixedLoans().forEach(function(d){t+=d.balance;});return t;}
+function v438LoanNote(){
+  var L=v438FixedLoans();if(!L.length||!v438on(20))return '';
+  var parts=L.map(function(d){var p=v438LoanPayoff(d);return v438Esc(d.name)+(p?' (paid off '+v39Mo(p)+' at its regular payment)':'');});
+  if(!(C.total>=0.005))  /* plan debts all paid: say what is really left */
+    return '$0 left in your payoff plan · '+plural(L.length,'loan')+' still open ('+money0(v438LoanSum())+'): '+parts.join(', ')+'.';
+  return money0(C.total)+' in your payoff plan + '+money0(v438LoanSum())+' on fixed-payment loans: '+parts.join(', ')+'. The debt-free date counts the plan only.';
+}
+var _countTo438=countTo;
+countTo=function(el,key,val,fmt){
+  try{if(v438on(20)&&el&&(el.id==='heroLeft'||el.id==='dHero'||el.dataset.v438left)&&isFinite(val))val=Number(val)+v438LoanSum();}catch(e){}
+  return _countTo438.call(this,el,key,val,fmt);
+};
+function v438FixTotals(){
+  var mort=v438on(8)&&v438HasMortgage(),ls=v438on(20)?v438LoanSum():0;
+  /* labels */
+  ['#ringCard .lab','#tab-money .lab','.side-sum .l-long'].forEach(function(q){document.querySelectorAll(q).forEach(function(l){
+    if(!/^Left (to pay )?on cards and loans/.test(l.textContent))return;
+    var base=l.textContent.replace(/ \(mortgage not included\)$/,'');l.textContent=base+(mort?' (mortgage not included)':'');});});
+  if(!ls){document.querySelectorAll('#tab-money .v438-loannote').forEach(function(e){e.remove();});return;}
+  /* every place that shows the total (Accounts big number is done in countTo above; the desktop side bar is plain text) */
+  document.querySelectorAll('.side-sum .side-n').forEach(function(n){if(/^\$[\d,]+$/.test(n.textContent.trim())){var v=money0(C.total+ls);if(n.textContent!==v)n.textContent=v;}});
+  var dh=$('dHero');if(dh&&/^\$[\d,]+$/.test(dh.textContent.trim())){var v2=money0(C.total+ls);if(dh.textContent!==v2)dh.textContent=v2;}
+  var note=v438LoanNote();
+  var rc=$('ringCard');if(rc&&!$('v438LoanNote')){var hl=$('heroLeft');if(hl)hl.insertAdjacentHTML('afterend','<p class="small muted v438-loannote" id="v438LoanNote">'+note+'</p>');}else if($('v438LoanNote')&&$('v438LoanNote').innerHTML!==note)$('v438LoanNote').innerHTML=note;
+  /* Today one-line hero and Accounts big number (plain text, not animated) */
+  var vh=$('v39Hero');if(vh&&!vh.dataset.v438){vh.dataset.v438='1';vh.innerHTML=vh.innerHTML.replace(/<b>(\$[\d,]+)<\/b> left on cards and loans/,function(){return '<b>'+money0(C.total+ls)+'</b> left on cards and loans';});}
+  document.querySelectorAll('#tab-money .lab').forEach(function(l){if(!/^Left on cards and loans/.test(l.textContent))return;var n=l.nextElementSibling;if(!n)return;
+    var nt=n.nextElementSibling;
+    if(nt&&nt.classList.contains('v438-loannote')){if(nt.innerHTML!==note)nt.innerHTML=note;}   /* round 5: keep the line in step after payments (it was written once and went stale) */
+    else if(!n.dataset.v438&&/^\$[\d,]+$/.test(n.textContent.trim())){n.dataset.v438='1';n.textContent=money0(C.total+ls);n.insertAdjacentHTML('afterend','<p class="small muted v438-loannote">'+note+'</p>');}});
+}
+/* #20: the Plan summary sentence gives the same full total as every other screen, and says how much of it is in the payoff plan */
+function v438FixPlanOwe(){
+  if(!v438on(20))return;var ls=v438LoanSum();if(!ls||C.debtFree)return;var root=$('tab-plan');if(!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){var m=/Today you owe (\$[\d,]+) on cards and loans\./.exec(n.nodeValue);
+    if(m&&m[1]===money0(C.total)){n.nodeValue=n.nodeValue.replace(m[0],'Today you owe '+money0(C.total+ls)+' on cards and loans ('+money0(C.total)+' of it in your payoff plan).');}}
+}
+/* ===== V4.3.8 #8 + #20 END =====
+
+/* ===== V4.3.8 #10 BEGIN: interest rates show as entered (26.99%, not 27.0%) on the Plan payoff order ===== */
+function v438AprTxt(a){a=Math.round(Number(a)*100)/100;return String(a)+'%';}
+function v438Fix10(){
+  if(!v438on(10))return;
+  document.querySelectorAll('#v38List li[data-id] .dm').forEach(function(dm){if(dm.dataset.v438)return;var d=debtById(dm.closest('li').dataset.id);if(!d||d.apr==null)return;
+    dm.dataset.v438='1';dm.textContent=dm.textContent.replace(/^\d+(\.\d+)?% · /,v438AprTxt(d.apr)+' · ');});
+}
+/* ===== V4.3.8 #10 END ===== */
+
+/* ===== V4.3.8 #6 BEGIN: Calendar no longer shows a false "short" for a check that already came in
+   A pay period from before the check Today is planning (its bills before today are assumed paid, as Today says) shows what is still due from it, never "Tight: short".
+   Also (#17): a later period whose shortfall comes only from guessed due days shows "Estimate: check due dates" instead of red. */
+function v438FixPeriods(){
+  var ul=$('v39Pps');if(!ul)return;var ps=payPeriods(4),rows;try{rows=v39PeriodRows(ps);}catch(e){return;}if(!rows)return;
+  var P=C.pd||pdBuild();var lis=ul.querySelectorAll(':scope > li');
+  rows.forEach(function(r,i){var li=lis[i];if(!li||li.dataset.v438)return;var fl=li.querySelector('.badge2'),lf=li.querySelector('.pp-lf');
+    if(v438on(6)&&r.legacy&&r.start<sod(today)){
+      var due=0,n=0;(P&&P.before||[]).forEach(function(it){if(!it.paid&&it.date>=r.start&&it.date<r.end){due+=c36(it.amt);n++;}});
+      li.dataset.v438='6';li.classList.remove('tight','close');
+      if(fl){fl.className='badge2 ok';fl.textContent=r.end<=sod(today)?'Earlier check':'Earlier check · bills before today assumed paid';}
+      if(lf)lf.textContent=n?pdM(due)+' still due':'Paid out';
+      var bd=li.querySelector('details > .small');if(bd&&!li.querySelector('.v438pp'))bd.insertAdjacentHTML('afterend','<p class="small muted v438pp">This check came in before today. Its bills before today are counted as paid (the same as Today), so it is not short.'+(n?' Still due from it: '+pdM(due)+'.':'')+'</p>');
+      return;}
+    if(v438on(17)&&fl&&/Tight: short/.test(fl.textContent)&&P){
+      var est=null;if(r.cur)est=v438CurEst(P);else{var sh=v39CheckShorts(P).filter(function(x){return !x.cur&&x.c>0&&x.D>=r.start&&x.D<r.end;});if(sh.length&&sh.every(function(x){return v438LaterEst(P,x.j);}))est={short:sh.reduce(function(t,x){return t+x.c;},0)};}
+      if(est){li.dataset.v438='17';li.classList.remove('tight');li.classList.add('close');fl.className='badge2 warn';fl.textContent='Estimate: check due dates';if(lf)lf.textContent='could be '+pdM(est.short)+' short';}}
+  });
+}
+/* ===== V4.3.8 #6 END ===== */
+
+/* ===== V4.3.8 #5 BEGIN: a debt you just saved in setup shows once (its row gets a "Saved" mark; no second "Saved ..." card above the list) ===== */
+/* the setup step table holds its own reference to the debts screen, so that reference is wrapped (the global one is left as is) */
+var _debtsBody438=STEP.debts.b;
+STEP.debts.b=function(){
+  var h=_debtsBody438.apply(this,arguments);if(!v438on(5))return h;
+  try{var last=OB.lastSaved&&debtById(OB.lastSaved);if(!last||h.indexOf('id="dRcpt"')<0)return h;
+    h=h.replace(/<div class="rcpt" id="dRcpt"[\s\S]*?<\/button><\/div>/,'<p class="sr" role="status">Saved '+v438Esc(last.name)+'</p>');
+    var id=v438Esc(last.id);h=h.replace('<li class="drow"><button type="button" class="drow-b" data-dedit="'+id+'"','<li class="drow v438saved"><button type="button" class="drow-b" data-dedit="'+id+'"');
+    h=h.replace(/(<li class="drow v438saved">[\s\S]*?<span class="drow-t"><b>)([\s\S]*?)(<\/b>)/,function(m,a,b,c){return a+b+c+'<span class="v438savedtag">'+icon('check')+'Saved</span>';});
+  }catch(e){}
+  return h;
+};
+/* ===== V4.3.8 #5 END ===== */
+
+/* ===== V4.3.8 #11 BEGIN: with no debts left (cleared example, deleted data, last debt removed) the old "Debt-free ..." chip is cleared at once ===== */
+function v438Fix11(){
+  if(!v438on(11))return;var df=$('tDF');if(!df)return;
+  var noPlan=false;try{noPlan=!hasPlan()||!planList().some(function(d){return d.balance>0.005;});}catch(e){}
+  if(noPlan&&!(C&&C.debtFree&&hasPlan())){df.hidden=true;df.textContent='';}
+}
+var _wipeAll438=wipeAll;
+wipeAll=function(){var r=_wipeAll438.apply(this,arguments);try{v438Fix11();}catch(e){}return r;};
+/* ===== V4.3.8 #11 END ===== */
+
+/* ===== V4.3.8 #12 BEGIN: the tax box blocks impossible rates as you type and says what a blank means
+   150%, -5 or letters show the error right away and the take-home preview waits for a real number (it used to show "150% tax: $200").
+   Blank says it uses a typical 20% until you type yours (it used to use 20% without saying so). */
+var _payLiveText438=payLiveText;
+payLiveText=function(who){
+  var t=_payLiveText438.apply(this,arguments);if(!v438on(12))return t;
+  try{var el=$('pTax'),box=$('pTaxBox');if(!el||!box||box.hidden)return t;
+    var raw=String(el.value||'').trim(),p=pm('pTax',{max:90}),hint=$('pTax-h');
+    if(hint){hint.classList.remove('v438-err');hint.removeAttribute('role');}
+    if(raw&&!p.ok){var msg=p.err==='Use 90 or less'?'Use 90 or less. Tax can’t take more than your pay.':p.err;setErr('pTax',msg);var showE=function(){var e2=$('pTax');if(!e2||String(e2.value||'').trim()!==raw)return;if($('pTax-e'))setErr('pTax',msg);else{var h2=$('pTax-h');if(h2){h2.textContent=msg;h2.classList.add('v438-err');h2.setAttribute('role','alert');}e2.setAttribute('aria-invalid','true');}};showE();setTimeout(showE,0);setTimeout(showE,120);return 'Fix the tax rate below to see your take-home.';}
+    if(!raw){var showB=function(){var h2=$('pTax-h'),e2=$('pTax');if(h2&&e2&&!String(e2.value||'').trim()){h2.classList.remove('v438-err');h2.removeAttribute('role');h2.textContent='Blank uses 20%, a typical rate, until you type yours.';}};showB();setTimeout(showB,0);return t+(/20%/.test(t)?'':' (uses a typical 20% tax until you type yours)');}
+    setErr('pTax','');
+  }catch(e){}
+  return t;
+};
+/* ===== V4.3.8 #12 END ===== */
+
+/* ===== V4.3.8 #13 BEGIN: a small extra like $10 a month shows its real savings, not "$0"
+   When the what-if's two plan runs come back identical (the whole-month pace did not move), the savings are worked out at the plan's own monthly payment,
+   with and without the extra (engine simulate, read only), and shown to the cent when under $10. */
+var _v391Wi438=v391Wi;
+v391Wi=function(){
+  var w=_v391Wi438.apply(this,arguments);if(!v438on(13))return w;
+  try{if(w&&w.ok&&w.extra>0&&!(w.interest>=0.005)&&!(w.months>0)&&C.cur&&C.cur.payment>0){
+    /* round 9e (GROWTH DESK item 5 on 0536d4ca): the line must agree with the date it shows and with the what-if panel.
+       (a) A pace you picked (6/12/18/24/36 months or your own) that only fits your money because of this extra (within one $10 slider step): without the extra you are on minimums,
+           so the line uses the panel's own numbers (debt-free date vs minimums only; interest vs minimums only). H4 "12 months" + $1,410: 29 months, $436.
+       (b) Otherwise the old small-extra rule, but only when its plan run IS the plan on screen (same months and interest), and "months sooner" is the change in the
+           debt-free month (the later of the plan's end and any fixed-payment loan's end). H4 on minimums + $100: the plan on screen is not a rolled plan, so 0 / $0 as the panel. */
+    var c=C.cur,sn=data.settings.scenario,fit=null;try{fit=cmpFit(c);}catch(e){}
+    if(sn!=='auto'&&sn!=='min'&&fit&&!fit.ok&&fit.gap<w.extra+10&&C.sc&&C.sc.min&&!C.sc.min.never&&!c.never&&C.df&&C.df.date){
+      var mn=debtFree(ctxFor('min'));
+      if(mn&&mn.date){w.months=Math.max(0,v438Ym(mn.date)-v438Ym(C.df.date));w.interest=Math.max(0,v391C(C.sc.min.interest-c.interest));w.v438=2;}
+    }else{
+      var st=data.settings.strategy==='snowball'?'snowball':'avalanche',s0=simulate(C.inp,{payment:c.payment,strategy:st}),s1=simulate(C.inp,{payment:c.payment+w.extra,strategy:st});
+      if(!s0.never&&!s1.never&&s0.months===c.months&&Math.abs(s0.totalInterest-c.interest)<0.5){
+        w.interest=Math.max(0,v391C(s0.totalInterest-s1.totalInterest));
+        var d0=dfDate({sim:s0}),d1=dfDate({sim:s1}),le=null;try{le=v438Df20LoanEnd(C.ctx);}catch(e){}
+        if(le){if(d0&&le>d0)d0=le;if(d1&&le>d1)d1=le;}
+        var mv=(d0&&d1)?Math.max(0,v438Ym(d0)-v438Ym(d1)):0;w.months=mv;if(mv>0)w.date=iso(d1).slice(0,7);w.v438=1;}
+    }}}catch(e){}
+  return w;
+};
+V391.wi=v391Wi;
+var _v391WiHtml438=v391WiHtml;
+v391WiHtml=function(){
+  var h=_v391WiHtml438.apply(this,arguments);if(!v438on(13))return h;
+  try{var w=v391Wi();if(w&&w.ok&&w.extra>0&&w.interest>0&&w.interest<10)h=h.replace(/<b id="v391WiI">[^<]*<\/b>/,'<b id="v391WiI">'+money2(w.interest)+'</b>');}catch(e){}
+  return h;
+};
+/* ===== V4.3.8 #13 END ===== */
+
+/* ===== V4.3.8 #14 BEGIN: impossible amounts are blocked: more than 2 decimal places ($10.555) or more than $10,000,000 ===== */
+var _parseMoney438=parseMoney;
+parseMoney=function(str,o){
+  var r=_parseMoney438.apply(this,arguments);if(!v438on(14)||!r||!r.ok||r.val==null)return r;
+  o=o||{};var unit=o.unit||'dollars';if(unit!=='dollars')return r;
+  var s=String(str).trim().replace(/[$,]/g,''),m=/\.(\d+)$/.exec(s);
+  if(m&&m[1].length>2)return {ok:false,err:'Use at most 2 decimal places, like 1250.50'};
+  if(r.val>1e7&&(o.max==null||o.max>1e7))return {ok:false,err:'That’s more than this app can plan for. Use 10,000,000 or less'};
+  return r;
+};
+/* ===== V4.3.8 #14 END ===== */
+
+/* ===== V4.3.8 #15 BEGIN: restoring a damaged backup warns first
+   Values that the app would have to change silently (negative or non-number amounts, a rate over 99.99%, a due day outside 1-31, amounts over $10,000,000)
+   are listed, and nothing is loaded until you tap Restore again. */
+var V438_IMPOK='';
+function v438BackupProblems(raw){
+  var out=[],d=raw&&typeof raw.data==='object'&&raw.data?raw.data:raw;if(!d||typeof d!=='object')return out;
+  function bad(v,max){if(v===null||v===undefined||v==='')return false;var n=Number(v);return typeof v==='boolean'||!isFinite(n)||n<0||n>max;}
+  (Array.isArray(d.debts)?d.debts:[]).forEach(function(x){if(!x||typeof x!=='object'){out.push('a debt entry is empty');return;}var nm=String(x.name||'A debt').slice(0,40);
+    if(bad(x.balance,1e7))out.push(nm+': balance "'+String(x.balance).slice(0,20)+'"');
+    if(bad(x.apr,99.99))out.push(nm+': interest rate "'+String(x.apr).slice(0,20)+'"');
+    if(bad(x.min,1e7))out.push(nm+': minimum "'+String(x.min).slice(0,20)+'"');
+    if(x.dueDay!=null&&x.dueDay!==''&&!(Number(x.dueDay)>=1&&Number(x.dueDay)<=31))out.push(nm+': due day "'+String(x.dueDay).slice(0,20)+'"');});
+  (Array.isArray(d.bills)?d.bills:[]).forEach(function(b){if(b&&bad(b.amount,1e7))out.push(String(b.name||'A bill').slice(0,40)+': amount "'+String(b.amount).slice(0,20)+'"');});
+  var inc=d.income||{};['youCheck','partnerCheck'].forEach(function(k){if(bad(inc[k],1e7))out.push((k==='youCheck'?'Your paycheck':'Partner’s paycheck')+' "'+String(inc[k]).slice(0,20)+'"');});
+  return out;
+}
+var _doImport438=doImport;
+doImport=function(t){
+  if(!v438on(15))return _doImport438.apply(this,arguments);
+  var raw=null;try{raw=JSON.parse(t);}catch(e){return _doImport438.apply(this,arguments);}
+  var pr=v438BackupProblems(raw);
+  if(pr.length&&V438_IMPOK!==t){V438_IMPOK=t;
+    setErr('bPaste','This backup looks damaged. '+pr.length+' value'+(pr.length===1?'':'s')+' can’t be used as saved: '+pr.slice(0,5).join('; ')+(pr.length>5?'; and more':'')+'. If you restore it, the app changes them to safe values (like $0), which can make a debt look paid off. Nothing has been changed yet. Tap Restore again to load it anyway, or pick another backup.');
+    return false;}
+  V438_IMPOK='';return _doImport438.apply(this,arguments);
+};
+/* ===== V4.3.8 #15 END ===== */
+
+/* ===== V4.3.8 #21 BEGIN: the "Due tomorrow / Due today" banner shows a card's minimum, not the minimum plus the plan's extra ===== */
+var _dueHtml438=dueHtml35;
+dueHtml35=function(r){
+  if(!v438on(21)||!r)return _dueHtml438.apply(this,arguments);
+  try{var fx=function(a){return (a||[]).map(function(it){if(it.kind==='debt'&&it.min>0&&it.extra>0.005){var c=Object.assign({},it);c.amt=it.min;c.name=String(it.name).split(' (')[0]+' minimum';return c;}return it;});};
+    var r2=Object.assign({},r);r2.tm=fx(r.tm);r2.td=fx(r.td);return _dueHtml438.call(this,r2);}catch(e){return _dueHtml438.apply(this,arguments);}
+};
+/* ===== V4.3.8 #21 END ===== */
+
+/* ===== V4.3.8 #22 BEGIN: "Switch to smallest balance first / highest rate first" states the interest difference the switch would really make
+   The app's own plan is worked out once with the other order (then put back), and its months, debt-free month and interest are compared with the current plan. The "Why X first" line uses the same numbers. */
+var V438_FLIP=0;
+function v438FlipInterest(){
+  if(V438_FLIP)return null;var s=data.settings,old=s.strategy,res=null;V438_FLIP=1;
+  try{var cc=C.cur,iC=cc&&cc.interest,mC=cc&&cc.months,dC=C.df&&C.df.date?C.df.date:null;
+    s.strategy=old==='snowball'?'avalanche':'snowball';compute();var co=C.cur,iO=co&&!co.never?co.interest:null,mO=co&&!co.never?co.months:null,dO=C.df&&C.df.date?C.df.date:null;
+    res=(iC!=null&&iO!=null)?{iC:iC,iO:iO,mC:mC,mO:mO,dC:dC,dO:dO}:null;}
+  catch(e){res=null;}finally{s.strategy=old;try{compute();}catch(e){}V438_FLIP=0;}
+  return res;
+}
+var V438_NM={avalanche:'highest rate first',snowball:'smallest balance first'};
+var _v39DeltaHtml438=v39DeltaHtml;
+v39DeltaHtml=function(){
+  var h=_v39DeltaHtml438.apply(this,arguments);if(!v438on(22)||!h)return h;
+  try{var f=v438FlipInterest();if(!f)return h;var oth=data.settings.strategy==='snowball'?'avalanche':'snowball';
+    var di=f.iO-f.iC,a=Math.round(Math.abs(di));
+    var itxt=Math.abs(di)<1?'about the same interest':(di>0?'about $'+a.toLocaleString('en-US')+' more interest':'about $'+a.toLocaleString('en-US')+' less interest');
+    var dm=(f.dO&&f.dC)?(f.dO.getFullYear()*12+f.dO.getMonth())-(f.dC.getFullYear()*12+f.dC.getMonth()):(f.mO-f.mC);
+    var dtxt=dm===0?'the same debt-free month'+(f.dC?' ('+v39Mo(f.dC)+')':''):'debt-free '+(f.dO?v39Mo(f.dO):'')+' ('+Math.abs(dm)+' month'+(Math.abs(dm)===1?'':'s')+(dm<0?' sooner':' later')+')';
+    return 'Switch to '+V438_NM[oth]+': '+dtxt+', '+itxt+'.';}catch(e){}
+  return h;
+};
+/* the "Why X first" line under the strategy switch compares the two orders the same way the switch note does (each order with its own payment),
+   so the two lines can never disagree, and it never claims the current order is cheaper when switching would cost less */
+var _v391WhyText438=v391WhyText;
+v391WhyText=function(y){
+  var t=_v391WhyText438.apply(this,arguments);if(!v438on(22)||!t)return t;
+  try{var f=v438FlipInterest();if(!f)return t;var cur=data.settings.strategy==='snowball'?'snowball':'avalanche',oth=cur==='snowball'?'avalanche':'snowball',di=f.iO-f.iC,a=Math.round(Math.abs(di));
+    var clause;if(Math.abs(di)<1)clause='; over the whole plan, both orders cost about the same interest (less than $1 apart)';
+    else if(di>0)clause='; over the whole plan, '+V438_NM[cur]+' costs about $'+a.toLocaleString('en-US')+' less interest than '+V438_NM[oth];
+    else clause='; over the whole plan, '+V438_NM[oth]+' would cost about $'+a.toLocaleString('en-US')+' less interest';
+    t=t.replace(/; over the whole plan, .*\.$/,clause+'.');}catch(e){}
+  return t;
+};
+/* the plan-order explanations also say "costs the least interest" about highest rate first; when the other order would really cost less, they say what is true instead */
+function v438Fix22Plan(){
+  if(!v438on(22)||data.settings.strategy==='snowball')return;var root=$('tab-plan');if(!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,hits=[];
+  while((n=w.nextNode())){if(/which costs the least interest|It costs the least interest overall/.test(n.nodeValue))hits.push(n);}
+  if(!hits.length)return;var f=v438FlipInterest();if(!f||!(f.iO<f.iC-1))return;
+  hits.forEach(function(n){n.nodeValue=n.nodeValue.replace('which costs the least interest','where each extra dollar saves the most interest').replace('It costs the least interest overall.','Each extra dollar there saves the most interest.');});
+}
+/* ===== V4.3.8 #22 END ===== */
+
+
+/* ===== V4.3.8 #24 BEGIN: a card or loan payment due earlier this month has one paid status everywhere
+   Calendar and Accounts > Bills count it as already paid (the balance you typed already reflects it) unless you mark it not paid; Today used to call the same payment "Past due".
+   Today now follows the same rule, and marking it "not paid" in the Calendar brings it back to Today as past due. */
+var _pdDebtMins438=pdDebtMins;
+pdDebtMins=function(S,E){
+  var out=_pdDebtMins438.apply(this,arguments);if(!v438on(24))return out;
+  try{var m0=new Date(today.getFullYear(),today.getMonth(),1),unp=CALD().unp||{};
+    out.forEach(function(it){if(!it.paid&&it.date<today&&it.date>=m0&&!unp[it.okey]){it.paid=true;it.v438assumed=true;}});}catch(e){}
+  return out;
+};
+/* ===== V4.3.8 #24 END ===== */
+
+/* ===== V4.3.8 #25 BEGIN: Today's extra-payment notes match Plan (and only name an extra this check really sends)
+   "This check already sends nothing extra to debt" no longer appears next to a plan that sends extra; and the note about an extra payment
+   already in the checklist names the debt Plan pays extra to first (it used to name whichever came first by date). Plan's math is unchanged. */
+function v438ListedExtras(){ /* the extra THIS check really sends (the same numbers as the "Extra to debt" row on Today); nothing when the check is short */
+  var out=[];try{var P=C.pd||pdBuild();if(!P||!P.r||P.r.short>0)return out;
+    (P.r.extras||[]).forEach(function(e){var d=debtById(e.id);if(d&&e.amt>0)out.push({id:e.id,name:d.name.split(' (')[0],extra:e.amt/100,grp:1});});}catch(e){}
+  return out;
+}
+function v438PlanFirst(){try{var o=nextUp(null);return o?o.name.split(' (')[0]:null;}catch(e){return null;}}
+function v438Fix25(){
+  if(!v438on(25))return;
+  try{document.querySelectorAll('#pdOpts *').forEach(function(e){if(e.children.length||e.dataset.v438x)return;var t=e.textContent;if(t.indexOf('This check already sends nothing extra to debt.')<0)return;
+      var f=v438PlanFirst();
+      var msg=f?'This check is short, so nothing extra goes to debt. Plan’s extra payments (to '+f+' first) start with a check that has money left over.':'This check is short, so nothing extra goes to debt.';
+      e.textContent=t.replace('This check already sends nothing extra to debt.',msg);e.dataset.v438x='1';});}catch(e){}
+  try{var p=$('insight')&&$('insight').querySelector('p');if(p&&/^(Your checklist already includes an extra payment on |Your checklist already includes the plan’s extra payment)/.test(p.textContent)){
+      var ex=v438ListedExtras(),f2=v438PlanFirst();
+      if(ex.length)p.textContent='This check already sends '+v438Names(ex.map(function(x){return money0(x.extra)+' extra to '+x.name;}))+(f2&&ex[0].name===f2?', the debt Plan pays first':'')+', so no more extra is suggested here. Once a check has money left over, Today will show what it can add.';
+      else p.textContent='This check has no room for an extra payment right now, so none is suggested'+(f2?' (Plan’s extra goes to '+f2+' first, once a check has money left over)':'')+'. Today will show what it can add when a check has money left over.';}}catch(e){}
+}
+/* ===== V4.3.8 #25 END ===== */
+
+/* ===== V4.3.8 #26 BEGIN: Accounts no longer says debts "need info before your plan is exact" when only optional details are missing
+   Credit limit, statement closing day and original loan amount don't change the payoff plan (credit limit does only when Protect my credit score is on). */
+function v438Fix26(){
+  if(!v438on(26))return;var nb=$('needAll');if(!nb||nb.hidden)return;
+  try{var opt=['statement closing day','original loan amount'];if(!V3.credit)opt.push('credit limit');
+    var L=data.debts.map(function(d){return missingInfo(d);}).filter(function(m){return m.length;});
+    var real=L.filter(function(m){return m.some(function(x){return opt.indexOf(x)<0;});}).length;if(real||!L.length)return;
+    var all={};L.forEach(function(m){m.forEach(function(x){all[x]=1;});});
+    nb.textContent='Your plan is accurate with what you entered. '+(L.length===1?'1 debt has':L.length+' debts have')+' optional details you can add ('+Object.keys(all).join(', ')+'); they help with tips and progress, not the payoff plan.';
+    nb.classList.add('v438-opt');}catch(e){}
+}
+/* ===== V4.3.8 #26 END ===== */
+
+/* ===== V4.3.8 #27 BEGIN: names you type are shown exactly as typed
+   The V3.9 word swap ("Sample ..." -> "Example ...", "demo" -> "example") now leaves alone any text that contains a debt or bill name you typed.
+   The built-in example debts (ids s1-s4 while the example data is loaded) still read "Example ...". sampleData and loadSample are not changed. */
+function v438UserNames(){
+  var out=[];try{data.debts.forEach(function(d){if(data.sample&&/^s\d+$/.test(d.id))return;if(d.name)out.push(String(d.name));});
+    if(!data.sample)data.bills.forEach(function(b){if(b.name)out.push(String(b.name));});}catch(e){}
+  return out;
+}
+(function(){
+  if(typeof V39_WORDS==='undefined')return;
+  V39_WORDS.forEach(function(r){
+    var src=r[0].source;if(!/Sample|demo|Demo/.test(src)||/data/.test(src))return;
+    var rep=r[1];
+    r[1]=function(m){var args=arguments,str=args[args.length-1],off=args[args.length-2];
+      var plain=typeof rep==='string'?rep.replace(/\$(\d)/g,function(z,k){return args[+k]||'';}):m;
+      if(!v438on(27))return plain;
+      var names=v438UserNames();for(var i=0;i<names.length;i++){var n=names[i],j=str.indexOf(n);if(j>=0&&n.indexOf(m)>=0&&off>=j&&off<j+n.length)return m;}
+      return plain;};
+  });
+})();
+/* ===== V4.3.8 #27 END ===== */
+
+/* ===== V4.3.8 #28 BEGIN: Settings' version line shows the full version ("Payoff V4.3.8"); it dropped the last number ("Payoff V4.3") ===== */
+var _ver35_438=ver35;
+ver35=function(){if(!v438on(28))return _ver35_438.apply(this,arguments);var m=document.querySelector('meta[name="payoff-build"]'),b=m?m.getAttribute('content')||'':'',x=/payoff-v(\d+)-(\d+)(?:-(\d+))?/.exec(b);return x?'Payoff V'+x[1]+'.'+x[2]+(x[3]?'.'+x[3]:''):_ver35_438.apply(this,arguments);};
+try{verLine35();}catch(e){}
+/* ===== V4.3.8 #28 END ===== */
+
+/* ===== V4.3.8 shared: run the Today / Calendar / Plan / Accounts fixes after each render (each fix checks its own toggle and is safe to run twice) ===== */
+/* ===== V4.3.8 #19 (part 2) BEGIN: the "Change" button next to Next payday is given its final words ("Change payday date") in the same step as the card is drawn.
+   It used to be renamed a moment after the first paint; the longer word wrapped to a new line and pushed the whole paycheck card down (layout shift 0.135 on a phone). ===== */
+function v438Fix19(){if(!v438on(19))return;var pe=$('pdEdit');if(pe&&pe.textContent.trim()==='Change'){pe.textContent='Change payday date';}}
+/* ===== V4.3.8 #19 (part 2) END ===== */
+function v438PostToday(){
+  try{v438Fix19();}catch(e){}
+  var P=C.pd||null;try{if(!P)P=pdBuild();}catch(e){}
+  if(P){try{v438Fix17Today(P);}catch(e){}try{v438Fix17Ahead(P);}catch(e){}try{v438Fix1Today(P);}catch(e){}try{v438Fix7(P);}catch(e){}try{v438FixNext(P);}catch(e){}try{v438Fix4(P);}catch(e){}}
+  try{v438Fix1Due();}catch(e){}try{v438Fix25();}catch(e){}try{v438Fix16Win();}catch(e){}try{v438Fix3();}catch(e){}try{v438FixTotals();}catch(e){}try{v438Fix11();}catch(e){}
+}
+function v438Post(t){
+  if(V438_FLIP)return;v438BodyFlags();
+  t=t||(data&&data.settings&&data.settings.tab);
+  try{v438Fix11();}catch(e){}
+  if(t==='today')v438PostToday();
+  if(t==='cal'){try{v438FixPeriods();}catch(e){}}
+  if(t==='plan'){try{v438Fix10();}catch(e){}try{v438FixPlanOwe();}catch(e){}try{v438Fix22Plan();}catch(e){}}
+  if(t==='money'||t==='plan'||t==='today'||t==='cal'){try{v438FixTotals();}catch(e){}}   /* round 9: the desktop Calendar side bar total too */
+  if(t==='money'){try{v438Fix26();}catch(e){}}
+  try{v438Fix22All();}catch(e){}
+  try{v438Fix22R6();}catch(e){}
+  try{v438FixDebtFreeWords();}catch(e){}
+  try{v438FixProgressWords();}catch(e){}
+  try{v438FixR5();}catch(e){}
+  try{v438FixWins6();}catch(e){}
+}
+var _renderTab438=renderTab;renderTab=function(t){var r=_renderTab438.apply(this,arguments);try{v438Post(t);}catch(e){}return r;};
+var _renderPayCard438=renderPayCard;renderPayCard=function(){var r=_renderPayCard438.apply(this,arguments);if(!V438_FLIP)try{v438PostToday();}catch(e){}return r;};
+var _renderRing438=renderRing;renderRing=function(){var r=_renderRing438.apply(this,arguments);if(!V438_FLIP)try{v438Fix3();v438FixTotals();v438FixDebtFreeWords();v438FixProgressWords();}catch(e){}return r;};
+var _renderPeriods438=renderPeriods;renderPeriods=function(){var r=_renderPeriods438.apply(this,arguments);try{v438FixPeriods();}catch(e){}return r;};
+var _renderRot438=renderRot;renderRot=function(){var r=_renderRot438.apply(this,arguments);try{v438FixDebtFreeWords();v438FixProgressWords();}catch(e){}return r;};
+setTimeout(function(){try{v438Post();}catch(e){}},0);setTimeout(function(){try{v438Post();}catch(e){}},300);
+window.PayoffV438={on:v438on,items:V438_ITEMS,isGuess:v438IsGuess,curEst:v438CurEst};
+
+/* ===== V4.3.8 #22 (round 3) BEGIN: the Debts/Accounts note and the Plan > More order comparison use the same comparison as Plan
+   Finance Dude (Dec 8): on H5, Accounts > Debts said "Highest rate first: saves about $31 in interest compared with smallest balance first." right above
+   "Switch to smallest balance first: ... about $30 less interest." The $31 came from stratSavings(), which pays both orders the current order's monthly
+   payment ($2,875.82). Plan already compares each order with its own payment (v438FlipInterest): $638.46 vs $608.65, both 4 months.
+   Every visible order-comparison line now uses that one comparison. Only display text changes; no math function is replaced. ===== */
+function v438OrderInterestPhrase(){ /* "smallest balance first would cost about $30 less interest" etc., from the Plan comparison */
+  var f=v438FlipInterest();if(!f)return null;
+  var cur=data.settings.strategy==='snowball'?'snowball':'avalanche',oth=cur==='snowball'?'avalanche':'snowball',di=f.iO-f.iC,a=Math.round(Math.abs(di));
+  if(Math.abs(di)<1)return {same:true,oth:oth,cur:cur,txt:'both orders cost about the same interest'};
+  if(di>0)return {same:false,oth:oth,cur:cur,othCheaper:false,txt:V438_NM[cur]+' costs about $'+a.toLocaleString('en-US')+' less interest than '+V438_NM[oth]};
+  return {same:false,oth:oth,cur:cur,othCheaper:true,txt:V438_NM[oth]+' would cost about $'+a.toLocaleString('en-US')+' less interest'};
+}
+function v438Cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function v438Fix22All(){
+  if(!v438on(22))return;
+  var p=null;
+  /* Accounts > Debts: the note under "Extra money goes to…" */
+  var sn=$('stratNote');
+  if(sn&&/saves? about \$[\d,]+ in interest|would save about \$[\d,]+ in interest/i.test(sn.textContent)){
+    p=p||v438OrderInterestPhrase();
+    if(p){var snow=data.settings.strategy==='snowball';
+      sn.textContent=(snow?'Smallest balance first: you clear whole debts sooner. '+v438Cap(p.txt):'Highest rate first: '+(p.same?p.txt:p.txt.charAt(0).toLowerCase()+p.txt.slice(1)))+'. This only decides where extra money goes.';}
+  }
+  /* Plan: the older note under the order switch (hidden by v391, kept consistent anyway) */
+  var vn=$('v3sNote');
+  if(vn&&/saves? about \$[\d,]+ in interest|would save about \$[\d,]+ in interest/i.test(vn.textContent)){
+    p=p||v438OrderInterestPhrase();if(p)vn.textContent=v438Cap(p.txt)+'.';}
+  /* Plan > More: "Which debt gets the extra money?" summary line. Round 5: worked out from the SAME numbers the two columns show (stratCompare(), one payment for both orders),
+     so the sentence can never disagree with them. Read only: stratCompare() runs the engine and changes nothing. */
+  var sl=$('stratLine');
+  if(sl){var line=v438StratLine();if(line&&sl.textContent!==line)sl.textContent=line;}
+}
+/* ===== V4.3.8 #22 (round 3) END ===== */
+
+/* ===== V4.3.8 #20 (round 3) BEGIN: never "debt-free on cards and loans" while a fixed-payment loan is still open (wording only)
+   Finance Dude (Dec 8): with H5's plan debts cleared, Today says "You're debt-free on cards and loans" and a win says "Every card and loan is paid off",
+   while the $5,200 Test Credit Union Loan is still open. C.debtFree (locked app.js) means "plan debts cleared", so the words shown are rewritten after each
+   render to say what is true: "Plan debts paid off · 1 loan still open ($5,200, ends Nov 2029)". Nothing stored (wins, data) is changed. ===== */
+function v438OpenLoans(){ /* open loans that are not in the payoff plan: fixed-payment loans and a mortgage carried as a bill */
+  try{return data.debts.filter(function(d){return (d.kind==='loan'||d.kind==='mortgage')&&d.balance>0.005;});}catch(e){return [];}}
+function v438PlanClearedLoansOpen(){try{return !!(C&&C.debtFree&&v438OpenLoans().length);}catch(e){return false;}}
+function v438LoanOpenPhrase(){
+  var L=v438OpenLoans(),sum=0;L.forEach(function(d){sum+=d.balance;});
+  var ends='';if(L.length===1&&L[0].kind==='loan'){var p=v438LoanPayoff(L[0]);if(p)ends=', ends '+v39Mo(p);}
+  return plural(L.length,'loan')+' still open ('+money0(sum)+ends+')';
+}
+function v438PlanPaidText(){return 'Plan debts paid off · '+v438LoanOpenPhrase();}
+function v438SetText(el,txt){if(el&&el.textContent!==txt)el.textContent=txt;}
+function v438FixDebtFreeWords(){
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  var head='Plan debts paid off',full=v438PlanPaidText();
+  /* Today ring and desktop side bar: the label over "Done" */
+  document.querySelectorAll('#ringCard .mid .k, .side-sum .lab').forEach(function(k){if(k.textContent.trim()==='Debt-free')v438SetText(k,head);});
+  /* Today "One thing to know" */
+  var ip=$('insight')&&$('insight').querySelector('p');
+  if(ip&&/^You’re debt-free on cards and loans\./.test(ip.textContent))v438SetText(ip,full+'. Keep the habit going.');
+  /* Today promo card (new win) and Accounts > Wins: display only; the stored win keeps its text */
+  document.querySelectorAll('#rotCard .rot-t, #winsCard .win-i .t').forEach(function(t){
+    var sp=t.querySelector('span.nw');
+    if(sp&&sp.textContent.trim()==='Debt-free'){sp.textContent=head;var nx=sp.nextSibling;if(nx&&nx.nodeType===3&&/^ on cards and loans/.test(nx.nodeValue))nx.nodeValue=nx.nodeValue.replace(/^ on cards and loans/,'');}
+    else [...t.childNodes].forEach(function(n){if(n.nodeType===3&&n.nodeValue.trim()==='Debt-free on cards and loans')n.nodeValue=head;});});
+  document.querySelectorAll('#rotCard .rot-s, #winsCard .win-i .d').forEach(function(d){
+    if(/Every card and loan is paid off\./.test(d.textContent)){var w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(n.nodeValue.indexOf('Every card and loan is paid off.')>=0)n.nodeValue=n.nodeValue.replace('Every card and loan is paid off.',v438LoanOpenPhrase().charAt(0).toUpperCase()+v438LoanOpenPhrase().slice(1)+'.');}}});
+  /* Plan "Try a different pace" options: "Debt-free paid off" */
+  document.querySelectorAll('#cmpCard .cmp-main').forEach(function(b){
+    var st=b.querySelector('.cmp-st');if(!st)return;var bb=[...st.querySelectorAll('b.num')].filter(function(x){return x.textContent.trim()==='paid off';})[0];if(!bb)return;
+    var lab=[...bb.parentNode.childNodes].filter(function(n){return n.nodeType===3&&/Debt-free/.test(n.nodeValue);})[0];
+    if(lab)lab.nodeValue=lab.nodeValue.replace('Debt-free','Plan debts');
+    var a=b.getAttribute('aria-label');if(a&&/Debt-free\s*,/.test(a))b.setAttribute('aria-label',a.replace(/Debt-free(\s*),/,'Plan debts paid off$1,'));});
+}
+/* ===== V4.3.8 #20 (round 3) END ===== */
+
+/* ===== V4.3.8 #20 (round 4) BEGIN: progress lines never say 100% / all paid off while a fixed-payment loan is still open (wording only)
+   Mike via parent (Dec 8, 5:07 AM): with H5's plan debts cleared, the ring progress line said "$10,850 of $10,850 paid off · 100% done" and
+   Accounts > Wins said "100% of your debt is paid off since you started tracking", while the $5,200 loan is open. Both now say they count the plan debts
+   and name the open loan. Display text only; the ring drawing and all numbers in the data are unchanged. ===== */
+function v438FixProgressWords(){
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  var open=v438LoanOpenPhrase(); /* "1 loan still open ($5,200, ends Nov 2029)" */
+  document.querySelectorAll('#ringCard .ring-sub').forEach(function(p){
+    if(p.id==='ringSaved'||p.dataset.v438r4)return;
+    var t=p.textContent.replace(/\s+/g,' ').trim(),m=/^(\$[\d,.]+) of (\$[\d,.]+) paid off · 100% done$/.exec(t);
+    if(!m)return;p.dataset.v438r4='1';
+    p.textContent=m[1]+' of '+m[2]+' in plan debts paid off · '+open;});
+  document.querySelectorAll('#winsTop p').forEach(function(p){
+    if(p.dataset.v438r4)return;var b=p.querySelector('b#pctPaid');if(!b||b.textContent.trim()!=='100%')return;
+    var tx=[...p.childNodes].filter(function(n){return n.nodeType===3&&/of your debt is paid off/.test(n.nodeValue);})[0];if(!tx)return;
+    p.dataset.v438r4='1';tx.nodeValue=tx.nodeValue.replace('of your debt is paid off','of your plan debts are paid off')+' · '+open;});
+}
+/* ===== V4.3.8 #20 (round 4) END ===== */
+
+/* ===== V4.3.8 #22 (round 5) BEGIN: the sentence under the two order columns uses the columns' own numbers ===== */
+function v438StratLine(){
+  var sc;try{sc=stratCompare();}catch(e){return null;}if(!sc||!sc.avalanche||!sc.snowball)return null;
+  var a=sc.avalanche,sn=sc.snowball,di=sn.interest-a.interest,df=(a.first&&sn.first)?a.first-sn.first:0,HR='Highest rate first',SB='Smallest balance first';
+  if(Math.abs(di)<1&&a.months===sn.months&&df<=0)return 'For your debts both orders end up the same.';
+  var cheaper=di>=1?HR:(di<=-1?SB:null),faster=a.months<sn.months?HR:(a.months>sn.months?SB:null),dm=Math.abs(a.months-sn.months),amt=money0(Math.abs(di)),out=[];
+  var FW=v438Df20PlanOnly(sc)?'pays off your plan debts ':'finishes ';   /* round 9: while a loan sets the final date, the sooner/later is about the plan debts */
+  if(cheaper&&cheaper===faster)out.push(cheaper+' costs about '+amt+' less interest and '+FW+plural(dm,'month')+' sooner.');
+  else{if(cheaper)out.push(cheaper+' costs about '+amt+' less interest.');if(faster)out.push(faster+' '+FW+plural(dm,'month')+' sooner.');}
+  if(df>0)out.push(SB+' clears your first debt '+plural(df,'month')+' sooner.');
+  return out.join(' ')||null;
+}
+/* ===== V4.3.8 #22 (round 5) END ===== */
+
+/* ===== V4.3.8 #20 (round 5) BEGIN: open-loan wording in the last places (Plan chart text, what-if panel, Wins bar end label, desktop side bar). Wording only. =====
+   Finance Dude / GROWTH DESK on a79aaf8c, H5 with the plan debts paid and the $5,200 loan open:
+   - Plan "Your plan vs minimums" said "Today you owe $0 on cards and loans"; the what-if panel said "Paid off · debt-free" and "0 mo until debt-free".
+   - Accounts Wins bar ended in "Free"; the desktop side bar said "Plan debts paid off · Done" with no mention of the loan.
+   All four now say the plan is paid and that a loan is still open. Fully debt-free (no loan open) keeps the original wording. */
+function v438OpenSum(){var t=0;v438OpenLoans().forEach(function(d){t+=d.balance;});return t;}
+function v438OpenShort(){var L=v438OpenLoans();return plural(L.length,'loan')+' still open ('+money0(v438OpenSum())+')';}
+function v438FixChartText(){
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  ['chartText','chDesc'].forEach(function(id){var el=$(id);if(!el)return;
+    var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var v=n.nodeValue;
+      if(/Today you owe \$0 on cards and loans\./.test(v)||/debt-free now/.test(v))
+        n.nodeValue=v.replace('Today you owe $0 on cards and loans.','Today you owe $0 on your plan debts · '+v438OpenShort()+'.').replace(/debt-free now/g,'plan debts paid off');}});
+}
+function v438FixWhatIf(){
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  var rd=$('rDate');if(rd&&rd.textContent.trim()==='Paid off'){rd.textContent='Plan paid off';var l=rd.nextElementSibling;if(l)l.textContent=v438OpenShort();}
+  var st=$('stats');if(st)st.querySelectorAll('.stat').forEach(function(x){var n=x.querySelector('.n'),l=x.querySelector('.l');
+    if(n&&l&&/^0 mo$/.test(n.textContent.trim())&&/until\s+debt-free/.test(l.textContent)){n.textContent='Plan paid off';l.textContent=v438OpenShort();}});
+}
+function v438FixWinsBar(){
+  if(!v438on(20)||!v438OpenLoans().length)return;
+  document.querySelectorAll('#winsTop .wbar-l span').forEach(function(sp){if(sp.textContent.trim()==='Free')sp.textContent='Plan paid';});
+}
+function v438FixSide(){
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  document.querySelectorAll('.side-sum').forEach(function(ss){var d=ss.querySelector('.side-d');if(!d||ss.querySelector('#v438SideLoan'))return;
+    var p=document.createElement('div');p.className='small muted';p.id='v438SideLoan';p.textContent=v438OpenShort()+(v438OpenLoans().length===1&&v438LoanPayoff(v438OpenLoans()[0])?', ends '+v39Mo(v438LoanPayoff(v438OpenLoans()[0])):'');
+    var after=d.nextElementSibling&&d.nextElementSibling.classList.contains('small')?d.nextElementSibling:d;after.insertAdjacentElement('afterend',p);});
+}
+function v438FixLeftover(){
+  /* plan debts all paid but a loan is open: the Plan/Accounts/Calendar small print must not call that "debt-free" */
+  if(!v438on(20)||!v438PlanClearedLoansOpen())return;
+  var wr=$('v391WiRead');if(wr&&/sooner you.d be\s*debt-free/i.test(wr.textContent))wr.textContent=wr.textContent.replace(/sooner you.d be\s*debt-free/i,'sooner your plan debts would be paid off');
+  ['tab-plan','tab-money','tab-cal'].forEach(function(id){var root=$(id);if(!root)return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];while((n=w.nextNode()))if(/debt-free/i.test(n.nodeValue))list.push(n);
+    list.forEach(function(n){if(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('.v438-loannote'))return;
+      n.nodeValue=n.nodeValue.replace(/sooner you[’']d be debt-free/gi,'sooner your plan debts would be paid off').replace(/\bdebt-free (month|date)/gi,'plan-paid-off $1').replace(/\bdebt-free\b/gi,'plan debts paid off');});});
+}
+function v438FixR5(){try{v438FixLeftover();}catch(e){}try{v438FixChartText();}catch(e){}try{v438FixWhatIf();}catch(e){}try{v438FixWinsBar();}catch(e){}try{v438FixSide();}catch(e){}}
+var _liveWhatIf438=liveWhatIf;liveWhatIf=function(){var r=_liveWhatIf438.apply(this,arguments);v438FixR5();return r;};
+var _renderSide438=renderSide;renderSide=function(){var r=_renderSide438.apply(this,arguments);try{v438FixSide();v438FixDebtFreeWords();}catch(e){}return r;};
+var _renderAll438=renderAll;renderAll=function(){var r=_renderAll438.apply(this,arguments);try{v438FixDebtFreeWords();v438FixProgressWords();v438FixR5();}catch(e){}return r;};
+/* ===== V4.3.8 #20 (round 5) END ===== */
+
+/* ===== V4.3.8 #22 (round 6) BEGIN: every strategy-comparison line uses the SAME basis as the "Which debt gets the extra money?" box =====
+   GROWTH DESK on 6265eace: on H5 the Plan "Why X first" line, the "Switch to …" note, Accounts > Debts #stratNote and hidden #v3sNote said
+   "smallest balance first would cost about $30 less interest" (each order at its own monthly payment, v438FlipInterest) while the box said
+   "Highest rate first costs about $31 less interest" (both orders at the same monthly payment, stratCompare()). A reader sees opposite answers.
+   Now every line is built from stratCompare(), the call that draws the box's columns, and names that payment:
+   "At the same $2,876 a month, highest rate first costs about $31 less interest and finishes 1 month sooner."
+   No stored data and no math function changes; with V438_OFF=22 the earlier wording returns. */
+function v438SC6(){
+  var sc;try{sc=stratCompare();}catch(e){return null;}
+  if(!sc||!sc.avalanche||!sc.snowball||sc.avalanche.never||sc.snowball.never)return null;
+  if(v438st('df20')&&v438PlanClearedLoansOpen())return null;   /* round 9: plan debts already paid and a loan open: no "$0 a month" comparison, the round 4/5 sentence stays */
+  var cur=data.settings.strategy==='snowball'?'snowball':'avalanche',oth=cur==='snowball'?'avalanche':'snowball';
+  return {sc:sc,cur:cur,oth:oth,ps:v438Df20PlanOnly(sc),P:money0(Math.ceil(sc.P)),ai:sc.avalanche.interest,si:sc.snowball.interest,am:sc.avalanche.months,sm:sc.snowball.months};
+}
+function v438Lc6(s){return s?s.charAt(0).toLowerCase()+s.slice(1):s;}  /* 'at the same $X a month, …' after a colon */
+function v438CmpBody6(c){ /* body without the "At the same $X a month, " start; null when the box can't compare */
+  var x=v438SC6();if(!x)return null;
+  var di=x.si-x.ai,HR='highest rate first',SB='smallest balance first',amt=money0(Math.abs(di)),dm=Math.abs(x.am-x.sm),out=[];
+  var tie=Math.abs(di)<1&&x.am===x.sm;
+  if(tie)return 'both orders end up the same.';
+  var cheaper=di>=1?HR:(di<=-1?SB:null);
+  if(c==='switch'){
+    var curN=V438_NM[x.cur],othN=V438_NM[x.oth],ci=x.cur==='avalanche'?x.ai:x.si,oi=x.oth==='avalanche'?x.ai:x.si,cm=x.cur==='avalanche'?x.am:x.sm,om=x.oth==='avalanche'?x.am:x.sm;
+    var d=oi-ci; /* other order minus current order */
+    if(Math.abs(d)>=1)out.push('it would cost about '+amt+(d>0?' more interest':' less interest'));
+    if(om!==cm)out.push((out.length?'':'it would ')+(x.ps?'pay off your plan debts ':'finish ')+plural(Math.abs(om-cm),'month')+(om<cm?' sooner':' later'));
+    if(!out.length)out.push('both orders cost about the same interest and finish in the same month');
+    return out.join(' and ')+'.';
+  }
+  if(cheaper)out.push(cheaper+' costs about '+amt+' less interest');
+  var faster=x.am<x.sm?HR:(x.am>x.sm?SB:null);
+  if(faster)out.push((out.length?'and ':'')+(x.ps?'pays off your plan debts ':'finishes ')+plural(dm,'month')+' sooner');
+  if(!out.length)out.push('both orders cost about the same interest');
+  return out.join(' ')+'.';
+}
+function v438CmpLine6(c){var b=v438CmpBody6(c);if(!b)return null;var x=v438SC6();return 'At the same '+x.P+' a month, '+b;}
+var _v39DeltaHtml6=v39DeltaHtml;
+v39DeltaHtml=function(){
+  var h=_v39DeltaHtml6.apply(this,arguments);if(!v438on(22)||!h)return h;
+  try{var line=v438CmpLine6('switch');if(!line)return h;var x=v438SC6();return 'Switch to '+V438_NM[x.oth]+': '+v438Lc6(line);}catch(e){}
+  return h;
+};
+var _v391WhyText6=v391WhyText;
+v391WhyText=function(y){
+  var t=_v391WhyText6.apply(this,arguments);if(!v438on(22)||!t)return t;
+  try{var line=v438CmpLine6('why');if(!line)return t;
+    if(/; over the whole plan, .*\.$/.test(t))return t.replace(/; over the whole plan, .*\.$/,'. '+line);
+    return t;}catch(e){}
+  return t;
+};
+function v438Fix22R6(){
+  if(!v438on(22))return;
+  var line=v438CmpLine6('note');if(!line)return;
+  ['stratNote','v3sNote'].forEach(function(id){var el=$(id);if(!el)return;var t=el.textContent;
+    if(!/interest|both orders/.test(t))return;
+    /* Accounts > Debts keeps its lead-in ("Highest rate first: …" / "Smallest balance first: you clear whole debts sooner.") and its closing sentence */
+    var lead='',tail='';
+    var m=/^(Highest rate first: |Smallest balance first: you clear whole debts sooner\. )/.exec(t);if(m)lead=m[1];
+    if(/This only decides where extra money goes\./.test(t))tail=' This only decides where extra money goes.';
+    var body=/:\s*$/.test(lead)?v438Lc6(line):line; /* lowercase 'at' only right after a colon; after a full stop it keeps the capital */
+    var nt=lead+body+tail;if(t!==nt)el.textContent=nt;});
+}
+/* ===== V4.3.8 #22 (round 6) END ===== */
+
+/* ===== V4.3.8 round 6 BEGIN: Accounts > Wins milestone titles say "plan debts" while a fixed loan outside the plan is open; milestone detail shows the real total cleared =====
+   GROWTH DESK on 6265eace (H5): Wins titles "90% of your debt is gone", "Three quarters of your debt is gone" … while the $5,200 loan was open; only 67.6% of all debt was gone.
+   And when everything was cleared the detail said "$10,850 paid off so far" although $16,050 was cleared (C.start counts plan debts only).
+   Display only: the stored win keeps its text. With no loan at all, the titles keep "of your debt". Removable with V438_OFF=20. */
+function v438MsTitle6(t){
+  t=t.replace(/^A quarter of your debt is gone$/,'A quarter of your plan debts paid off')
+     .replace(/^Halfway: half your debt is gone$/,'Halfway: half your plan debts paid off')
+     .replace(/^Three quarters of your debt is gone$/,'Three quarters of your plan debts paid off')
+     .replace(/^(\d+)% of your debt is gone$/,'$1% of your plan debts paid off');
+  return t;
+}
+function v438AllClearedTotal6(){ /* sum over every debt (plan debts + fixed loans) of start minus balance, from the debt records; null when a loan has no usable start */
+  var tot=0,ok=true;
+  try{data.debts.forEach(function(d){if(d.kind==='mortgage'||d.asBill)return;var st=Math.max(d.start||0,d.balance||0);   /* the balance when it was added (the app's own C.start rule), not an 'original loan amount' from before tracking */if(!(st>0))return;tot+=st-(d.balance||0);});}catch(e){ok=false;}
+  return ok?tot:null;
+}
+function v438HasFixedLoanEver6(){try{return data.debts.some(function(d){return d.kind==='loan'&&!d.asBill;});}catch(e){return false;}}
+function v438FixWins6(){
+  if(!v438on(20))return;
+  var loanOpen=v438OpenLoans().length>0;
+  var cleared=false;try{cleared=!!C.debtFree&&!loanOpen&&v438HasFixedLoanEver6();}catch(e){}
+  var allT=cleared?v438AllClearedTotal6():null;
+  document.querySelectorAll('#winsCard .win-i').forEach(function(w){
+    var t=w.querySelector('.t'),d=w.querySelector('.d');
+    if(loanOpen&&t){var tn=t.textContent.trim(),nn=v438MsTitle6(tn);if(nn!==tn)t.textContent=nn;}
+    if(cleared&&allT!=null&&d){var w2=document.createTreeWalker(d,NodeFilter.SHOW_TEXT),n;while((n=w2.nextNode())){
+      if(/\$[\d,]+ paid off so far\./.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\$[\d,]+(?= paid off so far\.)/,money0(allT));}}
+  });
+}
+/* ===== V4.3.8 round 6 END ===== */
+
+/* ===== V4.3.8 round 6 (a) BEGIN: Wins bar end label "Plan paid" on one line: give the label row the item's body class so the CSS rule applies ===== */
+(function(){try{if(v438on(20))document.body.classList.add('v438-i20');}catch(e){}})();
+/* ===== V4.3.8 round 6 (a) END ===== */
+
+/* ===== V4.3.8 round 7 BEGIN: #20 (debt-free date counts fixed-payment loans) and #29-#33 (wording). Approved by Mike, Dec 8 2026 1:47 PM: "#20 & 29-33 are good to go".
+   Each piece is its own block "V4.3.8 round 7 <name> BEGIN/END" and is ON. Turn one off: add its key to V438_OFF at the top of this file (e.g. var V438_OFF={w29:1};
+   keys: df20, w29, w30, w31, w32, w33) and rebuild, or for a test session set window.__v438Off={w29:1} before the page script runs. Display text only; engine.js, app.js and
+   tax-withholding.js are not touched. ===== */
+var V438_STAGED={df20:1,w29:1,w30:1,w31:1,w32:1,w33:1};
+function v438st(k){return !!V438_STAGED[k]&&!V438_OFF[k]&&!(window.__v438Off&&window.__v438Off[k]);}
+
+/* ===== V4.3.8 round 7 df20 BEGIN: the debt-free date also waits for fixed-payment loans (kind loan, not the mortgage), each on its own regular payment.
+   Why this and not planList(): putting loans into planList() makes the plan pay them down early with the same budget (H5 would read May 2027, not Nov 2029) and counts the
+   loan's minimum twice in the budget. The date the loan really finishes on its own schedule is already in the engine's own fixed-payment tracks (makeCtx), debtFree() just skips them.
+   This wrapper reads those tracks and takes the later date. No locked file changes. Off: debtFree() is exactly the engine's. ===== */
+var _debtFree438s=debtFree;
+debtFree=function(ctx){
+  var r=_debtFree438s.apply(this,arguments);
+  if(!v438st('df20')||!r||r.never||!r.date||!ctx||!ctx.tracks)return r;   /* round 9: no plan payment date = the plan debts are already paid; keep the engine's answer (round 4 wording) */
+  try{var latest=r.date;
+    ctx.tracks.forEach(function(t){
+      if(!t.fixed||!t.known||!t.bal||!(t.bal[0]>0.005))return;
+      var d=debtById(t.id);if(!d||d.kind!=='loan'||d.asBill)return;
+      var k=0;for(var i=t.pay.length-1;i>=1;i--){if(t.pay[i]>0){k=i;break;}}
+      var dt=k>0?dueDate(ctx,k,t.dueDay):null;if(dt&&(!latest||dt>latest))latest=dt;});
+    if(latest!==r.date)return {never:false,date:latest,per:r.per,planDate:r.date};
+  }catch(e){}
+  return r;
+};
+var _loanNote438s=v438LoanNote;
+v438LoanNote=function(){var t=_loanNote438s.apply(this,arguments);return (t&&v438st('df20'))?t.replace('The debt-free date counts the plan only.','The debt-free date counts these loans too.'):t;};
+/* ===== V4.3.8 round 7 df20 END ===== */
+
+/* ===== V4.3.8 round 7 df20-words BEGIN: plan-only lines that sit next to the new debt-free date stop calling the plan's end "debt-free"
+   (Mike's OK on #20; parent request Dec 8 2:18 PM: misleading dates go in V4.3.8 as part of #20). Same toggle as df20 (V438_OFF={df20:1}).
+   Applies ONLY when df20 moved the debt-free date later because a loan outside the plan ends after the plan does (C.df.planDate is set). Otherwise every word stays as it is.
+   No new numbers: counts come from the line itself, months from the plan's own last payoff label and from C.df.date (the loan's own payoff). Display text only. ===== */
+function v438Df20Later(){try{return !!(v438st('df20')&&C&&C.df&&C.df.planDate&&C.df.date&&C.df.date>C.df.planDate&&!C.debtFree);}catch(e){return false;}}
+function v438Df20LoanWord(){var n=0;try{n=v438FixedLoans().length;}catch(e){}return n>1?'loans':'loan';}
+function v438Df20Walk(root,fn){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))fn(n);}
+function v438Df20Words(){
+  if(!v438Df20Later())return;
+  var planMo=v39Mo(C.df.planDate),loanMo=v39Mo(C.df.date),lw=v438Df20LoanWord();
+  /* 1. Today ring, under the date */
+  var rs=$('ringS');
+  if(rs){var m=/^(\d+) monthly payments? left$/.exec(rs.textContent.trim());if(m)rs.textContent='Plan debts: '+m[1]+(m[1]==='1'?' payment left':' payments left');}
+  /* 2. desktop side bar, under the date */
+  document.querySelectorAll('.side-sum .small.muted').forEach(function(e){var m=/^(\d+) months? to go$/.exec(e.textContent.trim());if(m)e.textContent='Plan debts: '+m[1]+(m[1]==='1'?' month to go':' months to go');});
+  /* 3. Plan card line under "Debt-free by …" */
+  var vl=$('v38Last');
+  if(vl&&!vl.dataset.df20w){var m2=/^(\d+) months? from [A-Z][a-z]{2} \d{4} · last payoff: /.exec(vl.textContent.trim());
+    if(m2&&planMo){vl.innerHTML='<span class="v438df20l1">Plan debts paid off in '+m2[1]+(m2[1]==='1'?' month':' months')+'</span><br><span class="v438df20l2">('+planMo+') · '+lw+' paid off '+loanMo+'</span>';vl.dataset.df20w='1';}}
+  /* 4. Plan timeline: "Paid off Mar 2027 · last one, debt-free" */
+  document.querySelectorAll('#v38Bars .tlc').forEach(function(e){
+    if(!/ · last one, debt-free\s*$/.test(e.textContent))return;
+    v438Df20Walk(e,function(n){if(n.nodeValue.indexOf(' · last one, ')>=0)n.nodeValue=n.nodeValue.replace(' · last one, ',' · last plan debt');});
+    var sp=[...e.querySelectorAll('span.nw')].filter(function(x){return x.textContent.trim()==='debt-free';});sp.forEach(function(x){x.remove();});
+    e.textContent=e.textContent.replace(/\s+$/,'');});
+  /* 5. Plan "Compare payoff timelines" options and their screen-reader labels: "Debt-free Mar 2027" -> "Plan debts paid off Mar 2027",
+        but only for an option whose own date is before the loan's payoff month (a slower option that ends after the loan really is debt-free then, so it keeps "Debt-free"). */
+  var loanYM=C.df.date.getFullYear()*12+C.df.date.getMonth();
+  var ym=function(t){var m=/^([A-Z][a-z]{2}) (\d{4})$/.exec(String(t).trim());if(!m)return null;var i=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[1]);return i<0?null:(+m[2])*12+i;};
+  document.querySelectorAll('#cmpCard .cmp-main').forEach(function(b){
+    var st=b.querySelector('.cmp-st');if(!st)return;
+    var db=[...st.querySelectorAll('b.num')].filter(function(x){return ym(x.textContent)!==null;})[0];if(!db)return;
+    if(!(ym(db.textContent)<loanYM))return;
+    v438Df20Walk(st,function(n){if(/Debt-free\s*$/.test(n.nodeValue)&&n.nextSibling===db)n.nodeValue=n.nodeValue.replace(/Debt-free(\s*)$/,'Plan debts paid off$1');});
+    var a=b.getAttribute('aria-label');if(a&&/Debt-free [A-Z][a-z]{2} \d{4}/.test(a))b.setAttribute('aria-label',a.replace(/Debt-free ([A-Z][a-z]{2} \d{4})/g,'Plan debts paid off $1'));});
+  /* 6. What-if stats: "4 mo until debt-free" */
+  document.querySelectorAll('#stats .stat .l').forEach(function(e){if(/^until debt-free$/.test(e.textContent.trim()))e.textContent='until plan debts paid off';});
+}
+var _post438d=v438Post;v438Post=function(){var r=_post438d.apply(this,arguments);if(!V438_FLIP)try{v438Df20Words();}catch(e){}return r;};
+var _postToday438d=v438PostToday;v438PostToday=function(){var r=_postToday438d.apply(this,arguments);if(!V438_FLIP)try{v438Df20Words();}catch(e){}return r;};
+var _ring438d=renderRing;renderRing=function(){var r=_ring438d.apply(this,arguments);if(!V438_FLIP)try{v438Df20Words();}catch(e){}return r;};
+/* ===== V4.3.8 round 7 df20-words END ===== */
+
+
+/* ===== V4.3.8 round 7 #29 BEGIN: "on Thu, Dec 10 (estimated day) (Car insurance)." -> "on Thu, Dec 10 (Car insurance, estimated day)." (Today, "Before then") ===== */
+function v438sW29(){
+  if(!v438st('w29'))return;var pb=$('pdBefore');if(!pb)return;
+  var w=document.createTreeWalker(pb,NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){if(/ \(estimated day\) \(([^()]+)\)/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ \(estimated day\) \(([^()]+)\)/,' ($1, estimated day)');}
+}
+/* ===== V4.3.8 round 7 #29 END ===== */
+
+/* ===== V4.3.8 round 7 #30 BEGIN: "Tap “Add missing info” under it." names the debt(s) ===== */
+function v438sW30(){
+  if(!v438st('w30'))return;var nb=$('needAll');if(!nb||nb.hidden||!/under it\.$/.test(nb.textContent))return;
+  var nm=data.debts.filter(function(d){return missingInfo(d).length;}).map(function(d){return d.name;});if(!nm.length)return;
+  nb.textContent=nb.textContent.replace(/under it\.$/,'under '+v438Names(nm)+'.');
+}
+/* ===== V4.3.8 round 7 #30 END ===== */
+
+/* ===== V4.3.8 round 7 #31 BEGIN: when this check is short AND a later check is short, "That check covers Jan 8 – Jan 21" names the later check:
+   "Your Jan 8 check has to cover Jan 8 – Jan 21" (a partner-only deposit: "Partner’s pay on Jan 8 has to cover ..."). Same numbers. ===== */
+function v438sW31(P){
+  if(!v438st('w31')||!P)return;var el=$('pdAhead');if(!el)return;var b0=el.querySelector('b');if(!b0||!/^This check is /.test(b0.textContent))return; /* only when THIS check is short too; a later-check-only warning already names its check */
+  var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){var m=/That check covers ([A-Z][a-z]{2} \d{1,2}) – /.exec(n.nodeValue);if(!m)continue;
+    var ds=m[1],po=false;try{po=!!(P.later||[]).filter(function(x){return dShort(x.D)===ds;}).filter(function(x){return v39PartnerOnly(P,x.D);}).length;}catch(e){}
+    n.nodeValue=n.nodeValue.replace(m[0],(po?'Partner’s pay on '+ds+' has to cover ':'Your '+ds+' check has to cover ')+ds+' – ').replace(/(never late\. )It is (\$[\d,.]+ short\.)/,'$1That check is $2');}
+}
+/* ===== V4.3.8 round 7 #31 END ===== */
+
+/* ===== V4.3.8 round 7 #32 BEGIN: a short check sends nothing extra to debt, so "Before then" no longer says "Your plan would also put an extra $X on Y in that stretch, but that part is not due." ===== */
+function v438sW32(P){
+  if(!v438st('w32')||!P||!(P.r&&P.r.short>0))return;var pb=$('pdBefore');if(!pb)return;
+  var w=document.createTreeWalker(pb,NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){if(/ Your plan would also put an extra .*? but that part is not due\./.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ Your plan would also put an extra .*? but that part is not due\./,'');}
+}
+/* ===== V4.3.8 round 7 #32 END ===== */
+
+/* ===== V4.3.8 round 7 #33 BEGIN: Today's "Debt-free Mar 2027 · $16,050 left on cards and loans" repeats "(mortgage not included)" (only when the household has a mortgage, like the Accounts label) ===== */
+function v438sW33(){
+  if(!v438st('w33')||!v438on(8)||!v438HasMortgage())return;var h=$('v39Hero');if(!h||/mortgage not included/.test(h.textContent))return;
+  var w=document.createTreeWalker(h,NodeFilter.SHOW_TEXT),n,last=null;while((n=w.nextNode()))last=n;
+  if(last&&/left on cards and loans/.test(last.nodeValue))last.nodeValue=last.nodeValue+' (mortgage not included)';
+}
+/* ===== V4.3.8 round 7 #33 END ===== */
+
+function v438StagedPost(){
+  var P=null;try{P=C.pd||null;if(!P)P=pdBuild();}catch(e){}
+  try{v438sW29();}catch(e){}try{v438sW30();}catch(e){}try{v438sW31(P);}catch(e){}try{v438sW32(P);}catch(e){}try{v438sW33();}catch(e){}
+}
+var _post438s=v438Post;v438Post=function(){var r=_post438s.apply(this,arguments);if(!V438_FLIP)v438StagedPost();return r;};
+var _postToday438s=v438PostToday;v438PostToday=function(){var r=_postToday438s.apply(this,arguments);if(!V438_FLIP)v438StagedPost();return r;};
+var _fixTotals438s=v438FixTotals;v438FixTotals=function(){var r=_fixTotals438s.apply(this,arguments);if(!V438_FLIP)try{v438sW33();}catch(e){}return r;};
+/* ===== V4.3.8 round 7 END ===== */
+
+/* ===== V4.3.8 round 9 BEGIN: dates and month counts that ignored a loan outside the plan (GROWTH DESK on b849f117, Dec 8 2026). Same toggle as #20: V438_OFF={df20:1}.
+   Rule used everywhere below, the one df20 already uses for the debt-free date: a date is the LATER of the plan's own date and the loan's last payment (the engine's own fixed-payment track).
+   No new numbers: every count is the difference between two dates the screen already shows. Display only; the engine, app.js and tax file are untouched. */
+function v438Ym(d){return d.getFullYear()*12+d.getMonth();}
+function v438Df20LoanEnd(ctx){ /* last payment date of the latest-finishing open loan, same read as the debtFree() wrapper; null when no loan */
+  if(!v438st('df20')||!ctx||!ctx.tracks)return null;var latest=null;
+  try{ctx.tracks.forEach(function(t){
+    if(!t.fixed||!t.known||!t.bal||!(t.bal[0]>0.005))return;
+    var d=debtById(t.id);if(!d||d.kind!=='loan'||d.asBill)return;
+    var k=0;for(var i=t.pay.length-1;i>=1;i--){if(t.pay[i]>0){k=i;break;}}
+    var dt=k>0?dueDate(ctx,k,t.dueDay):null;if(dt&&(!latest||dt>latest))latest=dt;});}catch(e){return null;}
+  return latest;
+}
+/* what-if "N months sooner than minimums" = months between the minimums-only date and the pace date, both with loans counted (H5: Nov 2029 to Apr 2033 = 41; H2: Jul 2029 to Aug 2032 = 37) */
+function v438Df20MonthsSooner(){
+  if(!v438st('df20'))return null;
+  try{var c=C.cur,mn=C.sc&&C.sc.min;if(!c||c.invalid||c.never||!mn||mn.never||!C.df||!C.df.date||C.debtFree)return null;
+    var cm=debtFree(ctxFor('min'));if(!cm||cm.never||!cm.date)return null;
+    if(!C.df.planDate&&!cm.planDate)return null;          /* no loan moved either date: the engine's count stands */
+    return Math.max(0,v438Ym(cm.date)-v438Ym(C.df.date));}catch(e){return null;}
+}
+var _roll438r9=roll;
+roll=function(el,val,fmt){if(el&&el.id==='rMon'){var v=v438Df20MonthsSooner();if(v!==null)val=v;}var r=_roll438r9.call(this,el,val,fmt);try{v438Fit();}catch(e){}return r;};
+function v438Df20Whatif(){
+  var v=v438Df20MonthsSooner();if(v===null)return;
+  document.querySelectorAll('#rMon').forEach(function(rm){if(rm.dataset.v!==String(v)||rm.textContent!==String(v)){rm.textContent=String(v);rm.dataset.v=String(v);}});
+}
+/* "Which debt gets the extra money?": each order's date = later of that order's plan finish and the loan's end */
+function v438Df20Strat(sc){
+  if(!v438st('df20')||!sc||!sc.avalanche||!sc.snowball||!C.df||!C.df.date||!C.cur||C.debtFree)return null;
+  var le=v438Df20LoanEnd(C.ctx);if(!le)return null;
+  var base=C.df.planDate||C.df.date,o={loan:le};
+  ['avalanche','snowball'].forEach(function(k){var pd=addMonths(base,sc[k].months-C.cur.months);o[k]={plan:pd,date:v438Ym(pd)<v438Ym(le)?le:pd};});
+  o.loanSets=v438Ym(o.avalanche.plan)<=v438Ym(le)&&v438Ym(o.snowball.plan)<=v438Ym(le);
+  return o;
+}
+function v438Df20PlanOnly(sc){var o=v438Df20Strat(sc);return !!(o&&o.loanSets);}
+function v438Df20StratDates(){
+  var box=$('stratBox');if(!box)return;var sc;try{sc=stratCompare();}catch(e){return;}var o=v438Df20Strat(sc);if(!o)return;
+  ['avalanche','snowball'].forEach(function(k){var big=box.querySelector('#sc-'+k+' .big.num');if(!big)return;var t=dMYs(o[k].date);if(big.textContent!==t)big.textContent=t;});
+}
+/* "N months sooner" lines that count the plan debts only (extra money, side income / overtime / extra lines, the $100 insight): when a loan sets the new date, the count is the months between the two dates shown */
+function v438Df20Sooner(m){
+  if(!(m>0)||!v438st('df20'))return m;
+  try{if(!C.df||!C.df.date||C.debtFree)return m;var le=v438Df20LoanEnd(C.ctx);if(!le)return m;
+    var base=C.df.planDate||C.df.date;if(v438Ym(base)-m>v438Ym(le))return m;   /* the loan ends before the new plan date: the plan's own count stands */
+    return Math.max(0,v438Ym(C.df.date)-v438Ym(le));}catch(e){return m;}
+}
+function v438Df20FixBonus(){try{if(C&&C.v39bx)Object.keys(C.v39bx).forEach(function(k){var b=C.v39bx[k];if(b&&!b.d9){b.d9=1;if(b.sooner>0)b.sooner=v438Df20Sooner(b.sooner);}});}catch(e){}}
+var _v39BonusLine438r9=v39BonusLine;v39BonusLine=function(){v438Df20FixBonus();return _v39BonusLine438r9.apply(this,arguments);};
+var _v391Wi438r9=v391Wi;v391Wi=function(){v438Df20FixBonus();return _v391Wi438r9.apply(this,arguments);};V391.wi=v391Wi;
+var _extraCalc438r9=extraCalc;extraCalc=function(){var r=_extraCalc438r9.apply(this,arguments);try{if(r&&r.months>0)r.months=v438Df20Sooner(r.months);}catch(e){}return r;};
+var _insightData438r9=insightData;insightData=function(){var d=_insightData438r9.apply(this,arguments);try{if(d&&d.months>0)d.months=v438Df20Sooner(d.months);}catch(e){}return d;};
+/* progress lines that count the plan debts only while a loan is open ("$0 of $10,850 paid off", "0% of your debt is paid off"): they say "plan debts", like the cleared-plan wording does */
+function v438Df20Progress(){
+  if(!v438st('df20')||!v438on(20))return;
+  try{if(C.debtFree||!v438FixedLoans().length)return;}catch(e){return;}
+  document.querySelectorAll('#ringCard .ring-sub').forEach(function(p){
+    if(p.id==='ringSaved')return;var t=p.textContent.replace(/\s+/g,' ').trim(),m=/^(\$[\d,.]+) of (\$[\d,.]+) paid off · (\d+% done)$/.exec(t);
+    if(m)p.textContent=m[1]+' of '+m[2]+' in plan debts paid off · '+m[3];});
+  document.querySelectorAll('#winsTop p').forEach(function(p){
+    var b=p.querySelector('b#pctPaid');if(!b)return;
+    var tx=[...p.childNodes].filter(function(n){return n.nodeType===3&&/of your debt is paid off/.test(n.nodeValue);})[0];if(tx)tx.nodeValue=tx.nodeValue.replace('of your debt is paid off','of your plan debts are paid off');});
+}
+/* What-if numbers: a money figure that wraps in its narrow column on a phone ("$11,108" shown as "$11,10" / "8", "$2,876" as "$2,87" / "6") gets a smaller size and stays on one line. Measured, so a figure that already fits is left alone. */
+function v438Fit(){
+  document.querySelectorAll('#wiRes .stat .n,#stats .stat .n').forEach(function(n){
+    if(!/^\$/.test(n.textContent.trim()))return;
+    n.classList.remove('v438-fit');var fs=parseFloat(getComputedStyle(n).fontSize)||26,h=n.getBoundingClientRect().height;
+    if(h>fs*1.9)n.classList.add('v438-fit');});   /* taller than 1.9 lines of its own size = wrapped */
+}
+document.addEventListener('toggle',function(){try{v438Fit();}catch(e){}},true);
+window.addEventListener('resize',function(){try{v438Fit();}catch(e){}});
+function v438Round9Post(){try{v438Fit();}catch(e){}try{setTimeout(v438Fit,1200);}catch(e){}try{v438Df20Whatif();}catch(e){}try{v438Df20Progress();}catch(e){}try{v438Df20StratDates();}catch(e){}}
+var _ring438r9=renderRing;renderRing=function(){var r=_ring438r9.apply(this,arguments);if(!V438_FLIP)try{v438Df20Progress();}catch(e){}return r;};
+var _post438r9=v438Post;v438Post=function(){var r=_post438r9.apply(this,arguments);if(!V438_FLIP)v438Round9Post();return r;};
+var _postToday438r9=v438PostToday;v438PostToday=function(){var r=_postToday438r9.apply(this,arguments);if(!V438_FLIP)v438Round9Post();return r;};
+/* ===== V4.3.8 round 9 END ===== */
+
+/* ===== V4.3.8 round 9b BEGIN: Plan card when the plan debts are paid and a loan is still open (parent, Dec 8 2026 4:49 PM).
+   b849f117 and 93f8b7e3 showed "Your plan" with a dangling "· about $0 interest", plus the strategy text ("Both orders cost about the same here…" and "Switch to smallest balance first: the same plan-paid-off month…"), which says nothing with no plan balance left.
+   Now the card heading is "Plan debts paid off", the line under it is "1 loan still open ($5,200), ends Nov 2029", and the $0-interest line and the strategy text are hidden. Same toggle as #20 (V438_OFF={df20:1}). Display only. ===== */
+function v438LoanOpenLine9b(){var L=v438OpenLoans(),sum=0;L.forEach(function(d){sum+=d.balance;});
+  var ends='';if(L.length===1&&L[0].kind==='loan'){var p=v438LoanPayoff(L[0]);if(p)ends=', ends '+v39Mo(p);}
+  return plural(L.length,'loan')+' still open ('+money0(sum)+')'+ends.replace(/ ([A-Z][a-z]{2}) (\d{4})$/,' $1\u00a0$2');}   /* month and year stay together */
+function v438FixClearedPlanCard(){
+  var box=$('v3Plan');if(!box)return;
+  var on=false;try{on=v438st('df20')&&v438on(20)&&v438PlanClearedLoansOpen();}catch(e){}
+  if(!on){box.classList.remove('v438-cleared');var old=box.querySelector('.v438-loanline');if(old)old.remove();return;}
+  box.classList.add('v438-cleared');
+  var h=box.querySelector('h2.ph');if(h&&h.textContent!=='Plan debts paid off')h.textContent='Plan debts paid off';
+  var line=box.querySelector('.v438-loanline'),t=v438LoanOpenLine9b();
+  if(!line&&h){line=document.createElement('p');line.className='v438-loanline';h.insertAdjacentElement('afterend',line);}
+  if(line&&line.textContent!==t)line.textContent=t;
+}
+var _post438r9b=v438Post;v438Post=function(){var r=_post438r9b.apply(this,arguments);if(!V438_FLIP)try{v438FixClearedPlanCard();}catch(e){}return r;};
+var _postToday438r9b=v438PostToday;v438PostToday=function(){var r=_postToday438r9b.apply(this,arguments);if(!V438_FLIP)try{v438FixClearedPlanCard();}catch(e){}return r;};
+/* ===== V4.3.8 round 9b END ===== */
+
+/* ===== V4.3.8 round 9c BEGIN: Plan "Your plan vs minimums" chart when the plan debts are paid and a loan is still open (parent, Dec 8 2026 5:18 PM).
+   The chart had nothing to plot, so its axis read $0 / $1 / $1. Now the chart, its legend and its screen-reader text are replaced by one plain line:
+   "Plan debts are paid off, so there's nothing left to chart." (a plain sentence, like the app's other empty-state lines). Same toggle as #20 (V438_OFF={df20:1}). Display only. ===== */
+function v438FixClearedChart(){
+  var card=$('chartCard');if(!card)return;
+  var on=false;try{on=v438st('df20')&&v438on(20)&&v438PlanClearedLoansOpen();}catch(e){}
+  var line=card.querySelector('.v438-chartempty');
+  if(!on){card.classList.remove('v438-chartcleared');if(line)line.remove();return;}
+  card.classList.add('v438-chartcleared');
+  if(!line){line=document.createElement('p');line.className='v438-chartempty';line.textContent='Plan debts are paid off, so there\u2019s nothing left to chart.';
+    var box=$('chartBox');(box||card).insertAdjacentElement(box?'beforebegin':'beforeend',line);}
+}
+var _post438r9c=v438Post;v438Post=function(){var r=_post438r9c.apply(this,arguments);if(!V438_FLIP)try{v438FixClearedChart();}catch(e){}return r;};
+var _postToday438r9c=v438PostToday;v438PostToday=function(){var r=_postToday438r9c.apply(this,arguments);if(!V438_FLIP)try{v438FixClearedChart();}catch(e){}return r;};
+/* ===== V4.3.8 round 9c END ===== */
+
+/* ===== V4.3.8 round 9d BEGIN (GROWTH DESK on 69d59b9c; parent Dec 8 2026 6:05/6:06 PM). Same toggle as #20 (V438_OFF={df20:1}). Display text only.
+   1. Plan > More > "Got extra money?" (one-time windfall, #otRes) said "Finish moves up 1 month · saves $287 interest" (H5; H2 $191) while the loan holds the debt-free date (Nov 2029 / Jul 2029).
+      When df20 is on and a loan sets the debt-free date and only the plan debts move, it now reads
+      "Plan debts finish 1 month sooner · saves $287 interest · debt-free date stays Nov 2029". If the overall date does move (the plan still ends after the loan), the old wording stays.
+   2. The chart's screen-reader text "Your pace: 4 months: debt-free Nov 2029" becomes "Your pace: plan debts paid off in 4 months (Mar 2027) · debt-free Nov 2029", only while a loan sets the debt-free date. ===== */
+function v438LoanSetsDate9d(){try{return !!(v438st('df20')&&C&&C.df&&C.df.planDate&&C.df.date&&C.df.date>C.df.planDate&&!C.debtFree);}catch(e){return false;}}
+function v438FixOtRes9d(){
+  var el=$('otRes');if(!el||!v438LoanSetsDate9d())return;
+  var d=el.firstElementChild;if(!d||d.children.length)return;
+  var m=/^Finish moves up (\d+) months? · saves (\$[\d,]+) interest$/.exec(d.textContent.trim());if(!m)return;
+  var mv=+m[1],base=C.df.planDate,le=C.df.date;
+  if(v438Ym(base)-mv>v438Ym(le))return;            /* the plan would still end after the loan: the overall date moves, keep the old wording */
+  d.textContent='Plan debts finish '+mv+(mv===1?' month':' months')+' sooner · saves '+m[2]+' interest · debt-free date stays '+v39Mo(le);
+}
+var _runOT438r9d=runOT;runOT=function(){var r=_runOT438r9d.apply(this,arguments);if(!V438_FLIP)try{v438FixOtRes9d();}catch(e){}return r;};
+function v438FixChartSr9d(){
+  if(!v438LoanSetsDate9d())return;
+  var planMo=v39Mo(C.df.planDate),loanMo=v39Mo(C.df.date);
+  ['chartText','chDesc'].forEach(function(id){var el=$(id);if(!el)return;
+    var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){
+      var m=/Your pace: (\d+) months?: debt-free ([A-Z][a-z]{2} \d{4})/.exec(n.nodeValue);
+      if(m&&m[2]===loanMo)n.nodeValue=n.nodeValue.replace(m[0],'Your pace: plan debts paid off in '+m[1]+(m[1]==='1'?' month':' months')+' ('+planMo+') · debt-free '+loanMo);}});
+}
+var _post438r9d=v438Post;v438Post=function(){var r=_post438r9d.apply(this,arguments);if(!V438_FLIP)try{v438FixChartSr9d();}catch(e){}return r;};
+/* ===== V4.3.8 round 9d END ===== */
+
+/* ===== V4.3.8 round 9e BEGIN (Mike, Dec 8 2026 7:09 PM: "let's find a way to make it work with #20"; list agreed by the team 7:27 PM). Same toggle as #20: V438_OFF={df20:1}.
+   Every line below now follows the real debt-free date (the later of the plan's end and each fixed-payment loan's last payment), in the places that still counted the plan debts alone:
+   1. Plan > More > "Got extra money?" box: months sooner = change in the overall debt-free month (H4 $1,000+: 30, not 39/40). When the plan debts move more than the date, both are said.
+   2. Same box and the pop-up sheet: never "Everything gets paid off" / "more than you owe on cards and loans" while a loan is still open.
+   3. Compare payoff timelines cards (+ screen-reader labels) and the setup pace step: a pace that ends before the loan says "Plan debts paid off …", like the H2/H5 cards already do.
+   4. Rough month sheet: when the loan holds the date, the date stays put (the plan debts' delay is said separately).
+   6. "That was your last one" milestone pop-up: says last plan debt and when the loan ends; the "Debt-free on cards and loans" pop-up says "Plan debts paid off" + the open loan (as Accounts > Wins already does).
+   7. Plan "next N months" window: "cards + loans" totals that count the plan debts only say "plan debts"; never "Debt-free by the end of this window" while the loan runs on.
+   (5. the what-if "Extra each month" line is in the #13 block above, round 9e note.) Display text only; engine.js, app.js and tax-withholding.js untouched. ===== */
+function v438r9eLoanEnd(){ /* latest open fixed-payment loan's last payment (the df20 rule); null when #20 is off or there is no such loan */
+  if(!v438st('df20'))return null;var le=null;
+  try{if(C&&C.ctx)le=v438Df20LoanEnd(C.ctx);}catch(e){}
+  if(!le){try{v438FixedLoans().forEach(function(d){var p=v438LoanPayoff(d);if(p&&(!le||p>le))le=p;});}catch(e){}}
+  return le;
+}
+function v438r9eRuns(le){var n=0;try{n=v438FixedLoans().length;}catch(e){}return (n>1?n+' loans still run':'loan still runs')+' to '+v39Mo(le);}
+function v438r9eMo(t){var m=/^([A-Z][a-z]{2}) (\d{4})$/.exec(String(t).trim());if(!m)return null;var i=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[1]);return i<0?null:(+m[2])*12+i;}
+/* 1 + 2: "Got extra money?" box (#otRes). Replaces the round 9d version (which only ran when the loan already held today's date). */
+v438FixOtRes9d=function(){
+  var el=$('otRes');if(!el)return;var le=v438r9eLoanEnd();if(!le||!C||!C.df||!C.df.date||C.debtFree)return;
+  var d=el.firstElementChild;
+  if(d&&d.tagName==='DIV'&&!d.children.length){
+    var t=d.textContent.trim(),m=/^Finish moves up (\d+) months? · saves (\$[\d,]+) interest$/.exec(t);
+    if(m){var mv=+m[1],od=v438Ym(C.df.date),pb=v438Ym(C.df.planDate||C.df.date),oa=Math.max(pb-mv,v438Ym(le)),om=od-oa;
+      if(om!==mv){
+        if(om<=0)d.textContent='Plan debts finish '+plural(mv,'month')+' sooner · saves '+m[2]+' interest · debt-free date stays '+v39Mo(C.df.date);
+        else d.textContent='Debt-free '+plural(om,'month')+' sooner ('+v39Mo(le)+') · plan debts finish '+plural(mv,'month')+' sooner · saves '+m[2]+' interest';}}
+    var m2=/^This makes the plan possible: debt gets paid off by ([A-Z][a-z]{2} \d{4})\.$/.exec(t);
+    if(m2){var x=v438r9eMo(m2[1]);if(x!==null&&x<v438Ym(le))d.textContent='This makes the plan possible: plan debts get paid off by '+m2[1]+'. Debt-free '+v39Mo(le)+', when the '+v438Df20LoanWord()+' '+(v438Df20LoanWord()==='loans'?'end':'ends')+'.';}
+  }
+  el.querySelectorAll('li').forEach(function(li){var mm=/^(\$[\d,]+) is more than you owe on cards and loans\. Everything gets paid off\.$/.exec(li.textContent.trim());
+    if(mm)li.textContent=mm[1]+' is more than your plan debts. Plan debts get paid off · '+v438r9eRuns(le)+'.';});
+};
+var _extraHtml438r9e=extraHtml;
+extraHtml=function(){var h=_extraHtml438r9e.apply(this,arguments);
+  try{var le=v438r9eLoanEnd();if(le)h=h.replace(/(\$[\d,]+) is more than you owe on cards and loans\./,function(a,x){return x+' is more than your plan debts. Plan debts get paid off · '+v438r9eRuns(le)+'.';});}catch(e){}
+  return h;};
+/* 3: Compare payoff timelines cards and their screen-reader labels (same wording as df20-words 5, now also when the loan only becomes the latest debt at a faster pace) */
+function v438r9eCmp(){
+  var le=v438r9eLoanEnd();if(!le||!C||C.debtFree)return;var loanYM=v438Ym(le);
+  document.querySelectorAll('#cmpCard .cmp-main').forEach(function(b){
+    var st=b.querySelector('.cmp-st');if(!st)return;
+    var db=[...st.querySelectorAll('b.num')].filter(function(x){return v438r9eMo(x.textContent)!==null;})[0];if(!db)return;
+    if(!(v438r9eMo(db.textContent)<loanYM))return;
+    v438Df20Walk(st,function(n){if(/Debt-free\s*$/.test(n.nodeValue)&&n.nextSibling===db)n.nodeValue=n.nodeValue.replace(/Debt-free(\s*)$/,'Plan debts paid off$1');});
+    var a=b.getAttribute('aria-label');if(a)b.setAttribute('aria-label',a.replace(/Debt-free ([A-Z][a-z]{2} \d{4})/g,function(s,mo){return v438r9eMo(mo)<loanYM?'Plan debts paid off '+mo:s;}));});
+}
+var _renderCompare438r9e=renderCompare;renderCompare=function(){var r=_renderCompare438r9e.apply(this,arguments);if(!V438_FLIP)try{v438r9eCmp();}catch(e){}return r;};
+var _post438r9e=v438Post;v438Post=function(){var r=_post438r9e.apply(this,arguments);if(!V438_FLIP)try{v438r9eCmp();}catch(e){}return r;};
+/* 3 (setup): "How fast do you want to be debt-free?" pace step and the saved pace name */
+function v438r9ePaceText(h,le){var L=v438Ym(le);
+  return h.replace(/Debt-free (by|in [^<,]*, by) ([A-Z][a-z]{2} \d{4})/g,function(s,a,mo){return v438r9eMo(mo)<L?'Plan debts paid off '+a+' '+mo:s;})
+          .replace(/debt-free by ([A-Z][a-z]{2} \d{4})/g,function(s,mo){return v438r9eMo(mo)<L?'plan debts paid off by '+mo:s;});}
+var _paceOptHtml438r9e=paceOptHtml;
+paceOptHtml=function(){var h=_paceOptHtml438r9e.apply(this,arguments);try{var le=v438r9eLoanEnd();if(le)h=v438r9ePaceText(h,le);}catch(e){}return h;};
+function v438r9ePaceNames(){try{var le=v438r9eLoanEnd();if(!le)return;Object.keys(PACE_NAME).forEach(function(k){PACE_NAME[k]=v438r9ePaceText(PACE_NAME[k],le);});}catch(e){}}
+var _paceRead438r9e=paceRead;paceRead=function(){var r=_paceRead438r9e.apply(this,arguments);v438r9ePaceNames();return r;};
+var _paceName438r9e=paceName;paceName=function(){var r=_paceName438r9e.apply(this,arguments);v438r9ePaceNames();return r;};
+/* 4: Rough month sheet */
+var _roughHtml438r9e=roughHtml;
+roughHtml=function(r,kind){
+  try{var le=v438r9eLoanEnd();
+    if(le&&r&&!r.bad&&!r.empty&&!r.minOnly&&!r.never&&r.delay>0&&C&&C.df&&C.df.date&&!C.debtFree){
+      var pb=C.df.planDate||C.df.date,od=v438Ym(C.df.date),oa=Math.max(v438Ym(pb)+r.delay,v438Ym(le)),dl=oa-od;
+      if(dl<=0){var lw=v438Df20LoanWord();
+        var h=_roughHtml438r9e.call(this,Object.assign({},r,{delay:0}),kind);
+        return h.replace('Your debt-free date doesn’t move','Your debt-free date stays '+v39Mo(C.df.date)+', when your '+lw+(lw==='loans'?' end':' ends')+'. Your plan debts finish '+plural(r.delay,'month')+' later ('+v39Mo(addMonths(pb,r.delay))+')');}
+      if(dl<r.delay)return _roughHtml438r9e.call(this,Object.assign({},r,{delay:dl}),kind);
+    }}catch(e){}
+  return _roughHtml438r9e.apply(this,arguments);
+};
+/* 6: "That was your last one" milestone pop-up */
+var _celebNext438r9e=celebNext;
+celebNext=function(){var r=_celebNext438r9e.apply(this,arguments);
+  try{var le=v438r9eLoanEnd(),d=$('celeb');if(le&&d)d.querySelectorAll('p').forEach(function(p){
+    var m=/^That was your last one\. Keep the (\$[\d,]+) a month for yourself or savings\.$/.exec(p.textContent.trim());
+    if(m){var n=v438FixedLoans().length;p.textContent='That was your last plan debt. Your '+(n>1?n+' loans still run':'loan still runs')+' to '+v39Mo(le)+'. Keep the '+m[1]+' a month for yourself or savings.';}});}catch(e){}
+  /* the "Debt-free on cards and loans / Every card and loan is paid off." milestone pop-up while a loan is open: same words as the Accounts > Wins entry (round 3) */
+  try{var d2=$('celeb'),ct=$('celT');if(d2&&ct&&v438st('df20')&&v438on(20)&&v438PlanClearedLoansOpen()&&ct.textContent.trim()==='Debt-free on cards and loans'){
+    ct.textContent='Plan debts paid off';var ph=v438LoanOpenPhrase();
+    d2.querySelectorAll('p').forEach(function(p){if(p.textContent.trim()==='Every card and loan is paid off.')p.textContent=ph.charAt(0).toUpperCase()+ph.slice(1)+'.';});}}catch(e){}
+  return r;};
+/* 7: Plan "next N months" window */
+function v438r9eWindow(){
+  var w=$('winOut'),le=v438r9eLoanEnd();if(!w||w.hidden||!le)return;
+  var sp=C.winSpec||{},end=sp.E||null,start=sp.S||null,loanDone=!!(end&&le<end),runs=v438r9eRuns(le),Runs=runs.charAt(0).toUpperCase()+runs.slice(1);
+  var tail=loanDone?(v438Df20LoanWord()==='loans'?'loans paid off ':'loan paid off ')+v39Mo(le):runs;
+  v438Df20Walk(w,function(n){var v=n.nodeValue,o=v;
+    v=v.replace('Your cards + loans drop by ','Your plan debts drop by ').replace('Cards + loans don’t drop in this window. ','Your plan debts don’t drop in this window. ').replace('Cards + loans are already paid off. ','Plan debts are already paid off. ')
+     .replace('of today’s cards + loans gone by the end','of today’s plan debts gone by the end').replace(' left on cards + loans at the end.',' left on plan debts at the end · '+tail+'.');
+    if(!loanDone)v=v.replace('Debt-free by the end of this window.','Plan debts paid off by the end of this window · '+runs+'.');
+    if(!(start&&le<start))v=v.replace('Nothing due: you’re debt-free by then.','No plan-debt payments due: plan debts are paid off by then. '+Runs+'.');
+    if(v!==o)n.nodeValue=v;});
+  w.querySelectorAll('[aria-label="Progress toward debt-free"]').forEach(function(b){if(!loanDone)b.setAttribute('aria-label','Progress toward paying off plan debts');});
+}
+var _renderWindow438r9e=renderWindow;renderWindow=function(){var r=_renderWindow438r9e.apply(this,arguments);if(!V438_FLIP)try{v438r9eWindow();}catch(e){}return r;};
+/* ===== V4.3.8 round 9e END ===== */
+
+/* ===== V4.3.8 sf1 BEGIN (parent Dec 8 2026 8:55 PM): slider shortfall = base shortfall MINUS the extra, never plus.
+   Old (src/v392.js, not edited): "+$250 a month: still not reachable on current pay · short $1,933.00/mo" on #30/#31 Example A (base shortfall $1,683 + $250).
+   Now: base shortfall − extra → "short $1,433.00/mo". Once the extra covers the shortfall, the line is built exactly like v391WiHtml() builds it for
+   reachable households: "+$2,000 a month: debt-free Jan 2029, 43 months sooner, $3,090 less interest."
+   Also the "With extra / With overtime / With side income" bonus lines, which v392 rewrites to "With side income: no date …" on unreachable pay:
+   when that bonus money covers the minimums, the line's own original text comes back ("With extra: debt-free Jan 2029 · 43 months sooner · saves about $3,090 in interest");
+   when it doesn't, the label keeps its own name instead of "With side income:".
+   Own switch: V438_OFF={sf1:1}, or a test session window.__v438Off={sf1:1}. Separate from df20. Display text only. ===== */
+function v438sf1On(){return !V438_OFF.sf1&&!(window.__v438Off&&window.__v438Off.sf1);}
+var _v391WiHtmlSf1=v391WiHtml;
+v391WiHtml=function(){
+  var h=_v391WiHtmlSf1.apply(this,arguments);if(!v438sf1On())return h;
+  try{
+    var f=(typeof v392Unreach==='function')?v392Unreach():null;if(!f)return h;
+    var w=v391Wi();if(!w||!(w.extra>0))return h;
+    var left=Math.round((f.shortfall-w.extra)*100)/100;
+    if(left>0.004){
+      if(/id="v392UnWi"/.test(h))h=h.replace(/(id="v392UnWi">still not reachable on current pay · short )\$[\d,.]+(\/mo)/,function(m,a,b){return a+money2(left)+b;});
+    }else if(w.ok&&w.date&&w.months!=null){
+      var it=money0(w.interest);if(v438on(13)&&w.interest>0&&w.interest<10)it=money2(w.interest);
+      h='<b>+'+money0(w.extra)+' a month:</b> debt-free <b id="v391WiD">'+v391Esc(v39Mo(parseISO(w.date+'-01')))+'</b>, <b id="v391WiM">'+plural(w.months,'month')+'</b> sooner, <b id="v391WiI">'+it+'</b> less interest.';
+    }
+  }catch(e){}
+  return h;
+};
+function v438sf1Bonus(){
+  if(!v438sf1On())return;
+  var f=(typeof v392Unreach==='function')?v392Unreach():null;
+  document.querySelectorAll('.v39bonus[data-v392]').forEach(function(e){
+    if(!f)return;
+    var k=e.dataset.v39bonus,b=C.v39bx&&C.v39bx[k];
+    var covers=!!(b&&b.money!=null&&b.money>=f.totalMins-0.005&&b.df);
+    var lab={rent:'With side income',ot:'With overtime',extra:'With extra'}[k]||'With side income';
+    if(covers&&e._v392orig!=null&&b.df){if(e.innerHTML!==e._v392orig)e.innerHTML=e._v392orig;}
+    else{var t='<b>'+lab+':</b> no date while the minimums don’t fit your regular pay.';if(e.innerHTML!==t)e.innerHTML=t;}
+  });
+}
+var _post438sf1=v438Post;v438Post=function(){var r=_post438sf1.apply(this,arguments);if(!V438_FLIP)try{v438sf1Bonus();}catch(e){}return r;};
+var _postToday438sf1=v438PostToday;v438PostToday=function(){var r=_postToday438sf1.apply(this,arguments);if(!V438_FLIP)try{v438sf1Bonus();}catch(e){}return r;};
+var _liveWhatIf438sf1=liveWhatIf;liveWhatIf=function(){var r=_liveWhatIf438sf1.apply(this,arguments);if(!V438_FLIP)try{v438sf1Bonus();}catch(e){}return r;};
+/* ===== V4.3.8 sf1 END ===== */
+
+/* ===== V4.3.8 B10 BEGIN (QA B10, Dec 8 2026; Finance Dude's math rule). Same toggle as #20: V438_OFF={df20:1}.
+   Plan > More > "Got extra money?" box, only when a fixed-payment loan is open AND the plan can't finish on today's money (so the round 9e fix, which needs a plan end date, never ran):
+   1. "This makes the plan possible: debt gets paid off by <plan end>." with the plan ending before the loan: says plan debts paid off <plan end> and debt-free <loan end>, when the loan ends (same words as round 9e).
+   2. "$X is more than you owe on cards and loans. Everything gets paid off." -> "$X is more than your plan debts. Plan debts get paid off · loan still runs to <loan end>." (same words as the Today sheet).
+   3. Extra still too small (interest still beats the payment): no payoff date, and it says so plainly, naming the debts. With no open loan the old text stays word for word. ===== */
+function v438b10On(){return v438st('df20');}
+function v438b10Mo(d){return v39Mo(d);}
+function v438b10Never(){ /* names of the plan debts that still can't be paid off at the current payment after the typed extra is applied; [] if none */
+  try{
+    var c=C.cur;if(!c||!c.sim||!C.otHits)return [];
+    var amt={};C.otHits.forEach(function(h){amt[h.id]=(amt[h.id]||0)+h.amt;});
+    var inp=C.inp.map(function(d){return {id:d.id,balance:Math.round((d.balance-(amt[d.id]||0))*100)/100,apr:d.apr,min:d.min};});
+    var st=data.settings.strategy;
+    var s2=simulate(inp,c.def.kind==='min'?{strategy:st}:(c.level?{levelPays:c.pays}:{payment:c.payment,strategy:st}));
+    if(!s2||!s2.never)return [];
+    return inp.filter(function(d){return d.balance>0.005&&s2.per[d.id]&&s2.per[d.id].never;}).map(function(d){return shortName(d.id);});
+  }catch(e){return [];}
+}
+function v438FixOtResB10(){
+  if(!v438b10On())return;
+  var el=$('otRes');if(!el||!C||C.debtFree)return;
+  if(!v438FixedLoans().length)return;                       /* no open loan: old text word for word */
+  var d=el.firstElementChild;if(!d||d.tagName!=='DIV'||d.children.length)return;
+  var t=d.textContent.trim();
+  var le=null;try{le=v438Df20LoanEnd(C.ctx);}catch(e){}
+  if(!le){try{le=v438r9eLoanEnd();}catch(e){}}
+  var m=/^This makes the plan possible: debt gets paid off by ([A-Z][a-z]{2} \d{4})\.$/.exec(t);
+  if(m&&le){
+    var x=v438r9eMo(m[1]);
+    if(x!==null&&x<v438Ym(le)){
+      d.textContent='This makes the plan possible: plan debts get paid off by '+m[1]+'. Debt-free '+v39Mo(le)+', when the '+v438Df20LoanWord()+' '+(v438Df20LoanWord()==='loans'?'end':'ends')+'.';
+      el.querySelectorAll('li').forEach(function(li){var mm=/^(\$[\d,]+) is more than you owe on cards and loans\. Everything gets paid off\.$/.exec(li.textContent.trim());
+        if(mm)li.textContent=mm[1]+' is more than your plan debts. Plan debts get paid off · '+v438r9eRuns(le)+'.';});
+    }
+    return;
+  }
+  if(t==='Still not enough to beat the interest. A bit more would help.'){
+    var nm=v438b10Never();
+    if(nm.length)d.textContent='Still not enough to beat the interest. '+(nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0])+' won’t get paid off on the current payment, so there is no payoff date yet. A bit more would help.';
+  }
+}
+var _runOT438b10=runOT;runOT=function(){var r=_runOT438b10.apply(this,arguments);if(!V438_FLIP)try{v438FixOtResB10();}catch(e){}return r;};
+/* ===== V4.3.8 B10 END ===== */
+
+/* ===== V4.3.8 #46 BEGIN (Ops OP-1 / GROWTH DESK, Dec 9 2026): a payment you logged toward a card or loan this month counts as paid everywhere
+   Before: only Plan > "This month's payments" said "paid" (it counts any payment logged this month). Today, the "Due tomorrow" banner, Accounts > Bills,
+   the desktop Due checklist and the Accounts > Debts row kept calling the same payment due.
+   Rule (same as Plan, plus the amount check): payments logged to a debt in the calendar month of a due date add up. If they reach that month's minimum
+   (the minimum at the start of the month: today's balance plus what was paid), the minimum is paid on every screen. Less than the minimum: the remaining
+   minimum is still due and every screen shows only that remaining amount; Plan's row says "$20 of the $40 minimum paid" instead of "paid".
+   Read-only on the saved data (nothing is written). Deleting the payment (Undo last payment) puts "due" back. A past-due item you had marked "not paid" counts as paid once a payment that covers its minimum is logged.
+   Round 2: a part-paid minimum also counts as paid-so-far in the Bills, Calendar and checklist totals and rows (Paid + Still due = Total); Still due stays the remaining amount.
+   Own switch: V438_OFF={p46:1}, or a test session window.__v438Off={p46:1}; with it off the app reads exactly as build 46ac82fb. Display only. ===== */
+function v438p46On(){return !V438_OFF.p46&&!(window.__v438Off&&window.__v438Off.p46);}
+/* what was paid toward debt d in the calendar month of `date`, and that month's minimum. fixedMin: a fixed bill's own payment (mortgage / fixed loan). null when nothing was logged. */
+function v438p46Eval(d,date,fixedMin){
+  if(!d||!date||d.balance==null)return null;
+  var ym=iso(date).slice(0,7),P=0,last='';
+  data.history.forEach(function(h){if(h&&h.type==='payment'&&h.debtId===d.id&&String(h.date).slice(0,7)===ym){P+=(+h.amount||0);if(String(h.date)>last)last=String(h.date);}});
+  P=Math.round(P*100)/100;if(!(P>0.004))return null;
+  var mn=fixedMin>0?fixedMin:v3Min(Object.assign({},d,{balance:d.balance+P}));
+  mn=Math.round(mn*100)/100;if(!(mn>0.004))return null;
+  var cov=P>=mn-0.005;
+  return {sum:P,min:mn,last:last,covered:cov,rem:cov?0:Math.round((mn-P)*100)/100,name:shortName(d.id)};
+}
+/* Today's list and the pay-period math: the card/loan minimum rows */
+var _pdDebtMins46=pdDebtMins;
+pdDebtMins=function(S,E){
+  var out=_pdDebtMins46.apply(this,arguments);if(!v438p46On())return out;
+  try{out.forEach(function(it){
+    if(it.paid||it.kind!=='min'||!it.debt)return;
+    var q=v438p46Eval(it.debt,it.date);if(!q)return;
+    it.p46=q;
+    if(q.covered)it.paid=true;else if(q.rem<it.amt)it.amt=q.rem;
+  });}catch(e){}
+  return out;
+};
+/* a minimum paid by a logged payment: "paid on" is the payment's date, so the "paid before payday" rule treats it like any other paid row */
+var _pdPaidDate46=pdPaidDate;
+pdPaidDate=function(it){var r=_pdPaidDate46.apply(this,arguments);if(r||!v438p46On()||!it||!it.p46||!it.p46.covered)return r;return it.p46.last||r;};
+/* Calendar, Accounts > Bills, the due banner, the Debts row ("Due tomorrow"), Today's before-payday line */
+var _calItems46=calItems;
+calItems=function(S,E,opts){
+  var out=_calItems46.apply(this,arguments);if(!v438p46On())return out;
+  try{out.forEach(function(it){
+    if(it.paid||!it.debt||(it.kind!=='debt'&&it.kind!=='fixed')){return;}
+    var q=v438p46Eval(it.debt,it.date,it.kind==='fixed'?it.amt:0);if(!q)return;
+    it.p46=q;
+    if(q.covered){it.paid=true;it.amt=Math.round(Math.min(it.amt,q.sum)*100)/100;if(it.kind==='debt'){it.min=Math.min(it.min,it.amt);it.extra=0;}}
+    else if(it.kind==='debt'){var cur=Math.min(it.min>0?it.min:q.min,q.min),dl=Math.max(0,Math.round((cur-q.rem)*100)/100);it.amt=Math.round((it.amt-dl)*100)/100;it.min=Math.max(0,Math.round((it.min-dl)*100)/100);}
+    else it.amt=Math.max(0,Math.round((it.amt-q.sum)*100)/100);
+  });}catch(e){}
+  return out;
+};
+/* desktop "Due checklist" (the old list inside "Where this check goes") */
+var _checklist46=checklist;
+checklist=function(){
+  var cl=_checklist46.apply(this,arguments);if(!v438p46On()||!cl||!cl.items)return cl;
+  try{cl.items.forEach(function(it){
+    if(it.checked||data.checked[it.key]||!it.id)return;
+    var d=debtById(it.id);if(!d)return;    var q=v438p46Eval(d,it.date,it.fixed?it.amount:0);if(!q)return;
+    it.p46=q;
+    if(q.covered){it.checked=true;it.amount=Math.round(Math.min(it.amount,q.sum)*100)/100;}
+    else{var dl=it.fixed?q.sum:Math.max(0,Math.round((Math.min(v3Min(d),q.min)-q.rem)*100)/100);it.amount=Math.max(0,Math.round((it.amount-dl)*100)/100);}
+  });}catch(e){}
+  return cl;
+};
+var _itemSub46=itemSub;
+itemSub=function(it){
+  var t=_itemSub46.apply(this,arguments);
+  if(!v438p46On()||!it||!it.p46||it.p46.covered||it.checked)return t;
+  try{var q=it.p46,note=' · '+fm(q.sum)+' of the '+fm(q.min)+' minimum already paid';
+    if(/ · includes .*? above the .*? minimum/.test(t))t=t.replace(/ · includes .*? above the .*? minimum/,note);else t+=note;}catch(e){}
+  return t;
+};
+/* tapping a row that is only "paid" because of a logged payment: say why, never claim a balance was put back */
+function v438p46Why(q){toast('Counted as paid because you logged '+fm(q.sum)+' to '+q.name+' this month. To change that, remove the payment on Accounts › Debts (Undo last payment).');}
+var _pdTick46=pdTick;
+pdTick=function(key){
+  if(v438p46On()){try{var P=pdBuild(),f=P&&pdFind(P,key);
+    if(f&&f.t==='item'&&f.it.kind==='min'&&f.it.p46&&f.it.p46.covered&&f.it.paid&&!data.checked[f.it.ckey]&&!isPaid(f.it.okey)){v438p46Why(f.it.p46);return;}}catch(e){}}
+  return _pdTick46.apply(this,arguments);
+};
+var _toggleCheck46=toggleCheck;
+toggleCheck=function(key){
+  if(v438p46On()){try{var cl=C.cl,it=null;(cl?cl.items:[]).forEach(function(x){if(x.key===key)it=x;});
+    if(it&&it.p46&&it.p46.covered&&it.checked&&!data.checked[key]&&!it.calMark){v438p46Why(it.p46);return;}}catch(e){}}
+  return _toggleCheck46.apply(this,arguments);
+};
+var _togglePaid46=togglePaid;
+togglePaid=function(okey){
+  if(v438p46On()){try{var it=calItemByOkey(okey),m=/^d:(.+)\|(\d{4}-\d\d-\d\d)$/.exec(String(okey||''));
+    if(it&&it.p46&&it.p46.covered&&it.paid&&!isPaid(okey)&&!(m&&data.checked[m[2]+'|'+m[1]])){v438p46Why(it.p46);return;}}catch(e){}}
+  return _togglePaid46.apply(this,arguments);
+};
+/* Plan > "This month's payments": a payment below the minimum no longer reads "paid" */
+var _thisMonthHtml46=thisMonthHtml;
+thisMonthHtml=function(){
+  var h=_thisMonthHtml46.apply(this,arguments);if(!v438p46On()||!h)return h;
+  try{var t=document.createElement('template');t.innerHTML=h;var changed=false;
+    t.content.querySelectorAll('#tmList li.done').forEach(function(li){
+      var b=li.querySelector('.tm-t b'),s=li.querySelector('.tm-t small');if(!b||!s)return;
+      var d=planList().filter(function(x){return shortName(x.id)===b.textContent;})[0];if(!d)return;
+      var q=v438p46Eval(d,today);if(!q||q.covered)return;
+      li.classList.remove('done');var bx=li.querySelector('.tm-b');if(bx)bx.innerHTML='';
+      s.textContent=s.textContent.replace(/ · paid$/,' · '+fm(q.sum)+' of the '+fm(q.min)+' minimum paid');changed=true;});
+    if(changed)h=t.innerHTML;}catch(e){}
+  return h;
+};
+/* ---- round 2 (GROWTH DESK fail of 070e4771): a payment BELOW the minimum is counted as paid-so-far on Bills, Calendar and the Due checklist, and those screens say what is still due ---- */
+function v438p46Note(q){return fm(q.sum)+' of the '+fm(q.min)+' minimum already paid';}
+/* Calendar "How much is due" + Pay periods + Accounts > Bills header: add the part already paid to Paid and Total (Still due is unchanged, so Paid + Still due = Total) */
+var _calTotals46=calTotals;
+calTotals=function(items){
+  var t=_calTotals46.apply(this,arguments);if(!v438p46On())return t;
+  try{items.forEach(function(it){
+    if(!it||it.hidden||it.paid||!it.p46||it.p46.covered||(it.kind!=='debt'&&it.kind!=='fixed'))return;
+    var pp=it.p46.sum,isB=it.cat==='bill';
+    t.paid=r2c(t.paid+pp);if(isB){t.bills=r2c(t.bills+pp);t.billsPaid=r2c(t.billsPaid+pp);}else{t.debts=r2c(t.debts+pp);t.debtsPaid=r2c(t.debtsPaid+pp);}
+    t.due=r2c(t.bills+t.debts);
+    var b=t.by[it.key];if(b){b.amt=r2c(b.amt+pp);b.paid=r2c(b.paid+pp);}
+  });}catch(e){}
+  return t;
+};
+/* Accounts > Bills row: say how much of the minimum is paid */
+var _mbRow46=mbRow;
+mbRow=function(it,early){
+  var h=_mbRow46.apply(this,arguments);
+  if(!v438p46On()||!it||it.paid||!it.p46||it.p46.covered||(it.kind!=='debt'&&it.kind!=='fixed'))return h;
+  try{var n=v438p46Note(it.p46);
+    h=h.replace(/(Card\/loan payment · (?:plan|minimum)|Fixed payment)/,function(m){return m+' · '+n;});
+    h=h.replace(', not paid. Tap to mark paid',', '+n+'. Tap to mark paid');}catch(e){}
+  return h;
+};
+/* Calendar day list row: same note, and the "Planned" line shows the minimum that is still due */
+var _renderCalDay46=renderCalDay;
+renderCalDay=function(){
+  var r=_renderCalDay46.apply(this,arguments);if(!v438p46On()||!CAL.day)return r;
+  try{calItems(CAL.day,addDays(CAL.day,1)).forEach(function(it){
+    if(it.paid||!it.p46||it.p46.covered||(it.kind!=='debt'&&it.kind!=='fixed'))return;
+    var b=document.querySelector('#calDay button[data-calpaid="'+it.okey.replace(/"/g,'\\"')+'"]');if(!b)return;
+    var sm=b.querySelector('.ci-t .small'),n=v438p46Note(it.p46);
+    if(sm&&sm.textContent.indexOf('minimum already paid')<0){var tx=sm.textContent;
+      if(it.kind==='debt')tx=it.extra>0?tx.replace(/Planned: .*? minimum \+ (.*?) extra/,function(m,x){return 'Planned: '+money0(it.min)+' minimum + '+x+' extra';}):tx;
+      sm.textContent=tx+' · '+n;}
+    b.setAttribute('aria-label',(b.getAttribute('aria-label')||'').replace(', not paid. Tap to mark paid',', '+n+'. Tap to mark paid'));
+  });}catch(e){}
+  return r;
+};
+/* desktop Due checklist footer: "$X paid of $Y due in this stretch" includes what was already paid toward a part-paid minimum */
+var _renderPayCard46=renderPayCard;
+renderPayCard=function(){
+  var r=_renderPayCard46.apply(this,arguments);if(!v438p46On())return r;
+  try{var cl=C.cl,pp=0,all=0,pd=0;if(!cl||!cl.items)return r;
+    cl.items.forEach(function(it){all+=it.amount;if(it.checked)pd+=it.amount;if(!it.checked&&it.p46&&!it.p46.covered)pp+=it.p46.sum;});
+    if(!(pp>0.004))return r;
+    var bar=document.querySelector('#payCard .pay-det .prog[aria-label="Paid so far"]');if(!bar)return r;
+    var line=bar.nextElementSibling;if(!line||!/paid of/.test(line.textContent))return r;
+    pd+=pp;all+=pp;var pct=pd>=all-0.005?100:Math.min(99,Math.floor(pd/all*100+1e-9));
+    line.innerHTML='<b style="color:var(--text)">'+money2(pd)+'</b> paid of '+money2(all)+' due in this stretch.';
+    bar.setAttribute('aria-valuenow',pct);var i=bar.querySelector('i');if(i)i.style.width=pct+'%';
+  }catch(e){}
+  return r;
+};
+/* ===== V4.3.8 #46 END ===== */
 
 /* ===== Tabs, events, init ===== */
 function renderEmpty(t){

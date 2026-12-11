@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-3-8">
+<meta name="payoff-build" content="payoff-v4-3-10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -15178,6 +15178,149 @@ renderPayCard=function(){
   return r;
 };
 /* ===== V4.3.8 #46 END ===== */
+
+/* ===================== V4.3.9 (DRAFT) =====================
+   ONE fix: #49. Display wording only. engine.js / app.js / tax-withholding.js and every sampleData / loadSample / pdPlanPace are NOT touched.
+   No math function is replaced and nothing saved changes. Turn it off: add c49:1 to V438_OFF (or V439_OFF) below and rebuild,
+   or for a test session set window.__v438Off={c49:1} (or window.__v439Off={c49:1}) before the page script runs. */
+var V439_OFF={};
+function v439on(){return v438on('c49')&&!V439_OFF.c49&&!(window.__v439Off&&window.__v439Off.c49);}
+
+/* ===== V4.3.9 #49 BEGIN (Ops OP-1, Dec 10 2026): on a card's due date the Calendar counted the plan's optional extra as "still due".
+   Example: Lake Card on Dec 10 read "Still due $1,222" (the $40 minimum + $1,181.50 extra) while Today says only $40 is due and the extra is not due.
+   Now every Calendar screen shows the minimum as due and the plan's extra as optional: "$40 due, plus $1,181.50 optional extra".
+   Calendar screens only (month grid + its screen-reader labels, "How much is due", the day list and its row labels, the "Lower balance?" prompt).
+   Accounts > Bills, Today, Plan, Pay periods, the checklist and everything the #46 partial-payment paths show are not changed.
+   How: while a Calendar screen is being drawn, calItems() reports an unpaid card/loan plan payment as its minimum and keeps the extra on it.optExtra.
+   Nothing is written. Paid rows are left alone (after the $40 is logged the Calendar already says $0 still due). ===== */
+var V439_CAL=0;
+function v439Cal(fn){return function(){V439_CAL++;try{return fn.apply(this,arguments);}finally{V439_CAL--;}};}
+var _calItems439=calItems;
+calItems=function(S,E,opts){
+  var out=_calItems439.apply(this,arguments);if(!V439_CAL||!v439on())return out;
+  try{out.forEach(function(it){
+    if(!it||it.kind!=='debt'||it.paid||!(it.extra>0.005))return;
+    var ex=Math.round(it.extra*100)/100,due=Math.round((it.amt-ex)*100)/100;if(!(due>0.004))return;
+    it.optExtra=ex;it.fullAmt=it.amt;it.amt=due;
+    var txt=fm(due)+' due, plus '+fm(ex)+' optional extra';
+    it.sub=/Planned: .*? minimum \+ .*? extra/.test(it.sub||'')?it.sub.replace(/Planned: .*? minimum \+ .*? extra/,txt):txt;
+  });}catch(e){}
+  return out;
+};
+/* Pay periods use Today's numbers already; keep them exactly as they were */
+var _renderPeriods439=renderPeriods;
+renderPeriods=function(){var s=V439_CAL;V439_CAL=0;try{return _renderPeriods439.apply(this,arguments);}finally{V439_CAL=s;}};
+/* month grid: screen-reader label of a day says the extra is optional */
+var _renderCal439=renderCal;
+renderCal=v439Cal(function(){
+  var r=_renderCal439.apply(this,arguments);if(!v439on())return r;
+  try{var S=new Date(CAL.y,CAL.m,1),E=new Date(CAL.y,CAL.m+1,1),opt={};
+    calItems(S,E).forEach(function(it){if(it.optExtra>0.004&&!it.hidden){var k=iso(it.date);opt[k]=Math.round(((opt[k]||0)+it.optExtra)*100)/100;}});
+    document.querySelectorAll('#calGrid button[data-cald]').forEach(function(b){var o=opt[b.getAttribute('data-cald')];if(!(o>0.004))return;
+      var l=b.getAttribute('aria-label')||'',add=' due, plus '+fm(o)+' optional extra',n=l.replace(/(debt payments?, \$\d{1,3}(?:,\d{3})*(?:\.\d\d)?)/,function(m){return m+add;});
+      if(n===l)n=l+', plus '+fm(o)+' optional extra';b.setAttribute('aria-label',n);});
+  }catch(e){}
+  return r;
+});
+/* "How much is due": Still due / Total / Card and loan payments / By item count the minimum; one line says what the plan's extra is */
+var _renderCalRange439=renderCalRange;
+renderCalRange=v439Cal(function(rS,rE){
+  var r=_renderCalRange439.apply(this,arguments);if(!v439on()||!rS)return r;
+  try{var q=calRange(rS,rE),o=0;q.items.forEach(function(it){if(it.optExtra>0.004&&!it.hidden&&!it.paid)o+=it.optExtra;});o=Math.round(o*100)/100;
+    var tot=document.querySelector('#calRange .caltot');
+    if(o>0.004&&tot&&!document.getElementById('v439Opt'))tot.insertAdjacentHTML('afterend','<p class="small muted" id="v439Opt">'+fm(q.tot.left)+' due, plus '+fm(o)+' optional extra. The plan’s extra isn’t due, so it isn’t counted as still due.</p>');
+  }catch(e){}
+  return r;
+});
+/* day list: the row says "$40 due, plus $1,181.50 optional extra" (set in calItems above); its screen-reader label too */
+var _renderCalDay439=renderCalDay;
+renderCalDay=v439Cal(function(){
+  var r=_renderCalDay439.apply(this,arguments);if(!v439on()||!CAL.day)return r;
+  try{calItems(CAL.day,addDays(CAL.day,1)).forEach(function(it){
+    if(!(it.optExtra>0.004))return;
+    var b=document.querySelector('#calDay button[data-calpaid="'+it.okey.replace(/"/g,'\\"')+'"]');if(!b)return;
+    var l=b.getAttribute('aria-label')||'',add=fm(it.amt)+' due, plus '+fm(it.optExtra)+' optional extra',n=l.replace(', '+money0(it.amt)+', ',', '+add+', ');
+    if(n===l)n=l+', plus '+fm(it.optExtra)+' optional extra';b.setAttribute('aria-label',n);
+  });}catch(e){}
+  return r;
+});
+/* the "Lower balance?" prompt after tapping a card payment on the Calendar: say how much of that amount is due and how much is the plan's optional extra */
+var _lowAsk439=lowAsk;
+lowAsk=function(okey,it){
+  var r=_lowAsk439.apply(this,arguments);if(!v439on()||!it||it.kind!=='debt'||!(it.extra>0.005))return r;
+  try{var b=$('lowAsk'),p=b&&b.querySelector('p');if(!p||!LOW||b.querySelector('#v439LowNote'))return r;
+    var mn=Math.min(it.min>0?it.min:it.amt-it.extra,LOW.amt),ex=Math.round((LOW.amt-mn)*100)/100;
+    if(ex>0.004&&mn>0.004)p.insertAdjacentHTML('beforeend',' <span id="v439LowNote">Of that, '+fm(mn)+' is due and '+fm(ex)+' is the plan’s optional extra.</span>');
+  }catch(e){}
+  return r;
+};
+/* ===== V4.3.9 #49 END ===== */
+
+/* ===================== V4.3.10 (DRAFT) =====================
+   THREE fixes, display wording only: OP-1 (#52), OP-3, OP-4 (Ops daily customer check, Dec 11 2026; approved by BOT ORGANIZER).
+   engine.js / app.js / tax-withholding.js and every sampleData / loadSample / pdPlanPace are NOT touched. No math function is replaced and
+   nothing saved changes. Each fix is its own block below ("V4.3.10 opN BEGIN" ... "END") and has its own switch.
+   Turn one off: add its key to V4310_OFF below (e.g. V4310_OFF={op1:1}) or to V438_OFF, and rebuild; for a test session set
+   window.__v4310Off={op1:1} (or window.__v438Off={op1:1}) before the page script runs. Keys: op1, op3, op4. */
+var V4310_OFF={};
+function v4310on(k){return v438on(k)&&!V4310_OFF[k]&&!(window.__v4310Off&&window.__v4310Off[k]);}
+
+/* ===== V4.3.10 op1 BEGIN (OP-1 / #52, Ops Dec 11 2026): Plan > "This month's payments" called a card "paid" and showed the whole planned amount
+   after only the minimum was logged. Example: log $40 to Lake Card (min $40) and the row read "$40 minimum + $1,141 extra · due the 10th · paid  $1,181"
+   while the balance was still $1,160 and Today said "$40 of $6,000 paid off". Now, when the minimum is covered by logged payments but the plan still has
+   extra to go on that debt, the row says "$40 minimum paid · $1,141 optional extra still to go · due the 10th", shows only that extra on the right, and
+   the check circle stays empty. A debt with no extra left (payment really covers its plan) still reads "paid" as before; the unpaid and part-paid
+   (below the minimum) rows are not touched. Numbers come from the same firstPays()/v3Min()/v438p46Eval() the row already used. ===== */
+var _thisMonth4310=thisMonthHtml;
+thisMonthHtml=function(){
+  var h=_thisMonth4310.apply(this,arguments);if(!v4310on('op1')||!h)return h;
+  try{var t=document.createElement('template');t.innerHTML=h;var changed=false,fp=firstPays();
+    t.content.querySelectorAll('#tmList li.done').forEach(function(li){
+      var b=li.querySelector('.tm-t b'),s=li.querySelector('.tm-t small'),n=li.querySelector('.num');if(!b||!s||!n)return;
+      var d=planList().filter(function(x){return shortName(x.id)===b.textContent;})[0];if(!d)return;
+      var q=v438p46Eval(d,today);if(!q||!q.covered)return;
+      var x=Math.round(((fp[d.id]||0)-v3Min(d))*100)/100;if(!(x>0.5))return;
+      var w=minWord(d),re=/^(extra goes here first: )?[^·<]*? extra · /;if(!re.test(s.innerHTML))return;
+      s.innerHTML=s.innerHTML.replace(re,function(m,a){return (a||'')+fm(q.min)+' '+(w==='payment'?'payment made':'minimum paid')+' · '+money0(x)+' optional extra still to go · ';}).replace(/ · paid$/,'');
+      n.textContent=money0(x);li.classList.remove('done');var bx=li.querySelector('.tm-b');if(bx)bx.innerHTML='';changed=true;});
+    if(changed)h=t.innerHTML;}catch(e){}
+  return h;
+};
+/* ===== V4.3.10 op1 END ===== */
+
+/* ===== V4.3.10 op3 BEGIN (OP-3, Ops Dec 11 2026): Today's "Top up your cushion" row said "Brings it from $0 to $200, your goal" although nobody set a goal:
+   $200 is only the app's starting suggestion. While the cushion goal is still that starting $200, the row now says "a suggested $200 starter cushion"
+   ("Brings it from $0 to a suggested $200 starter cushion"; part-way: "… to $120 of a suggested $200 starter cushion"). Once the person saves any other goal on
+   Payday plan, the row keeps "your goal". (The app stores no "set by you" flag, so a goal saved as exactly $200 still reads as suggested.) Row label text only. ===== */
+var _pdRowSpecs4310=pdRowSpecs;
+pdRowSpecs=function(){
+  var rows=_pdRowSpecs4310.apply(this,arguments);if(!v4310on('op3')||!rows)return rows;
+  try{if(Math.abs(c36(PD().cushGoal)-c36(PD_DEF.cushGoal))>0.5)return rows;
+    rows.forEach(function(r){if(!r||r.key!=='cu'||typeof r.sub!=='string')return;
+      r.sub=r.sub.replace(/(Brings it from [^<]*? to )(\$[\d,.]+)(, your goal)/,function(m,a,g){return a+'a suggested '+g+' starter cushion';})
+                 .replace(/ of your (\$[\d,.]+) goal/,function(m,g){return ' of a suggested '+g+' starter cushion';});});
+  }catch(e){}
+  return rows;
+};
+/* ===== V4.3.10 op3 END ===== */
+
+/* ===== V4.3.10 op4 BEGIN (OP-4, Ops Dec 11 2026): Today said "includes $126.85 above the $180 minimum" without saying that part is the plan's optional extra
+   (the Calendar already says "plus $127 optional extra"). Now: "includes $126.85 optional extra above the $180 minimum". Same wording fix on Today's
+   "Do this today" reason line ("Includes $127 extra above the $180 payment." -> "Includes $127 optional extra above the $180 payment.";
+   "Includes $127 above the $180 minimum, so this debt is paid off on schedule." -> "Includes $127 optional extra above the $180 minimum, so …"). Words only. ===== */
+var _itemSub4310=itemSub;
+itemSub=function(it){
+  var t=_itemSub4310.apply(this,arguments);if(!v4310on('op4'))return t;
+  try{t=t.replace(/( · includes )(\$[\d,.]+)( above the \$[\d,.]+ minimum)/,'$1$2 optional extra$3');}catch(e){}
+  return t;
+};
+var _reasonFor4310=reasonFor;
+reasonFor=function(){
+  var r=_reasonFor4310.apply(this,arguments);if(!v4310on('op4')||typeof r!=='string')return r;
+  try{r=r.replace(/^Includes (\$[\d,.]+) extra above /,'Includes $1 optional extra above ').replace(/^Includes (\$[\d,.]+) above the /,'Includes $1 optional extra above the ');}catch(e){}
+  return r;
+};
+/* ===== V4.3.10 op4 END ===== */
 
 /* ===== Tabs, events, init ===== */
 function renderEmpty(t){

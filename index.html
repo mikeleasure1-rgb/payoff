@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-3-10">
+<meta name="payoff-build" content="payoff-v4-4-0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -15321,6 +15321,160 @@ reasonFor=function(){
   return r;
 };
 /* ===== V4.3.10 op4 END ===== */
+
+/* ===================== V4.4.0 (DRAFT) =====================
+   Fixes: #40 (strategy box date on a minimums-only plan), #43 Option A (milestone pop-up wording, picked by Mike Dec 11 3:32 PM),
+   #51 + GROWTH DESK BLOCK 2 (Calendar "left" line never reads as spare cash) and GROWTH DESK BLOCK 1 (a part-paid minimum keeps this check's
+   money adding up, invariant #7). All in UI/patch code only.
+   engine.js / app.js / tax-withholding.js and every sampleData / loadSample / pdPlanPace are NOT touched. No math function is replaced and
+   nothing saved changes. Each fix is its own block ("V4.4.0 cNN BEGIN" ... "END") with its own switch.
+   Turn one off: add its key to V440_OFF below (e.g. V440_OFF={c40:1}) or to V438_OFF, and rebuild; for a test session set
+   window.__v440Off={c40:1} (or window.__v438Off={c40:1}) before the page script runs. Keys: b1, c40, c43, c51. */
+var V440_OFF={};
+function v440on(k){return v438on(k)&&!V440_OFF[k]&&!(window.__v440Off&&window.__v440Off[k]);}
+
+/* ===== V4.4.0 c40 BEGIN (#40, GROWTH DESK): on a household whose plan is "Minimums only", Plan > More > "Which debt gets the extra money?"
+   showed Feb 2029 / $386 interest in both columns while the headline said debt-free Mar 2030 ($589 interest). The box ran each order at the
+   plan's monthly total WITH freed-up minimums rolling to the next debt, but a minimums-only plan never rolls anything forward.
+   Now, while the plan is minimums only, each column uses the same engine run the headline uses (simulate() with that order and no extra),
+   so both columns read Mar 2030 and the headline's interest, and the line under the heading says the plan pays only the minimums.
+   Every line built from stratCompare() (the "Switch to …" note, "Why … first") follows. Any plan with extra money is not changed. ===== */
+var _stratCompare440=stratCompare;
+stratCompare=function(){
+  var sc=_stratCompare440.apply(this,arguments);if(!v440on('c40')||!sc)return sc;
+  try{var c=C.cur;if(!c||!c.def||c.def.kind!=='min'||!c.atMin)return sc;
+    var out={P:sc.P,minOnly:true};
+    ['avalanche','snowball'].forEach(function(k){
+      var r=simulate(C.inp,{strategy:k,noRows:true}),first=null;
+      Object.keys(r.per).forEach(function(id){var p=r.per[id].payoff;if(p!=null&&p>0&&(first===null||p<first))first=p;});
+      out[k]={months:r.months,interest:r.totalInterest,first:first,never:r.never};});
+    if(out.avalanche.never||out.snowball.never)return sc;
+    return out;}catch(e){return sc;}
+};
+var _renderStratBox440=renderStratBox;
+renderStratBox=function(){
+  var r=_renderStratBox440.apply(this,arguments);if(!v440on('c40'))return r;
+  try{var el=$('stratBox');if(!el)return r;var sc=stratCompare();if(!sc||!sc.minOnly)return r;
+    var p=el.querySelector('h3 + p.small.muted');
+    if(p)p.textContent='Your plan pays only the minimums ('+money0(Math.ceil(sc.P))+' a month), so there’s no extra money for either order to send first.';
+  }catch(e){}
+  return r;
+};
+/* ===== V4.4.0 c40 END ===== */
+
+/* ===== V4.4.0 c43 BEGIN (#43, GROWTH DESK; Option A picked by Mike): the "N% of your debt is gone" milestone pop-up said "$2,212 paid off so far." although
+   only $1,512 was owed at load (H4: a $500 loan plus plan debts whose start counted a card entered at $1,200 and now $0). The number is the app's own
+   C.start - C.total, the same one the Today ring uses ("$1,200 of $2,212 in plan debts paid off · 54% done"), so the number is NOT capped; the pop-up now
+   shows it the way the Today ring does, so the two always agree: "$2,212 of $2,212 in plan debts paid off · $500 loan still open".
+   - A fixed-payment loan is open: title "60% of your plan debts paid off" (same words as Accounts > Wins), detail "$X of $Y in plan debts paid off · $500 loan still open"
+     (several: "2 loans still open ($1,700)").
+   - No fixed loan open: title unchanged, detail "$X of $Y paid off" (the ring's wording with no loan).
+   Only the percentage-milestone pop-ups change; stored wins, the Wins list and every number are untouched. ===== */
+var _celebNext440=celebNext;
+celebNext=function(){
+  var w=celebQ&&celebQ[0],r=_celebNext440.apply(this,arguments);
+  if(!v440on('c43')||!w||!/^pct:/.test(w.id||''))return r;
+  try{var d=$('celeb'),L=v438FixedLoans(),sum=0;L.forEach(function(x){sum+=x.balance;});
+    var ph=d.querySelectorAll('p.muted'),p=null;ph.forEach(function(e){if(/^\$[\d,.]+ paid off so far\.$/.test(e.textContent.trim()))p=e;});
+    if(!p)return r;
+    var core=v433Paid(C.start-C.total,C.total)+' of '+v433Of(C.start,C.total);
+    if(L.length){p.textContent=core+' in plan debts paid off · '+(L.length===1?money0(sum)+' loan':L.length+' loans')+' still open'+(L.length===1?'':' ('+money0(sum)+')')+'.';
+      var t=$('celT');if(t)t.textContent=v438MsTitle6(t.textContent.trim());}
+    else p.textContent=core+' paid off.';
+  }catch(e){}
+  return r;
+};
+/* ===== V4.4.0 c43 END ===== */
+
+/* ===== V4.4.0 c51 BEGIN (#51, GROWTH DESK Dec 10; reworked for GROWTH DESK BLOCK 2 on f38c9574): Calendar > How much is due said
+   "After everything due, $3,075 is left from what comes in." That number is only income minus bills and payments due (cal32.js t.income - t.due):
+   it leaves out everyday spending / set-asides (groceries, gas, a partner's budget), holds, the cushion and the plan's optional extra, so in a week
+   where Today says $0 free and the Dec 26 check is $313.33 short it read like $3,075 of spare cash.
+   Now (every range, whenever more comes in than is due):
+     "$3,075 more comes in than is due, before everyday spending (groceries, gas), your cushion and the plan’s optional extra.
+      Today shows $0 free to spend from your Dec 18 check."
+   and when a paycheck whose days overlap the range comes up short (after holds, the same number Today shows), that comes first:
+     "Heads up: the Dec 26 check is $313.33 short."  (several: "Heads up: 2 checks in these days are short: Dec 26 ($313.33), Jan 29 ($40).")
+   "and the plan’s optional extra" only appears when the range has unpaid optional extra (otherwise "… (groceries, gas) and your cushion.").
+   More due than coming in: "After everything due, what’s due is $685 more than what comes in in these days." ->
+     "[Heads up …] $685 more is due than comes in during these days. Today shows $0 free to spend from your Dec 11 check." ===== */
+function v440ShortChecks(rS,rE,P){
+  var out=[];if(!P)return out;
+  try{if(P.r&&P.r.short>0&&P.D<rE&&P.D2>rS)out.push({D:P.D,c:P.r.short});
+    (P.later||[]).forEach(function(x,k){var h=P.hc&&P.hc.later&&P.hc.later[k+1];if(!h||!(h.short>0))return;
+      var e=x.D2||((P.later[k+1]||{}).D)||addDays(x.D,14);if(x.D<rE&&e>rS)out.push({D:x.D,c:h.short});});}catch(e){}
+  return out;
+}
+var _renderCalRange440=renderCalRange;
+renderCalRange=v439Cal(function(rS,rE){
+  var r=_renderCalRange440.apply(this,arguments);if(!v440on('c51')||!rS)return r;
+  try{var q=calRange(rS,rE),t=q.tot,o=0;if(!(t.income>0))return r;var neg=t.income-t.due<0;
+    if(v439on())q.items.forEach(function(it){if(it.optExtra>0.004&&!it.hidden&&!it.paid)o+=it.optExtra;});
+    var p=null;document.querySelectorAll('#calRange p.small').forEach(function(e){if(/^After everything due, /.test(e.textContent))p=e;});if(!p)return r;
+    var P=null;try{P=pdBuild();}catch(e){}
+    var sh=v440ShortChecks(rS,rE,P),head='';
+    if(sh.length===1)head='<b>Heads up:</b> the '+esc(dS(sh[0].D))+' check is <b>'+pdM(sh[0].c)+' short</b>. ';
+    else if(sh.length>1)head='<b>Heads up:</b> '+sh.length+' checks in these days are short: '+sh.map(function(x){return esc(dS(x.D))+' ('+pdM(x.c)+')';}).join(', ')+'. ';
+    var tail=P&&P.r?'Today shows <b>'+pdM(Math.max(0,P.r.free))+'</b> free to spend from your '+esc(dS(P.D))+' check.':'Today shows what’s free to spend.';
+    p.id='v440Left';
+    if(neg){p.innerHTML=head+'<b>'+money0(t.due-t.income)+'</b> more is due than comes in during these days. '+tail;return r;}   /* more due than coming in: plain wording, short-check warning first */
+    var bf=['everyday spending (groceries, gas)','your cushion'];if(o>0.004)bf.push('the plan’s optional extra');
+    p.innerHTML=head+'<b>'+money0(t.income-t.due)+'</b> more comes in than is due, before '+bf.slice(0,-1).join(', ')+' and '+bf[bf.length-1]+'. '+tail;
+  }catch(e){}
+  return r;
+});
+/* ===== V4.4.0 c51 END ===== */
+
+/* ===== V4.4.0 b1 BEGIN (GROWTH DESK BLOCK 1 on f38c9574; traced by Finance Dude; also in live V4.3.10): on Today, logging $90 of Ridge Auto's $180
+   minimum made "Free to spend" jump $507.50 -> $552.50 and the Due checklist row read "$685.17" ("$90.00 paid of $775.17 due in this stretch").
+   Why: the #46 layer (v438.js pdDebtMins / calItems) shrinks the row to the $90 still due, so pdCalc's step1 (v36.js) lost the $90 that already
+   left THIS check, and that money was handed out again (half to extra, half to free). A full $180 payment stays in step1 as a paid row, so it was fine.
+   Now: money logged toward a part-paid minimum (card, car or fixed loan) on or after this check's payday still counts against this check, the same
+   way a fully paid row does (pdCalc gets it as one extra amount; the row itself still shows only what is still due). The progress line counts it
+   ("0 of 4 done · $90 logged") so the list still adds up to the check, and the Due checklist row shows the $90 of the minimum still due (as Today does).
+   Money logged before this payday came from an earlier check and is not counted here (same rule as a fully paid row). Display and this check's split only. ===== */
+var V440_PDD=null;
+var _pdBuild440=pdBuild;
+pdBuild=function(){
+  if(!v440on('b1')||!v438p46On())return _pdBuild440.apply(this,arguments);
+  var ck=null;try{ck=pdChecks();}catch(e){}
+  var prev=V440_PDD;V440_PDD=ck?iso(ck.D):null;
+  try{return _pdBuild440.apply(this,arguments);}finally{V440_PDD=prev;}
+};
+function v440LoggedHere(it){ /* cents logged toward this part-paid minimum on or after this check's payday */
+  if(!V440_PDD||!it||it.paid||(it.kind!=='min'&&it.kind!=='fixed'))return 0;
+  var d=it.debt||debtById(it.id);if(!d||d.balance==null)return 0;
+  if(it.kind==='min'&&(!it.p46||it.p46.covered))return 0;
+  var ym=iso(it.date).slice(0,7),all=0,here=0;
+  data.history.forEach(function(h){if(h&&h.type==='payment'&&h.debtId===d.id&&String(h.date).slice(0,7)===ym){var a=+h.amount||0;all+=a;if(String(h.date)>=V440_PDD)here+=a;}});
+  if(!(all>0.004))return 0;
+  if(it.kind==='min')here=Math.min(here,it.p46.sum);
+  return c36(Math.round(here*100)/100);
+}
+var _pdCalc440=pdCalc;
+pdCalc=function(inp){
+  if(!V440_PDD||!inp||!inp.items)return _pdCalc440.apply(this,arguments);
+  var pp=0;try{inp.items.forEach(function(it){pp+=v440LoggedHere(it);});}catch(e){pp=0;}
+  if(!(pp>0))return _pdCalc440.apply(this,arguments);
+  var r=_pdCalc440.call(this,Object.assign({},inp,{items:inp.items.concat([{c:pp,kind:'v440logged'}])}));
+  r.v440pp=pp;return r;
+};
+var _v39EmitToday440=v39EmitToday;
+v39EmitToday=function(P){
+  var h=_v39EmitToday440.apply(this,arguments);
+  try{var pp=P&&P.r&&P.r.v440pp;if(!(pp>0)||!v440on('b1')||typeof h!=='string')return h;
+    h=h.replace(/(\d+ of \d+ done)(?: · (−?\$[\d,]+(?:\.\d\d)?) logged)?<\/span>/,function(m,a,x){var c=x?c36(+x.replace(/[$,]/g,'')):0;return a+' · '+pdM(c+pp)+' logged</span>';});
+  }catch(e){}
+  return h;
+};
+var _checklist440=checklist;
+checklist=function(){
+  var cl=_checklist440.apply(this,arguments);if(!v440on('b1')||!v438p46On()||!cl||!cl.items)return cl;
+  try{cl.items.forEach(function(it){if(it.checked||it.fixed||!it.p46||it.p46.covered)return;
+    if(it.p46.rem>0.004&&it.amount>it.p46.rem+0.004)it.amount=it.p46.rem;});}catch(e){}
+  return cl;
+};
+/* ===== V4.4.0 b1 END ===== */
 
 /* ===== Tabs, events, init ===== */
 function renderEmpty(t){

@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-4-0">
+<meta name="payoff-build" content="payoff-v4-4-1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -15475,6 +15475,398 @@ checklist=function(){
   return cl;
 };
 /* ===== V4.4.0 b1 END ===== */
+
+/* ===================== V4.4.1 (DRAFT) =====================
+   Mike's V4.4.1 list (private chat, Dec 12 2026 2:25 PM ET, mapped in decisions.md) + the 1440p desktop layout fix (Mike, 2:27 PM ET "yes I do."):
+   #35 c35, #37 c37, #38 c38, #39 c39, #41 c41, #44 c44, #45 c45, #47 c47, #48 c48, #50 c50, #57 c57, #58 c58, 1440p c1440.
+   All in UI/patch code only. engine.js / app.js / tax-withholding.js and every sampleData / loadSample / pdPlanPace are NOT touched; no math
+   function is replaced and nothing saved changes. Each fix is its own block ("V4.4.1 cNN BEGIN" ... "END") with its own switch.
+   Turn one off: add its key to V441_OFF below (e.g. V441_OFF={c48:1}) and rebuild; for a test session set window.__v441Off={c48:1}
+   (or window.__v438Off={c48:1}) before the page script runs. With every key off the app is the same as V4.4.0. CSS for a fix is only
+   added to the page while its switch is on. */
+var V441_OFF={};
+function v441on(k){return v438on(k)&&!V441_OFF[k]&&!(window.__v441Off&&window.__v441Off[k]);}
+function v441css(k,css){try{if(!v441on(k))return;var s=document.createElement('style');s.id='v441css-'+k;s.textContent=css;(document.head||document.documentElement).appendChild(s);}catch(e){}}
+function v441Mo(d){return d?v39Mo(d):'';}
+function v441Span(n){n=Math.max(0,n|0);if(n<12)return plural(n,'month');var y=Math.floor(n/12),m=n%12;return plural(y,'year')+(m?' and '+plural(m,'month'):'');}
+function v441Join(a){return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:(a[0]||'');}
+function v441Amt(x){return x<1?money2(x):money0(x);}
+
+/* ===== V4.4.1 c38 / c35 / c37 / c41 BEGIN (#38 CRITICAL, #35, #37, #41; GROWTH DESK report 2026-12-08_2310 + later notes)
+   Today's "Got extra money?" sheet and Plan > "Got extra money?" box told different payoff-date stories for the same amount
+   (H2 +$5,000: Today "Your debt-free date stays the same and save about $273", Plan "Plan debts finish 2 months sooner · … debt-free date stays Jul 2029";
+   H4 +$1,000: Today "30 months sooner", Plan "Debt-free 30 months sooner (Sep 2027) · plan debts finish 39 months sooner"; a card whose interest beats
+   its payment: Today only "Put it on …", Plan "Still not enough to beat the interest. A bit more would help."; Today "This makes your plan possible."
+   with no date while Plan showed a date 10-27 years away and called it "possible").
+   Now ONE function writes the sentence for both places, from the same amounts (the split the screen already shows): it applies those amounts to the
+   balances in memory, runs the app's own compute() (the exact numbers the headline would show after "Save"), reads the debt-free date (cards, car
+   loans AND fixed-payment loans, invariant #2), interest and payoff status, then puts every balance back and runs compute() again. Nothing is saved.
+     c38: Today and Plan show the identical sentence (and the same "Estimate" chip / leftover line); the Today toast's "N months sooner" uses it too.
+     c35: no "A bit more would help." It says plainly there is still no payoff date, names the debt(s), and gives the exact smallest one-time amount
+          (whole dollars, found by trying amounts with the same compute()) that would give the plan a payoff date.
+     c37: no "possible". A first payoff date reads "This gives your plan a payoff date: debt-free Apr 2036, 9 years and 4 months from now."
+     c41: "Your debt-free date stays Jul 2029, and this saves $74 in interest." (was "stays the same and save about $74").
+   With c38 off, c35/c37/c41 still fix their own words in the old sentences. ===== */
+var V441_TH={};
+function v441Snap(){
+  var c=C.cur,o={never:!c||!!c.never||!!c.invalid,interest:c&&!c.never&&c.interest!=null?c.interest:null,debtFree:!!C.debtFree,df:null,plan:null,le:null,names:[]};
+  try{o.le=v438r9eLoanEnd();}catch(e){}
+  try{var uf=(typeof v392Unreach==='function')?v392Unreach():null;o.unreach=uf?{shortfall:uf.shortfall}:null;}catch(e){o.unreach=null;}
+  if(C.df&&C.df.date){o.df=C.df.date;o.plan=C.df.planDate||C.df.date;}
+  else if(o.debtFree&&o.le){o.df=o.le;o.plan=null;}
+  try{if(o.never&&c&&c.sim&&c.sim.per)o.names=C.inp.filter(function(d){return d.balance>0.005&&c.sim.per[d.id]&&c.sim.per[d.id].never;}).map(function(d){return shortName(d.id);});}catch(e){}
+  try{o.owed=Math.round(data.debts.reduce(function(t,d){return t+((d.kind!=='mortgage'&&!d.asBill&&d.balance>0)?d.balance:0);},0)*100)/100;}catch(e){o.owed=null;}
+  return o;
+}
+function v441After(hits){ /* what the app would show once these amounts are saved; read-only */
+  var bal={},keep={otHits:C.otHits,otX:C.otX},out=null;
+  try{
+    (hits||[]).forEach(function(h){var d=debtById(h.id);if(!d||d.balance==null)return;if(!(h.id in bal))bal[h.id]=d.balance;d.balance=Math.max(0,Math.round((d.balance-h.amt)*100)/100);});
+    compute();out=v441Snap();
+  }finally{
+    Object.keys(bal).forEach(function(id){var d=debtById(id);if(d)d.balance=bal[id];});
+    compute();C.otHits=keep.otHits;C.otX=keep.otX;
+  }
+  return out;
+}
+function v441Inp(){return C.inp.map(function(d){return {id:d.id,balance:d.balance,apr:d.apr,min:d.min};});}
+function v441Need(){ /* smallest whole-dollar one-time amount that gives the plan a payoff date (null if even paying everything doesn't) */
+  var key='';try{key=JSON.stringify([data.debts.map(function(d){return [d.id,d.balance,d.apr,d.min,d.kind];}),data.settings.strategy,data.settings.scenario,data.settings.sl,data.income]);}catch(e){}
+  if(key&&(key in V441_TH))return V441_TH[key];
+  var st=data.settings.strategy,tot=0;C.inp.forEach(function(d){tot+=Math.max(0,d.balance||0);});
+  function ok(x){var w=windfallAlloc(v441Inp(),x,st);var s=v441After(w.hits);return s&&!s.never;}
+  var r=null;
+  if(tot>0&&ok(Math.ceil(tot))){var lo=0,hi=Math.ceil(tot);while(hi-lo>1){var m=Math.floor((lo+hi)/2);if(ok(m))hi=m;else lo=m;}r=hi;}
+  if(key)V441_TH[key]=r;return r;
+}
+function v441Story(hits){
+  if(!hits||!hits.length)return null;
+  var b=v441Snap(),a=v441After(hits);if(!a)return null;
+  var o={sooner:null,text:'',est:false};try{o.est=estItems().length>0;}catch(e){}
+  var sv=(b.interest!=null&&a.interest!=null&&!b.never&&!a.never)?Math.max(0,b.interest-a.interest):null,svT=sv==null?null:v441Amt(sv);
+  var tail=svT?(v441on('c41')?', and this saves '+svT+' in interest.':' and save about '+svT+' in interest.'):'.';
+  var lw=v438Df20LoanWord(),ends=lw==='loans'?'end':'ends';
+  if(b.unreach&&v441on('c35')){ /* pay can't cover the minimums: the Plan headline says "Not reachable on current pay", so never promise or repeat a date */
+    var got=0,tn=[];hits.forEach(function(h){got+=h.amt;var nm0=shortName(h.id);if(nm0&&tn.indexOf(nm0)<0)tn.push(nm0);});
+    o.noLeft=true; /* the leftover line under the box would contradict these sentences; leftover goes inside the sentence instead */
+    if(a.owed!=null&&a.owed<=0.01){o.text='This pays off all your remaining debt—you’re debt-free.';o.lo=true;return o;}
+    if(a.unreach){
+      var isv=(b.interest!=null&&a.interest!=null)?Math.max(0,b.interest-a.interest):0,isT=isv>=0.005?v441Amt(isv):null;
+      o.text='Your plan still isn’t reachable on current pay (short '+money2(a.unreach.shortfall)+'/mo), so this '+v441Amt(got)+' extra cuts your '+v441Join(tn)+(tn.length>1?' balances':' balance')+(isT?' and saves '+isT+' in interest':'')+'—no payoff date until your monthly payment covers the plan.';
+      return o;
+    }
+    if(!a.df){o.text='This pays off your remaining debt.';return o;}
+    var nu=v438Ym(a.df)-v438Ym(today);
+    if(a.debtFree&&a.le){o.text='This pays off all your plan debts now. Your '+lw+' '+ends+' '+v441Mo(a.le)+'.';return o;}
+    o.text='This brings your monthly minimums within your pay, so your plan gets a payoff date: debt-free '+v441Mo(a.df)+', '+v441Span(nu)+' from now.';
+    return o;
+  }
+  if(b.never&&a.never){
+    if(v441on('c35')){var nm=a.names.length?a.names:b.names,need=v441Need();
+      o.text='Still no payoff date. '+(nm.length?v441Join(nm)+(nm.length>1?' won’t get paid off on the current payment, because their interest is more than what goes to them each month. ':' won’t get paid off on the current payment, because its interest is more than what goes to it each month. '):'')+(need?'A one-time payment of at least '+money0(need)+' would give your plan a payoff date.':'');}
+    else o.text='Still not enough to beat the interest. A bit more would help.';
+  }else if(b.never&&!a.never){
+    var n=a.df?v438Ym(a.df)-v438Ym(today):0;
+    if(!a.df){o.text='This pays off all your cards and loans, so you’d be debt-free now.';return o;}
+    o.text=v441on('c37')?'This gives your plan a payoff date: debt-free '+v441Mo(a.df)+', '+v441Span(n)+' from now.':'This makes the plan possible: debt gets paid off by '+v441Mo(a.df)+'.';
+  }else if(!b.never&&a.never){
+    o.text='This leaves no payoff date.';
+  }else{
+    if(a.debtFree&&!a.le){o.sooner=b.df?Math.max(0,v438Ym(b.df)-v438Ym(today)):0;
+      o.text='This pays off all your cards and loans, so you’d be debt-free now instead of '+v441Mo(b.df)+(svT?'. It saves '+svT+' in interest.':'.');}
+    else if(b.df&&a.df){var m=v438Ym(b.df)-v438Ym(a.df);o.sooner=Math.max(0,m);
+      var planNow=a.debtFree||!a.plan,pm=(b.plan&&a.plan)?v438Ym(b.plan)-v438Ym(a.plan):0,loanHolds=!!(a.le&&v438Ym(a.le)>=v438Ym(a.df));
+      if(m>0)o.text='You’d be debt-free '+plural(m,'month')+' sooner: '+v441Mo(a.df)+' instead of '+v441Mo(b.df)+(svT?'. This saves '+svT+' in interest.':'.');
+      else if(loanHolds&&planNow)o.text='Your debt-free date stays '+v441Mo(b.df)+', when your '+lw+' '+ends+'. This pays off your other debts now'+(svT?' and saves '+svT+' in interest.':'.');
+      else if(loanHolds&&pm>0)o.text='Your debt-free date stays '+v441Mo(b.df)+', when your '+lw+' '+ends+'. Your other debts finish '+plural(pm,'month')+' sooner'+tail;
+      else o.text=v441on('c41')?'Your debt-free date stays '+v441Mo(b.df)+tail:'Your debt-free date stays the same'+tail;}
+    else o.text='';
+  }
+  return o;
+}
+function v441Txt(s,left){return s.text+(s.lo&&left>0.005?' You’d have '+money0(left)+' left over.':'');}
+function v441LeftLine(left){
+  if(!(left>0.005))return '';var le=null;try{le=v438r9eLoanEnd();}catch(e){}
+  return le?money0(left)+' is more than your plan debts. Plan debts get paid off · '+v438r9eRuns(le)+'.':money0(left)+' is more than you owe on cards and loans. Everything gets paid off.';
+}
+var _extraCalc441=extraCalc;
+extraCalc=function(x){var r=_extraCalc441.apply(this,arguments);
+  try{if(v441on('c38')&&r&&!r.bad&&r.hits&&r.hits.length){var s=v441Story(r.hits);if(s){r.v441=s;if(s.sooner!=null)r.months=s.sooner;}}}catch(e){}
+  return r;};
+var _extraHtml441=extraHtml;
+extraHtml=function(r,x){
+  var h=_extraHtml441.apply(this,arguments);
+  try{
+    if(!r||r.bad||!r.hits||!r.hits.length)return h;
+    if(v441on('c38')){
+      var s=r.v441||v441Story(r.hits);if(!s||!s.text)return h;
+      var t=document.createElement('template');t.innerHTML=h;
+      t.content.querySelectorAll('p').forEach(function(p,i){if(p.classList.contains('ex-hit')&&/^Put /.test(p.textContent.trim()))return;p.remove();});
+      var lf=s.noLeft?'':v441LeftLine(r.left);
+      return t.innerHTML+'<p class="ex-hit v441-story" id="v441ExStory">'+esc(v441Txt(s,r.left))+(s.est?' <span class="chip est">Estimate</span>':'')+'</p>'+(lf?'<p class="small muted v441-left">'+esc(lf)+'</p>':'');
+    }
+    if(v441on('c41'))h=h.replace('Your debt-free date stays the same and save about','Your debt-free date stays the same, and this saves about');
+    if(v441on('c37'))h=h.replace('<b>This makes your plan possible.</b>','<b>This gives your plan a payoff date.</b>');
+  }catch(e){}
+  return h;
+};
+function v441FixOt(){
+  var el=$('otRes');if(!el||!C.otHits||!C.otHits.length)return;var d=el.firstElementChild;if(!d||d.tagName!=='DIV')return;
+  if(v441on('c38')){
+    var s=v441Story(C.otHits);if(!s||!s.text)return;
+    d.className='v441-story';d.id='v441OtStory';d.innerHTML=esc(s.text)+(s.est?' <span class="chip est">Estimate</span>':'');
+    var spent=0;C.otHits.forEach(function(h){spent+=h.amt;});var left=Math.round(((C.otX||0)-spent)*100)/100,lf=s.noLeft?'':v441LeftLine(left);
+    if(s.lo)d.innerHTML=esc(v441Txt(s,left))+(s.est?' <span class="chip est">Estimate</span>':'');
+    el.querySelectorAll('li,p').forEach(function(li){if(/ is more than (you owe on cards and loans|your plan debts)/.test(li.textContent)||(s.noLeft&&/left over|more than you owe/i.test(li.textContent)))li.remove();});
+    var ul=el.querySelector('ul');if(ul&&lf){var li=document.createElement('li');li.className='v441-left';li.textContent=lf;ul.appendChild(li);}
+    return;
+  }
+  var t=d.textContent.trim();
+  if(v441on('c35')&&/A bit more would help\.$/.test(t)){var need=v441Need();d.textContent=t.replace(/ ?A bit more would help\.$/,need?' A one-time payment of at least '+money0(need)+' would give your plan a payoff date.':'');}
+  if(v441on('c37')){var m=/^This makes the plan possible: (?:plan debts get|debt gets) paid off by ([A-Z][a-z]{2} \d{4})\.(.*)$/.exec(d.textContent.trim());
+    if(m)d.textContent='This gives your plan a payoff date: '+(/plan debts/.test(d.textContent)?'plan debts get':'debt gets')+' paid off by '+m[1]+'.'+m[2];}
+}
+var _runOT441=runOT;runOT=function(){var r=_runOT441.apply(this,arguments);try{v441FixOt();}catch(e){}return r;};
+/* ===== V4.4.1 c38 / c35 / c37 / c41 END ===== */
+
+/* ===== V4.4.1 c39 BEGIN (#39, GROWTH DESK; Mike: "Yes make it say pay-off."): with every debt paid off, Plan > "Try a different pace" tiles read
+   "Debt-free paid off" (and the screen-reader label "Debt-free, paid off"). Now one clean label: "Pay-off complete". The loan-open wording
+   ("Plan debts paid off", V4.3.8 #20) is not touched. ===== */
+function v441Payoff(){
+  if(!v441on('c39'))return;
+  document.querySelectorAll('#cmpCard .cmp-main').forEach(function(b){
+    var st=b.querySelector('.cmp-st');if(!st)return;
+    var bb=[...st.querySelectorAll('b.num')].filter(function(x){return x.textContent.trim()==='paid off';})[0];if(!bb)return;
+    var lab=[...bb.parentNode.childNodes].filter(function(n){return n.nodeType===3&&/Debt-free/.test(n.nodeValue);})[0];if(!lab)return;
+    lab.nodeValue=lab.nodeValue.replace('Debt-free','Pay-off');bb.textContent='complete';
+    var a=b.getAttribute('aria-label');if(a)b.setAttribute('aria-label',a.replace(/Debt-free,?\s*paid off/g,'Pay-off complete').replace(/Debt-free\s*,\s*/g,'Pay-off complete, '));});
+}
+var _renderCompare441=renderCompare;renderCompare=function(){var r=_renderCompare441.apply(this,arguments);try{v441Payoff();}catch(e){}return r;};
+var _post441=v438Post;v438Post=function(){var r=_post441.apply(this,arguments);try{v441Payoff();}catch(e){}return r;};
+/* ===== V4.4.1 c39 END ===== */
+
+/* ===== V4.4.1 c44 BEGIN (#44, Site Factory): at 360px "Not reachable" broke inside the word ("reacha-ble") in the Plan headline number, the pace
+   tiles and the stats tile, because those numbers allow a break anywhere (overflow-wrap:anywhere) in a narrow box. Now the words never break
+   mid-word, and the big headline number is a little smaller on phones so "reachable" fits on its own line. ===== */
+v441css('c44','.v392un{overflow-wrap:normal!important;word-break:normal!important;-webkit-hyphens:manual;hyphens:manual}'+
+  '@media (max-width:430px){#rDate.v392un{font-size:17px!important;line-height:1.2!important}#stats .stat .n.v392un,.cmp .big.v392un,#tab-plan .big.v392un{font-size:17px!important;line-height:1.2!important}}');
+/* ===== V4.4.1 c44 END ===== */
+
+/* ===== V4.4.1 c45 BEGIN (#45, Site Factory): the one-time "A few details are missing." box floated over the screen (fixed to the bottom), so on Plan it
+   covered the panel under the "Extra each month" slider (Example A). It now sits in the page flow at the top of the open tab, under the title, like a
+   normal card, so it can never cover anything; it moves with you when you change tabs. Its buttons and words are unchanged. ===== */
+function v441PlaceNeed(){
+  if(!v441on('c45'))return;var b=$('needAsk');if(!b)return;
+  var s=document.querySelector('.screen:not([hidden])');if(!s)return;
+  b.classList.add('v441-inflow');var h=s.querySelector(':scope > .sh');
+  if(h){if(h.nextElementSibling!==b)h.insertAdjacentElement('afterend',b);}else if(s.firstElementChild!==b)s.insertBefore(b,s.firstElementChild);
+}
+v441css('c45','#needAsk.v441-inflow{position:static!important;left:auto;right:auto;bottom:auto!important;z-index:auto;max-width:none;margin:0 0 14px!important;grid-column:1/-1;order:-2}');
+if(v441on('c45')){
+  try{new MutationObserver(function(){if($('needAsk')&&!$('needAsk').classList.contains('v441-inflow'))v441PlaceNeed();}).observe(document.body,{childList:true});}catch(e){}
+  var _showTab441=showTab;showTab=function(){var r=_showTab441.apply(this,arguments);try{v441PlaceNeed();}catch(e){}return r;};
+}
+/* ===== V4.4.1 c45 END ===== */
+
+/* ===== V4.4.1 c47 BEGIN (#47, GROWTH DESK / PLANNER): Plan > "This month's payments" mixed what is planned, what was paid and what is still owed.
+   After $90 of Ridge Auto's $180 was logged the row read "$180 payment + $595 extra · due the 18th · $90 of the $180 minimum paid   $775", while
+   Accounts > Bills said $685 still due. Now a short line says the right-hand amount is what's left to pay this month, and each row says it plainly:
+   not paid yet "$40 minimum + $1,182 optional extra · due the 10th   $1,222 to pay"; part paid "$90 of the $180 minimum paid · still to pay: $90 minimum
+   + $595 optional extra · due the 18th   $685 to pay" (same as Bills); minimum paid, extra left "$40 minimum paid · $1,141 optional extra still to go ·
+   due the 10th   $1,141 to pay"; fully paid "paid · $1,222 logged this month   $1,222 paid". Numbers come from the same firstPays()/v438p46Eval() the
+   row already used; nothing is recomputed. ===== */
+var _thisMonth441=thisMonthHtml;
+thisMonthHtml=function(){
+  var h=_thisMonth441.apply(this,arguments);if(!v441on('c47')||!h)return h;
+  try{var t=document.createElement('template');t.innerHTML=h;var fp=firstPays();
+    t.content.querySelectorAll('#tmList li').forEach(function(li){
+      var b=li.querySelector('.tm-t b'),s=li.querySelector('.tm-t small'),n=li.querySelector('b.num');if(!b||!s||!n)return;
+      var d=planList().filter(function(x){return shortName(x.id)===b.textContent;})[0];if(!d)return;
+      var q=v438p46Eval(d,today),plan=fp[d.id]||0,cap='to pay',amt=null,txt=s.innerHTML;
+      if(li.classList.contains('done')&&q){txt=txt.replace(/^(extra goes here first: )?.*? · (due the \d+[a-z]{2}|due day not set) · paid$/,function(m,a,du){return 'paid · '+fm(q.sum)+' logged this month · '+du;});amt=q.sum;cap='paid';}
+      else if(q&&!q.covered){var x=Math.max(0,Math.round((plan-q.min)*100)/100),rem=Math.round((q.min-q.sum)*100)/100,w=minWord(d);
+        txt=txt.replace(/^(extra goes here first: )?.*? · (due the \d+[a-z]{2}|due day not set) · .*? minimum paid$/,function(m,a,du){return (a||'')+fm(q.sum)+' of the '+fm(q.min)+' '+w+' paid · still to pay: '+fm(rem)+' '+w+(x>0.5?' + '+money0(x)+' optional extra':'')+' · '+du;});
+        amt=rem+(x>0.5?x:0);}
+      else{txt=txt.replace(/^((?:extra goes here first: )?\$[\d,.]+ (?:minimum|payment) \+ \$[\d,.]+) extra · /,'$1 optional extra · ');}
+      s.innerHTML=txt;
+      if(amt!=null)n.textContent=money0(amt);
+      n.insertAdjacentHTML('beforeend','<small class="v441-tmc">'+cap+'</small>');});
+    var lab=t.content.querySelector('.lab');if(lab)lab.insertAdjacentHTML('afterend','<p class="small muted v441-tmk" id="v441Tmk">The amount on the right is what’s left to pay this month. Payments you’ve logged count as paid.</p>');
+    h=t.innerHTML;}catch(e){}
+  return h;
+};
+v441css('c47','#tmList b.num{text-align:right}#tmList .v441-tmc{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}.v441-tmk{margin:4px 0 2px}');
+/* ===== V4.4.1 c47 END ===== */
+
+/* ===== V4.4.1 c48 BEGIN (#48, GROWTH DESK / PLANNER; Mike: "Make it clear what is paid and what is not paid, do it by color coding the upcoming/already
+   paid but each month every item should stay on screen."): Accounts > Bills by month hid paid items in a closed "Paid (1) · $40" fold and the header
+   said only "Paid $0". Now every item for the month stays in one list in date order. Paid rows have a green tint, green edge and a "✓ Paid" pill;
+   upcoming rows keep a plain card with a blue edge (amber when due in 0-3 days, red when past due, as before); a small key says which is which, and the
+   header reads "Left this month … · Paid this month … · Total …" (the big "Left to pay this month" number above it is unchanged). Tapping a row still marks it paid / not paid exactly as before. ===== */
+/* a row counts as "earlier this month" (not "✓ Paid") when the app marked it paid on its own: bills before today that were assumed paid (V3.9 "Assumed paid" set), or a card/loan payment from earlier this month nobody unmarked. A payment you logged, a box you ticked, or a row you tapped is "✓ Paid". */
+function v441Auto(li){
+  try{var bt=li.querySelector('[data-mbpaid]'),k=bt&&bt.getAttribute('data-mbpaid');if(!k)return false;
+    var it=calItemByOkey(k);if(it&&it.p46&&it.p46.covered)return false;
+    if(it&&it.debt&&data.checked[iso(it.date)+'|'+it.debt.id])return false;
+    if(v39AssumedGet()[k]&&isPaid(k))return true;
+    if(it&&it.past&&!(CALD().paid&&CALD().paid[k]))return true;
+    return false;}catch(e){return false;}
+}
+/* a tap on a row is the owner's own say: it stops being "assumed" (so a row you mark paid reads "✓ Paid") */
+var _togglePaid441=togglePaid;
+togglePaid=function(okey){
+  if(v441on('c48')){try{var A=v39AssumedGet();if(A[okey]){delete A[okey];v39AssumedSet(A);}}catch(e){}}
+  return _togglePaid441.apply(this,arguments);
+};
+var _renderBillMonths441=renderBillMonths;
+renderBillMonths=function(){
+  var r=_renderBillMonths441.apply(this,arguments);if(!v441on('c48'))return r;
+  try{var box=$('billMonths');if(!box)return r;
+    box.querySelectorAll('.mb-sec').forEach(function(sec){
+      var ul=sec.querySelector(':scope > ul.mb-list'),det=sec.querySelector(':scope > details.mb-paid');if(!ul)return;
+      if(det){det.querySelectorAll('li.mb-row').forEach(function(li){ul.appendChild(li);});det.remove();}
+      var rows=[...ul.querySelectorAll(':scope > li.mb-row')];
+      var dt=function(li){var bt=li.querySelector('[data-mbpaid]'),m=bt&&/\|(\d{4}-\d\d-\d\d)$/.exec(bt.getAttribute('data-mbpaid'));return m?m[1]:'9999';};
+      rows.map(function(li,i){return {li:li,d:dt(li),i:i};}).sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:a.i-b.i);}).forEach(function(o){ul.appendChild(o.li);});
+      var done=ul.querySelector(':scope > li.mb-done');if(done&&rows.length)ul.appendChild(done);
+      var nAuto=0;
+      rows.forEach(function(li){var pill=li.querySelector('.p-pill');
+        if(li.classList.contains('paid')){
+          if(v441Auto(li)){nAuto++;li.classList.add('v441-auto');if(pill&&/^(✓ )?Paid$/.test(pill.textContent.trim()))pill.textContent='Earlier this month';
+            var sm=li.querySelector('.ci-t .small');if(sm)sm.childNodes.forEach(function(n){if(n.nodeType===3)n.nodeValue=n.nodeValue.replace(' · earlier this month','');});
+            var bt=li.querySelector('[data-mbpaid]');if(bt){var al=bt.getAttribute('aria-label')||'';bt.setAttribute('aria-label',al.replace(', paid. Tap to mark not paid',', earlier this month, counted as paid. Tap to mark not paid'));}}
+          else if(pill&&pill.textContent.trim()==='Paid')pill.textContent='✓ Paid';}
+        else li.classList.add('v441-up');});
+      var tot=sec.querySelector('.mb-tot');
+      if(tot){var amt=function(li){var e=li.querySelector('.ci-a');var v=e?parseFloat(e.textContent.replace(/[^0-9.]/g,'')):0;return isFinite(v)?v:0;};
+        var leftS=0,logS=0,earS=0;rows.forEach(function(li){if(li.classList.contains('early'))return;var v=amt(li);if(!li.classList.contains('paid'))leftS+=v;else if(li.classList.contains('v441-auto'))earS+=v;else logS+=v;});
+        var sp=tot.querySelectorAll('.nw');
+        if(sp.length===3){sp[1].innerHTML='Logged paid <b>'+money0(logS)+'</b>';sp[1].insertAdjacentHTML('afterend',' · <span class="nw">Earlier this month <b>'+money0(earS)+'</b></span>');}
+        else tot.querySelectorAll('.nw').forEach(function(s){if(/^Paid /.test(s.textContent))s.firstChild.nodeValue=s.firstChild.nodeValue.replace(/^Paid /,'Paid this month ');});
+        var np=rows.filter(function(li){return li.classList.contains('paid')&&!li.classList.contains('v441-auto');}).length,nu=rows.length-np-nAuto,late=rows.some(function(li){return li.getAttribute('data-state')==='late'&&!li.classList.contains('paid');});
+        if(rows.length)tot.insertAdjacentHTML('afterend','<p class="v441-mbkey small" aria-label="'+esc(nu+' upcoming, '+np+' paid'+(nAuto?', '+nAuto+' earlier this month':''))+'"><span class="v441-k v441-ku">'+nu+' upcoming</span><span class="v441-k v441-kp">✓ '+np+' paid</span>'+(nAuto?'<span class="v441-k v441-ke">'+nAuto+' earlier this month</span>':'')+(late?'<span class="v441-k v441-kl">Past due</span>':'')+'</p>'+(nAuto?'<p class="small muted v441-mbnote" id="v441MbNote">Includes bills from earlier this month; Today only counts this paycheck.</p>':''));}
+    });
+  }catch(e){}
+  return r;
+};
+v441css('c48',
+  '#billMonths .mb-row.paid{background:var(--p-green-tint);border-color:color-mix(in srgb,var(--p-green) 45%,transparent)}'+
+  '#billMonths .mb-row.paid::before{background:var(--p-green)}'+
+  '#billMonths .mb-row.paid .ci-t b{color:var(--text);text-decoration:none}'+
+  '#billMonths .mb-row.paid .ci-a{color:var(--p-green);text-decoration:none;font-weight:750}'+
+  '#billMonths .mb-row.paid .p-pill{color:var(--p-green);border-color:var(--p-green);background:transparent;font-weight:700}'+
+  '#billMonths .mb-row.v441-up[data-state="plain"]::before{background:#7aa2ff}'+
+  ':root[data-look="c"] #billMonths .mb-row.v441-up[data-state="plain"]::before{background:#1d4ed8}'+
+  '#billMonths .mb-row.v441-up{background:var(--s1)}'+
+  '.v441-mbkey{display:flex;flex-wrap:wrap;gap:8px 14px;margin:2px 0 8px;color:var(--muted)}'+
+  '.v441-k{display:inline-flex;align-items:center;gap:6px;font-weight:650}'+
+  '.v441-k::before{content:"";width:12px;height:12px;border-radius:3px;flex:none}'+
+  '.v441-ku::before{background:#7aa2ff}:root[data-look="c"] .v441-ku::before{background:#1d4ed8}'+
+  '.v441-kp{color:var(--p-green)}.v441-kp::before{background:var(--p-green)}'+
+  '.v441-kl{color:var(--p-red)}.v441-kl::before{background:var(--p-red)}'+
+  '#billMonths .mb-row.v441-auto .p-pill{border-style:dashed}.v441-ke::before{background:var(--p-green);opacity:.55}.v441-mbnote{margin:0 0 8px}');
+/* ===== V4.4.1 c48 END ===== */
+
+/* ===== V4.4.1 c50 BEGIN (#50, Ops OP-2): in setup step 4 ("Your debts") the bottom bar said only "Left for debt $1,997 /mo", even with one $1,200
+   debt entered, so it was unclear what the number is. The bar now says "pay minus bills, each month" under its label, its screen-reader label explains
+   it, and on the debts step a plain line spells out the math with the person's own numbers:
+   "$3,200 take-home − $1,203 for bills and set-asides = $1,997 a month for card and loan payments. Your minimums so far: $40 a month." ===== */
+var _barHtml441=barHtml;
+barHtml=function(c){
+  var h=_barHtml441.apply(this,arguments);if(!v441on('c50')||!c||typeof h!=='string')return h;
+  try{
+    h=h.replace('<span class="lb-l">Left for debt</span>','<span class="lb-l">Left for debt<small class="v441-lbs">pay minus bills, each month</small></span>');
+    h=h.replace('<button type="button" class="lb-pill" id="lbPill"','<button type="button" class="lb-pill" id="lbPill" aria-label="'+esc('Left for debt: '+money0(c.avail)+' a month. That is your take-home pay minus your bills. Your card and loan payments come out of it. Tap for the breakdown.')+'"');
+    if(OB&&OB.step==='debts'){var mins=0;try{mins=minsTotal();}catch(e){}
+      var line=money0(c.income)+' take-home − '+money0(Math.max(0,c.income-c.avail))+' for bills and set-asides = '+money0(c.avail)+' a month for card and loan payments.'+(mins>0?' Your minimums so far: '+money0(mins)+' a month.':'');
+      h=h.replace(/(<\/button>)/,function(m){return m+'<p class="v441-lbx" id="v441Lbx">'+esc(line)+'</p>';});}
+  }catch(e){}
+  return h;
+};
+v441css('c50','.lb-pill .v441-lbs{display:block;font-size:12px;font-weight:500;color:var(--muted);line-height:1.2;margin-top:1px}.lb-pill .lb-l{line-height:1.2;text-align:left}.v441-lbx{margin:6px 8px 0;font-size:13px;line-height:1.35;color:var(--muted)}');
+/* ===== V4.4.1 c50 END ===== */
+
+/* ===== V4.4.1 c57 BEGIN (#57, GROWTH DESK V4.4.0 queue; Mike: "MAKE EVERYTHING ACCURATE." / "I just don't want there to be any contradictions"):
+   a payment logged before payday toward a minimum due in this check made "Free to spend" go up by half of it with no word why (Lake example: $90 of
+   Ridge Auto logged Dec 10, payday Dec 11: $507.50 -> $552.50). That is right (the money came from the last check, so this check covers $90 less and
+   the payday plan splits it), so Today now says so under the list, with the exact split from the same pdCalc the screen uses:
+   "Why Free to spend is $45.00 more: you paid $90.00 toward Ridge Auto on Dec 10, before this payday. That money came from your last check, so this
+   check covers $90.00 less. Your payday plan splits it: $45.00 to Free to spend and $45.00 extra to debt."
+   The numbers are this check's pdCalc run twice (as it is, and as if this check still had to cover that money); nothing else changes. ===== */
+var V441_PD=null;
+var _pdCalc441=pdCalc;
+pdCalc=function(inp){var r=_pdCalc441.apply(this,arguments);try{if(inp&&inp.items&&r)V441_PD={inp:inp,r:r,pdd:(typeof V440_PDD!=='undefined'?V440_PDD:null)};}catch(e){}return r;};
+function v441PrePay(P){
+  if(!P||!P.D||!P.D2)return null;var D=P.D,D2=P.D2,Ds=iso(D),L=[];
+  var debts=[];try{debts=planList().concat(fixedDebts().filter(function(d){return d.kind!=='mortgage';}));}catch(e){debts=planList();}
+  debts.forEach(function(d){
+    if(!d||d.balance==null)return;var dd=d.dueDay||1;
+    [new Date(D.getFullYear(),D.getMonth(),1),new Date(D.getFullYear(),D.getMonth()+1,1)].forEach(function(M){
+      var dim=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(),due=new Date(M.getFullYear(),M.getMonth(),Math.min(dd,dim));
+      if(due<D||due>=D2)return;var ym=iso(due).slice(0,7),before=0,last='';
+      data.history.forEach(function(h){if(h&&h.type==='payment'&&h.debtId===d.id&&String(h.date).slice(0,7)===ym&&String(h.date)<Ds){before+=(+h.amount||0);if(String(h.date)>last)last=String(h.date);}});
+      if(!(before>0.004))return;
+      var q=v438p46Eval(d,due,d.kind==='loan'&&!planList().some(function(x){return x.id===d.id;})?d.min:0);if(!q)return;
+      var cr=Math.min(before,q.min);if(cr>0.004)L.push({name:shortName(d.id),amt:Math.round(cr*100)/100,date:last});});
+  });
+  return L.length?L:null;
+}
+function v441PreLine(P){
+  var L=v441PrePay(P);if(!L||!V441_PD)return '';
+  var cents=0;L.forEach(function(x){cents+=c36(x.amt);});if(!(cents>0))return '';
+  var cap=V441_PD,prev=(typeof V440_PDD!=='undefined')?V440_PDD:null,cf=null;
+  try{if(typeof V440_PDD!=='undefined')V440_PDD=cap.pdd;cf=_pdCalc441.call(this,Object.assign({},cap.inp,{items:cap.inp.items.concat([{c:cents,kind:'v441pre'}])}));}
+  finally{if(typeof V440_PDD!=='undefined')V440_PDD=prev;}
+  var r=P.r;if(!cf||!r)return '';
+  var dF=r.free-cf.free,dX=r.extra-cf.extra,dC=r.cush-cf.cush,dH=r.hold-cf.hold,parts=[];
+  if(dF>0)parts.push(pdM2(dF)+' to Free to spend');if(dX>0)parts.push(pdM2(dX)+' extra to debt');if(dC>0)parts.push(pdM2(dC)+' to your cushion');if(dH>0)parts.push(pdM2(dH)+' held for a later check');
+  var who=L.map(function(x){var d=parseISO(x.date);return pdM2(c36(x.amt))+' toward '+x.name+(d?' on '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'');});
+  var head=dF>0?'Why Free to spend is '+pdM2(dF)+' more: ':(r.free<0&&cf.free<r.free?'Why this check is '+pdM2(r.free-cf.free)+' less short: ':'');
+  if(!head&&!parts.length)return '';
+  return (head||'Already paid before this payday: ')+'you paid '+v441Join(who)+', before this payday. That money came from your last check, so this check covers '+pdM2(cents)+' less.'+(parts.length?' Your payday plan splits it: '+v441Join(parts)+'.':'');
+}
+var _emitToday441=v39EmitToday;
+v39EmitToday=function(P){
+  var h=_emitToday441.apply(this,arguments);if(!v441on('c57')||typeof h!=='string')return h;
+  try{var ln=v441PreLine(P);if(ln)h=h.replace(/(<div class="pd-sum" id="pdSum">[^<]*<\/div>)/,function(m){return m+'<p class="small muted v441-pre" id="v441Pre">'+esc(ln)+'</p>';});}catch(e){}
+  return h;
+};
+v441css('c57','.v441-pre{margin:8px 2px 0;line-height:1.4}');
+/* ===== V4.4.1 c57 END ===== */
+
+/* ===== V4.4.1 c58 BEGIN (#58, GROWTH DESK V4.4.0 queue): the Calendar > Filters checkboxes were 24 x 24px, too small to tap. Each checkbox is now a
+   44 x 44px tap target (the drawn box is 26px, centered, theme colors, visible focus ring); the whole row label still toggles it too. ===== */
+v441css('c58','.calf .chkrow input[type=checkbox]{-webkit-appearance:none;appearance:none;width:44px;height:44px;min-width:44px;margin:0 -6px 0 -10px;flex:none;position:relative;background:transparent;border:0;border-radius:12px;cursor:pointer;accent-color:var(--accent)}'+
+  '.calf .chkrow input[type=checkbox]::before{content:"";position:absolute;left:9px;top:9px;width:26px;height:26px;box-sizing:border-box;border:2px solid var(--muted);border-radius:7px;background:transparent}'+
+  '.calf .chkrow input[type=checkbox]:checked::before{background:var(--accent);border-color:var(--accent)}'+
+  '.calf .chkrow input[type=checkbox]:checked::after{content:"";position:absolute;left:18px;top:13px;width:7px;height:13px;border:solid var(--on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}'+
+  '.calf .chkrow input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}'+
+  '.calf .chkrow input[type=checkbox]:focus-visible{outline:3px solid var(--p-focus);outline-offset:-3px}'+
+  '@media (forced-colors:active){.calf .chkrow input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:26px;height:26px;min-width:26px;margin:9px}.calf .chkrow input[type=checkbox]::before,.calf .chkrow input[type=checkbox]::after{content:none}}');
+/* ===== V4.4.1 c58 END ===== */
+
+/* ===== V4.4.1 c1440 BEGIN (Mike, Dec 12 2026 2:27 PM ET, "yes I do."; details from his Calendar clip): on wide desktops the Calendar's middle column
+   zig-zagged: the month grid sat in the left half with empty space beside it, the picked day spanned the full width, then Pay periods dropped to the
+   right half with a big empty gap on its left, then "How much is due" and "Bills on the calendar" snapped back to full width (measured at 1600-2560px,
+   and at 1280px the grid left a gap under the month). Now the Calendar's cards stack in one clean column (month, picked day, Pay periods, How much is
+   due, Bills on the calendar), each the full width of the middle column, at every desktop width. At 1600px and wider the three columns also grow
+   with the screen (middle up to 1400px, side menu up to 300px, right panel up to 440px) so a 2560px screen is not mostly empty margin, and every column
+   track has a zero minimum so the right panel can never be pushed past the right edge. Two-up cards on Today, Plan and Accounts now share a row and
+   fill it (Accounts' Activity and Wins used to stack in the right half with a 440px-tall empty gap on the left). ===== */
+v441css('c1440','@media (min-width:1280px){'+
+  '#tab-cal{grid-template-columns:minmax(0,1fr)!important}'+
+  '#tab-cal>*{grid-column:1/-1!important}'+
+  '#tab-cal>.sh{order:-4}#tab-cal>#needAsk{order:-3}#tab-cal>#calAsk{order:-2}#tab-cal>.v4-cal-key{order:-1}'+
+  '#tab-cal>#calCard{order:1}#tab-cal>#calDay{order:2}#tab-cal>#calPeriods{order:3}#tab-cal>#calRange{order:4}#tab-cal>#calSetup{order:5}}'+
+  '@media (min-width:1600px){:root{--sw:clamp(244px,12vw,300px);--rw:clamp(380px,17vw,440px);--mw:clamp(1040px,54vw,1400px)}'+
+  'body{grid-template-columns:minmax(0,var(--sw)) minmax(0,var(--mw)) minmax(0,var(--rw))!important}'+
+  'body.norail{grid-template-columns:minmax(0,var(--sw)) minmax(0,calc(var(--mw) + var(--gx) + var(--rw)))!important}'+
+  /* two-up cards: a pair shares one row and both cards fill its height, so a short card never leaves an empty gap beside or under it */
+  '#tab-today,#tab-plan,#tab-money,#tab-cal{align-content:start!important}'+
+  '#tab-money>#actCard{grid-column:1!important}#tab-money>#winsCard{grid-column:2!important}#tab-money{grid-auto-flow:row dense}'+
+  '#tab-today>#rentCard,#tab-today>#insight,#tab-plan>#v38Order,#tab-plan>#v38Tl,#tab-money>#actCard,#tab-money>#winsCard,#tab-money>#v39AccAct,#tab-money>.accjump{align-self:stretch!important}}'+
+  '@media (min-width:1024px){body{box-sizing:border-box;max-width:100%}}');
+/* ===== V4.4.1 c1440 END ===== */
 
 /* ===== Tabs, events, init ===== */
 function renderEmpty(t){

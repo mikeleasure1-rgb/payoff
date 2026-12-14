@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-5-1">
+<meta name="payoff-build" content="payoff-v4-5-2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -1064,6 +1064,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{position:relative} 
 .mb-sw{display:flex;align-items:center;gap:4px;margin-top:10px}.mb-sw .chips{flex:1;margin:0;justify-content:center;flex-wrap:wrap}
 .mb-sw [data-mbs="-1"] .ico{transform:rotate(180deg)}
 .mb-sw .chip-btn{min-height:44px;padding:0 10px}
+.warnline .lnk{min-height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center;padding:12px 14px;box-sizing:border-box}
 .mb-tot{margin:2px 2px 0;font-size:14px}.mb-all{margin-top:14px;font-size:16px}
 .mb-row{border:1px solid var(--line);border-radius:14px;padding:2px 2px 2px 8px;position:relative}.mb-row.early{border-style:dashed}
 .mb-row::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:4px;background:var(--p-st,var(--line2))}
@@ -3508,7 +3509,7 @@ function renderWhatIf(){
   if(c&&!c.invalid){
     if(c.def.kind==='min')note='Minimums only: each debt gets its minimum and nothing more.';
     else if(c.never)note='';
-    else{var sp=C.money-c.payment;note='Your money covers the <b>'+esc(c.label.toLowerCase().replace('your pace: ',''))+'</b> plan: '+money0(Math.ceil(c.payment))+' a month'+(sp>=1?', '+money0(sp)+' to spare.':'.');}
+    else{var sp=cmpFit(c).spare;note='Your money covers the <b>'+esc(c.label.toLowerCase().replace('your pace: ',''))+'</b> plan: '+money0(displayPayment(c))+' a month'+(sp>=1?', '+money0(sp)+' to spare.':'.');}
   }
   $('wiNote').innerHTML=note;
   $('wiEst').hidden=!(data.income.rentEst||s.payEst||data.income.partnerEst);
@@ -3560,9 +3561,10 @@ function dfDate(sc){
   C.planInfo.forEach(function(p){var pr=sc.sim.per[p.id];if(!pr||!pr.payoff)return;var d=dueDate(mini,pr.payoff,p.dueDay);if(!best||d>best)best=d;});
   return best;
 }
+function displayPayment(sc){return Math.ceil(sc.payment-1e-9);}
 function cmpFit(sc){
   /* real money for cards + loans (what Today, Money and the Plan banner use), rounded once like shortAmt, so every "short" figure matches. The what-if sliders snap to the chosen plan, so they never count as money you have. */
-  var need=Math.ceil(sc.payment-1e-9),have=availR(C.cash),gap=need-have;
+  var need=displayPayment(sc),have=availR(C.cash),gap=need-have;
   if(gap<=0)return {ok:true,spare:have-need};
   var perHr=otNetPerHr()*pym(),hrs=perHr>0?Math.ceil(gap/perHr*2-1e-9)/2:null;
   return {ok:false,gap:gap,hrs:(hrs!==null&&hrs<=40)?hrs:null};
@@ -7066,6 +7068,22 @@ function calTotals(items){
 }
 function calRange(S,E,opts){var items=calItems(S,E,opts);return {items:items,tot:calTotals(items)};}
 function leftOffBills(){return data.bills.filter(function(b){return !billDated(b);});}
+function payLoggedOn(it){
+  var s='';
+  try{if(it&&it.p46&&it.p46.last)s=it.p46.last;}catch(e){}
+  if(!s&&it&&it.debt&&(it.kind==='debt'||it.kind==='fixed')&&typeof v438p46Eval==='function'){
+    try{var q=v438p46Eval(it.debt,it.date,it.kind==='fixed'?it.amt:0);if(q&&q.last)s=q.last;}catch(e){}
+  }
+  if(!s&&it){try{s=(PD().paidAt||{})[it.okey]||'';}catch(e){}}
+  var d=s?parseISO(String(s).slice(0,10)):null;
+  return d?dS(d):'';
+}
+function missingDueDays(n,where){
+  var one=n===1;
+  var msg=plural(n,'bill')+' '+(one?'has':'have')+' no due day yet. Add one so '+(one?'it shows':'they show')+' on the Calendar.';
+  var btn='<button type="button" class="lnk" '+(where==='bills'?'data-calgo data-calsetup':'data-calsetup')+'>Add a due day</button>';
+  return '<p class="small warnline" role="note"'+(where==='periods'?' id="ppLeftOff"':'')+'>'+msg+' '+btn+'</p>';
+}
 /* pay periods: each paycheck covers the days until the next one */
 
 /* bills by month on Accounts: bills + fixed payments, each occurrence with its own paid mark */
@@ -7130,7 +7148,7 @@ function renderCalRange(rS,rE){
   if(t.income>0)h+='<p class="small">After everything due, '+(t.income-t.due>=0?'<b>'+money0(t.income-t.due)+'</b> is left from what comes in.':'what’s due is <b>'+money0(t.due-t.income)+' more</b> than what comes in in these days.')+'</p>';
   var by=Object.keys(t.by).map(function(k){return t.by[k];}).sort(function(a,b){return b.amt-a.amt;});
   h+='<details class="calby"'+(by.length<=6?' open':'')+'><summary>By item ('+by.length+')</summary><ul class="cf">'+by.map(function(b){return '<li><span>'+esc(b.name)+(b.n>1?' ×'+b.n:'')+'<small class="muted"> · '+esc(CAL_GLAB[b.grp]||'')+(b.est?' · estimate':'')+'</small></span><span class="v num">'+money0(b.amt)+(b.paid>=b.amt-0.005&&b.amt>0?' <small>paid</small>':(b.paid>0?' <small>'+money0(b.paid)+' paid</small>':''))+'</span></li>';}).join('')+'</ul></details>';
-  var lo=leftOffBills().length;if(lo)h+='<p class="small warnline" role="note">'+plural(lo,'bill')+' left off until '+(lo===1?'it has':'they have')+' a due day. <button type="button" class="lnk" data-calsetup>Add due days</button></p>';
+  var lo=leftOffBills().length;if(lo)h+=missingDueDays(lo,'calendar');
   h+=filtersHtml();
   h+='<p class="small muted">Card and loan payments come from your payoff plan. Ones due earlier this month count as already paid unless you mark them not paid. Overtime, side income and one-time money count only once received.</p>';
   $('calRange').innerHTML=h;
@@ -7267,8 +7285,10 @@ var MB={mode:'this',off:0};
 function mbRow(it,early){
   var sd=v41Due(it.date,it.paid);   /* V41-12: status word + colored edge, no icons */
   var sub=(early?'Next due · counts in '+it.date.toLocaleDateString('en-US',{month:'long'})+' · ':'')+(it.kind==='debt'?(it.extra?'Card/loan payment · plan':'Card/loan payment · minimum')+(it.past?' · earlier this month':''):(it.kind==='fixed'?'Fixed payment':CAL_GLAB[it.grp]))+(it.est?' · estimate':'')+(it.guessDay?' · estimated day':'')+(it.moved?' · moved from the '+ord(it.day)+' (short month)':'');
-  var when=sd.st==='plain'?'':esc(dS(it.date))+' · ';
-  return '<li class="mb-row'+(it.paid?' paid':'')+(early?' early':'')+'" data-state="'+sd.st+'"><button type="button" class="ci-b" data-mbpaid="'+esc(it.okey)+'" aria-pressed="'+(!!it.paid)+'" aria-label="'+esc(it.name+', due '+dS(it.date)+', '+money0(it.amt)+(it.paid?', paid. Tap to mark not paid':', not paid. Tap to mark paid'))+'"><span class="ci-t"><b>'+esc(it.name)+'</b><span class="small">'+v41Pill(sd.st,sd.word)+' '+when+esc(sub)+'<span class="num ci-a">'+money0(it.amt)+'</span></span></span></button></li>';
+  var logged=!early&&it.paid?payLoggedOn(it):'';
+  var when=logged?esc(logged)+' · due '+esc(dS(it.date))+' · ':(sd.st==='plain'?'':esc(dS(it.date))+' · ');
+  var ariaWhen=logged?'paid '+logged+', due '+dS(it.date):'due '+dS(it.date);
+  return '<li class="mb-row'+(it.paid?' paid':'')+(early?' early':'')+'" data-state="'+sd.st+'"><button type="button" class="ci-b" data-mbpaid="'+esc(it.okey)+'" aria-pressed="'+(!!it.paid)+'" aria-label="'+esc(it.name+', '+ariaWhen+', '+money0(it.amt)+(it.paid?', paid. Tap to mark not paid':', not paid. Tap to mark paid'))+'"><span class="ci-t"><b>'+esc(it.name)+'</b><span class="small">'+v41Pill(sd.st,sd.word)+' '+when+esc(sub)+'<span class="num ci-a">'+money0(it.amt)+'</span></span></span></button></li>';
 }
 var _renderMoney31=renderMoney;
 renderMoney=function(){
@@ -7344,7 +7364,7 @@ function renderPeriods(){
   if(!ps.length){box.innerHTML='<h2>Pay periods</h2><p class="muted" style="margin-top:6px">Add your take-home per check and your next payday to see what each check has to cover.</p><div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-edit="payOne">Add your pay</button></div>';return;}
   var lo=leftOffBills().length,loTxt=lo?plural(lo,'bill')+' without a due day':'';
   var h='<h2>Pay periods</h2><p class="small muted">Each check and everything due from that payday to the next one.</p>';
-  if(lo)h+='<p class="small warnline" role="note" id="ppLeftOff">'+plural(lo,'bill')+' left off until '+(lo===1?'it has':'they have')+' a due day, so these totals leave '+(lo===1?'it':'them')+' out. <button type="button" class="lnk" data-calsetup>Add due days</button></p>';
+  if(lo)h+=missingDueDays(lo,'periods');
   h+='<ul class="pps">'+ps.map(function(p){
     var flag=p.tight?'<span class="badge2 bad">Tight: due is more than comes in</span>':(p.close?'<span class="badge2 warn">Close: 90% or more of this check</span>':'<span class="badge2 ok">'+(lo?'Covered, not counting '+esc(loTxt):'Covered')+'</span>');
     var rows='<li><span>Coming in</span><span class="v num">'+money0(p.income)+'</span></li>';
@@ -7373,7 +7393,8 @@ function renderBillMonths(){
     var un=rows.filter(function(r){return !r.it.paid;}),pd=rows.filter(function(r){return r.it.paid;});
     un.sort(function(a,b){return a.it.date-b.it.date;});pd.sort(function(a,b){return a.it.date-b.it.date;});
     var pdSum=pd.reduce(function(t,r){return t+(r.early?0:r.it.amt);},0);
-    h+='<section class="mb-sec" aria-labelledby="mb-'+ym+'"><h3 class="mh" id="mb-'+ym+'"><span>'+esc(dMY(S))+'</span></h3><p class="mb-tot num" data-mbtot="'+ym+'"><span class="nw">Left this month <b>'+money0(mb.left)+'</b></span> · <span class="nw">Paid '+money0(mb.paid)+'</span> · <span class="nw">Total '+money0(mb.total)+'</span></p><ul class="mb-list">';
+    var monthName=S.toLocaleDateString('en-US',{month:'long'});
+    h+='<section class="mb-sec" aria-labelledby="mb-'+ym+'"><h3 class="mh" id="mb-'+ym+'"><span>'+esc(dMY(S))+'</span></h3><p class="mb-tot num" data-mbtot="'+ym+'"><span class="nw">Left in '+esc(monthName)+' <b>'+money0(mb.left)+'</b></span> · <span class="nw">Paid '+money0(mb.paid)+'</span> · <span class="nw">Total '+money0(mb.total)+'</span></p><ul class="mb-list">';
     h+=un.map(function(r){return mbRow(r.it,r.early);}).join('');
     if(!rows.length)h+='<li class="muted small">No dated bills this month.</li>';
     else if(!un.length)h+='<li class="muted small mb-done">Everything this month is paid.</li>';
@@ -7383,7 +7404,7 @@ function renderBillMonths(){
     h+='</section>';
   });
   if(MB.mode==='both')h+='<p class="mb-all num">Left to pay in both months: <b id="mbAll">'+money0(allLeft)+'</b></p>';
-  var lo=leftOffBills().length;if(lo)h+='<p class="small warnline" role="note">'+plural(lo,'bill')+' need'+(lo===1?'s':'')+' a due day before '+(lo===1?'it shows':'they show')+' here. <button type="button" class="lnk" data-calgo data-calsetup>Add due days on Calendar</button></p>';
+  var lo=leftOffBills().length;if(lo)h+=missingDueDays(lo,'bills');
   box.innerHTML=h;
   box.querySelectorAll('details.mb-paid').forEach(function(d){d.addEventListener('toggle',function(){MB.po[d.dataset.mbpg]=d.open;});});
 }
@@ -11750,7 +11771,7 @@ renderPeriods=function(){
   var P=pdBuild(),lo=leftOffBills().length;
   var h='<h2>Pay periods</h2><p class="small muted">Each check and what it has to cover, counted the same way as Today: bills, minimums, and each check’s share of set-asides.</p>';
   if(data.income.partnerOn&&data.income.partnerCheck>0&&!CALD().pAnchor)h+='<p class="small warnline" role="note" id="ppPartnerAsk">Partner’s pay isn’t counted yet: add their next payday. <button type="button" class="lnk" data-calpanchor>Add partner’s payday</button></p>';
-  if(lo)h+='<p class="small warnline" role="note" id="ppLeftOff">'+plural(lo,'bill')+' left off until '+(lo===1?'it has':'they have')+' a due day. <button type="button" class="lnk" data-calsetup>Add due days</button></p>';
+  if(lo)h+=missingDueDays(lo,'periods');
   h+='<ul class="pps" id="v39Pps">'+rows.map(function(r,i){
     var neg=function(c){return Math.round(c)>0?'−'+pdM(c):pdM(0);};var sh=r.inToday?r.short:Math.max(0,-r.left),tight=sh>0,close=!tight&&r.check>0&&r.step1>=0.9*r.check&&r.step1>0,held=r.inToday&&r.left<0?(-r.left)-r.short:0;
     var nm=v39PeriodName(r);
@@ -11876,7 +11897,7 @@ renderPlan=function(){
   return r;
 };
 /* ---------- F4: one number, one rounding: the pace the plan really pays (rounded up to the dollar) is what every screen calls "a month to cards and loans" ---------- */
-function v39Pace(){var c=C&&C.cur;return c&&c.payment>0&&!c.never?Math.ceil(c.payment-1e-9):null;}
+function v39Pace(){var c=C&&C.cur;return c&&c.payment>0&&!c.never?displayPayment(c):null;}
 var _countTo39=countTo;
 countTo=function(el,key,val,fmt){
   if(key==='wi'){var p=v39Pace();if(p!=null&&C.cur&&C.cur.payment<=C.money+0.005)val=p;}
@@ -11884,7 +11905,8 @@ countTo=function(el,key,val,fmt){
 };
 function v39FixWi(){
   try{var p=v39Pace(),b=$('wiBreak');if(!b)return;var sl=data.settings.sl,perHr=otNetPerHr(),otMo=sl.ot*perHr*pym(),cash=C.cash;
-    b.textContent='The plan uses your regular pay: '+money0(C.money)+' a month available'+(p!=null&&C.cur.payment<=C.money+0.005?', and pays '+money0(p)+' a month'+(C.money-p>=1?'; '+money0(Math.floor(C.money-p))+' stays with you.':'.'):'.')+((otMo>0||sl.extra>0)?' Overtime ('+money0(otMo)+') and extra ('+money0(sl.extra)+') don’t move your date; they show as bonus lines.':'');
+    var room=p!=null?cmpFit(C.cur).spare:0;
+    b.textContent='The plan uses your regular pay: '+money0(cash.avail)+' a month available'+(p!=null&&C.cur.payment<=C.money+0.005?', and pays '+money0(p)+' a month'+(room>=1?'; '+money0(room)+' stays with you.':'.'):'.')+((otMo>0||sl.extra>0)?' Overtime ('+money0(otMo)+') and extra ('+money0(sl.extra)+') don’t move your date; they show as bonus lines.':'');
     var wl=$('v39WiBonus');if(wl)wl.remove();var wh=v39BonusLine('ot','v39WiOt')+v39BonusLine('extra','v39WiEx');if(wh)b.insertAdjacentHTML('afterend','<div id="v39WiBonus">'+wh+'</div>');
     var lab=document.querySelector('label[for=slRent]');if(lab)lab.textContent='Side income toward debt (bonus, not in the plan)';
   }catch(e){}
@@ -13452,24 +13474,28 @@ liveWhatIf=function(){var r=_liveWhatIf392.apply(this,arguments);try{v392CoverDa
   function billsKeyAndLines() {
     var host = document.getElementById('billMonths');
     if (!host) return;
-    if (!host.querySelector('.v4-bills-key')) {
-      var text = host.innerText || '';
-      var tot = text.match(/Total\s+(\$[\d,]+(?:\.\d+)?)/i);
-      var left = text.match(/Left this month\s+(\$[\d,]+(?:\.\d+)?)/i);
-      var month = text.match(/((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/);
-      if (tot || left) {
-        var key = document.createElement('div');
+    var line = host.querySelector('.mb-sec .mb-tot');
+    var text = line ? line.innerText : '';
+    var tot = text.match(/Total\s+(\$[\d,]+(?:\.\d+)?)/i);
+    var named = text.match(/Left in ([A-Za-z]+)/);
+    var left = text.match(/Left (?:this month|in [A-Za-z]+)\s+(\$[\d,]+(?:\.\d+)?)/i);
+    var monthEl = line && line.closest('.mb-sec') ? line.closest('.mb-sec').querySelector('h3') : null;
+    var month = monthEl ? monthEl.textContent.match(/((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/) : null;
+    if (tot || left) {
+      var key = host.querySelector('.v4-bills-key');
+      if (!key) {
+        key = document.createElement('div');
         key.className = 'v4-bills-key';
-        var amt = (left && left[1]) ? left[1] : (tot ? tot[1] : '');
-        var lab = left ? 'Left to pay this month' : 'Bills this month';
-        if (month) lab += ' · ' + month[1];
         key.innerHTML = '<div class="lab"></div><div class="hero-n num"></div>';
-        key.querySelector('.lab').textContent = lab;
-        key.querySelector('.hero-n').textContent = amt;
         var h = host.querySelector('h2, .hd, .lbl');
         if (h) h.insertAdjacentElement('afterend', key);
         else host.insertBefore(key, host.firstChild);
       }
+      var amt = (left && left[1]) ? left[1] : (tot ? tot[1] : '');
+      var lab = named ? ('Left in ' + named[1]) : (left ? 'Left to pay this month' : 'Bills this month');
+      if (!named && month) lab += ' · ' + month[1];
+      key.querySelector('.lab').textContent = lab;
+      key.querySelector('.hero-n').textContent = amt;
     }
     /* Amount sits on the same line as the due day. */
     host.querySelectorAll('.mb-row .ci-b').forEach(function (btn) {
@@ -13691,7 +13717,7 @@ liveWhatIf=function(){var r=_liveWhatIf392.apply(this,arguments);try{v392CoverDa
 
   function hook() {
     if (window.__v4hooked) return;
-    var names = ['renderAll', 'renderTab', 'renderPayCard', 'renderRing', 'renderDebts', 'renderCal', 'deskSync', 'openDebt', 'openSheet', 'renderStep', 'renderOnb', 'pdHtml', 'v39TodayCard'];
+    var names = ['renderAll', 'renderTab', 'renderPayCard', 'renderRing', 'renderDebts', 'renderCal', 'renderBillMonths', 'deskSync', 'openDebt', 'openSheet', 'renderStep', 'renderOnb', 'pdHtml', 'v39TodayCard'];
     names.forEach(function (n) {
       var orig = window[n];
       if (typeof orig !== 'function') return;
@@ -14614,7 +14640,7 @@ function v438Df20Words(){
   /* 3. Plan card line under "Debt-free by …" */
   var vl=$('v38Last');
   if(vl&&!vl.dataset.df20w){var m2=/^(\d+) months? from [A-Z][a-z]{2} \d{4} · last payoff: /.exec(vl.textContent.trim());
-    if(m2&&planMo){vl.innerHTML='<span class="v438df20l1">Plan debts paid off in '+m2[1]+(m2[1]==='1'?' month':' months')+'</span><br><span class="v438df20l2">('+planMo+') · '+lw+' paid off '+loanMo+'</span>';vl.dataset.df20w='1';}}
+    if(m2&&planMo){vl.innerHTML='<span class="v438df20l1">Debts in your plan will be paid off in '+m2[1]+(m2[1]==='1'?' month':' months')+'</span><br><span class="v438df20l2">('+planMo+') · '+lw+' paid off '+loanMo+'</span>';vl.dataset.df20w='1';}}
   /* 4. Plan timeline: "Paid off Mar 2027 · last one, debt-free" */
   document.querySelectorAll('#v38Bars .tlc').forEach(function(e){
     if(!/ · last one, debt-free\s*$/.test(e.textContent))return;
@@ -14828,7 +14854,7 @@ function v438FixChartSr9d(){
   ['chartText','chDesc'].forEach(function(id){var el=$(id);if(!el)return;
     var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){
       var m=/Your pace: (\d+) months?: debt-free ([A-Z][a-z]{2} \d{4})/.exec(n.nodeValue);
-      if(m&&m[2]===loanMo)n.nodeValue=n.nodeValue.replace(m[0],'Your pace: plan debts paid off in '+m[1]+(m[1]==='1'?' month':' months')+' ('+planMo+') · debt-free '+loanMo);}});
+      if(m&&m[2]===loanMo)n.nodeValue=n.nodeValue.replace(m[0],'Your pace: debts in your plan will be paid off in '+m[1]+(m[1]==='1'?' month':' months')+' ('+planMo+') · debt-free '+loanMo);}});
 }
 var _post438r9d=v438Post;v438Post=function(){var r=_post438r9d.apply(this,arguments);if(!V438_FLIP)try{v438FixChartSr9d();}catch(e){}return r;};
 /* ===== V4.3.8 round 9d END ===== */
@@ -16542,7 +16568,7 @@ renderCalRange = function(rS, rE){
       var dated=cur&&!cur.invalid&&!cur.never&&df&&df.date;
       title=dated?('Debt-free by '+dMY(df.date)):(cur&&cur.never?'No payoff date yet at this pace':'Your payoff plan');
       if(cur&&cur.payment){
-        var payMo=Math.ceil(cur.payment),room=Math.round(avail)-payMo;
+        var payMo=displayPayment(cur),room=cmpFit(cur).spare;
         subTxt=money0(payMo)+'/mo to cards & loans'+(room>=1?' · '+money0(room)+'/mo breathing room':'');
       }else{
         subTxt=money0(avail)+'/mo left for debt';
@@ -16762,8 +16788,8 @@ renderCalRange = function(rS, rE){
               bf.push('everyday spending (groceries, gas)');
               bf.push('your cushion');
               if(o>0.004)bf.push('the plan’s optional extra');
-              var shortTxt=sh.length===1?'the '+esc(dS(sh[0].D))+' check is still '+pdM(sh[0].c)+' short':sh.length+' checks are still short';
-              p.innerHTML='<b>Not spare cash:</b> in these dates alone, '+money0(t.income-t.due)+' more comes in than is due. That’s only this month’s timing, before next month’s bills. It still has to cover '+bf.slice(0,-1).join(', ')+' and '+bf[bf.length-1]+', and '+shortTxt+'. '+tail;
+              var cover=bf.slice(0,-1).join(', ')+' and '+bf[bf.length-1];
+              p.innerHTML='<b>Not spare cash.</b> '+money0(t.income-t.due)+' more comes in than is due in these dates. That’s this month’s timing, before '+cover+'. '+tail;
               p.setAttribute('data-v451','c64');
             }
           }
@@ -16775,6 +16801,8 @@ renderCalRange = function(rS, rE){
 
   /* ---------- #65: "Plan debts" -> "debts in your plan" everywhere it is shown or read aloud ---------- */
   var RX=[
+    [/\bPlan debts paid off in\b/g,'Debts in your plan will be paid off in'],
+    [/\bplan debts paid off in\b/g,'debts in your plan will be paid off in'],
     [/\bin plan debts paid off\b/g,'paid off on debts in your plan'],
     [/\buntil plan debts paid off\b/g,'until the debts in your plan are paid off'],
     [/\bof your plan debts are paid off\b/g,'of the debts in your plan are paid off'],
@@ -16842,7 +16870,7 @@ renderCalRange = function(rS, rE){
         var tot=0;try{planList().forEach(function(d){tot+=Math.max(0,+d.balance||0);});}catch(e){}
         var already=sub&&/left over after bills/.test(sub.textContent);
         if(cash&&cur&&!cur.invalid&&cur.payment>0&&avail>=0&&tot>0.005&&!already){
-          var payMo=Math.ceil(cur.payment),left=Math.round(avail),room=left-payMo;
+          var fit=cmpFit(cur),payMo=displayPayment(cur),room=fit.ok?fit.spare:0,left=payMo+room;
           if(room>=1)txt='Of the '+money0(left)+'/mo left for debt, '+money0(payMo)+'/mo goes to cards & loans and '+money0(room)+'/mo is left over (not assigned to a debt).';
         }
       }catch(e){}
@@ -16917,10 +16945,12 @@ renderCalRange = function(rS, rE){
         var small=li.querySelector('.ci-t .small'),pl=small&&small.querySelector('.p-pill');
         if(!small)return;
         var pillHtml=pl?pl.outerHTML:'';
-        small.innerHTML=pillHtml+' '+esc(dS(it.date))+' · '+esc(desc)+'<span class="num ci-a">'+money0(q.sum)+'</span>';
+        var payOn=q.last?dS(parseISO(q.last)):'';
+        var when=payOn?payOn+' · due '+dS(it.date):dS(it.date);
+        small.innerHTML=pillHtml+' '+esc(when)+' · '+esc(desc)+'<span class="num ci-a">'+money0(q.sum)+'</span>';
         var pl2=small.querySelector('.p-pill');if(pl2)pl2.textContent=pill;
         li.classList.remove('v441-auto');li.setAttribute('data-v451','c69');
-        bt.setAttribute('aria-label',it.name+', due '+dS(it.date)+', '+money0(q.sum)+' logged this month, '+(q.covered?'minimum paid':'part of the minimum paid, '+money0(q.rem)+' minimum still to pay')+(extra>0.5?', '+money0(extra)+' optional extra still to go, not due':'')+'. Tap to mark not paid');
+        bt.setAttribute('aria-label',it.name+', '+(payOn?'paid '+payOn+', ':'')+'due '+dS(it.date)+', '+money0(q.sum)+' logged this month, '+(q.covered?'minimum paid':'part of the minimum paid, '+money0(q.rem)+' minimum still to pay')+(extra>0.5?', '+money0(extra)+' optional extra still to go, not due':'')+'. Tap to mark not paid');
         dLog+=q.sum;dEar-=oldAmt;dTot+=q.sum-oldAmt;changed=true;
       });
       if(!changed)return;

@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-4-1">
+<meta name="payoff-build" content="payoff-v4-4-2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -15867,6 +15867,400 @@ v441css('c1440','@media (min-width:1280px){'+
   '#tab-today>#rentCard,#tab-today>#insight,#tab-plan>#v38Order,#tab-plan>#v38Tl,#tab-money>#actCard,#tab-money>#winsCard,#tab-money>#v39AccAct,#tab-money>.accjump{align-self:stretch!important}}'+
   '@media (min-width:1024px){body{box-sizing:border-box;max-width:100%}}');
 /* ===== V4.4.1 c1440 END ===== */
+
+/* ===== V4.4.2 BEGIN (#36, #42, #53, #54, #55, #60, #61, #62; approved by Mike "all yes", Payoff App Team Dec 12 2026 8:52 PM ET) =====
+   All changes live in this UI/wording patch layer with per-item switches (window.PAYOFF_V442).
+   Locked math files (engine.js, app.js, tax-withholding.js) and pinned functions (sampleData, loadSample, pdPlanPace) are UNTOUCHED.
+   Held items (#56, Budget tab merge) are NOT included. */
+window.PAYOFF_V442 = Object.assign({
+  c36: true,
+  c42: true,
+  c53: true,
+  c54: true,
+  c55: true,
+  c60: true,
+  c61: true,
+  c62: true
+}, window.PAYOFF_V442 || {});
+function v442on(k){ return !window.PAYOFF_V442 || window.PAYOFF_V442[k] !== false; }
+
+/* ----- #62: Today "Why month and this check differ" fold header >= 44px tap target + #55 callout spacing ----- */
+(function(){
+  if(!v442on('c62') && !v442on('c55')) return;
+  var st = document.createElement('style');
+  st.id = 'v442Style';
+  var css = '';
+  if(v442on('c62')) css += '.v39expl-sum{min-height:46px!important;padding:8px 0!important;box-sizing:border-box}\n';
+  if(v442on('c55')) css += '#v442CalShort{margin:10px 0 12px}\n';
+  st.textContent = css;
+  document.head.appendChild(st);
+})();
+
+/* ----- #60 helper: clean built-in "Sample ..." names to "Example ..." while respecting user-typed names (#27) ----- */
+function v442CleanSample(s){
+  if(!v442on('c60') || !s || typeof s !== 'string') return s;
+  if(!data || !data.sample) return s;
+  return s.replace(/\bSample (Store Card|Auto Loan|Visa|Mortgage)\b/g, 'Example $1');
+}
+function v442CleanNode(root){
+  if(!v442on('c60') || !root || !data || !data.sample) return;
+  try{
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while((n = tw.nextNode())){
+      var v = n.nodeValue;
+      if(v && /\bSample (Store Card|Auto Loan|Visa|Mortgage)\b/.test(v)){
+        n.nodeValue = v.replace(/\bSample (Store Card|Auto Loan|Visa|Mortgage)\b/g, 'Example $1');
+      }
+    }
+  }catch(e){}
+}
+
+/* ----- #61: Plan top banner shows debt-free when total debt hits $0 (never "Not reachable") ----- */
+var _v392Unreach442 = v392Unreach;
+v392Unreach = function(){
+  if(v442on('c61') && C && (C.debtFree || !(C.total > 0.005))) return null;
+  return _v392Unreach442.apply(this, arguments);
+};
+var _renderPlan442 = renderPlan;
+renderPlan = function(){
+  var r = _renderPlan442.apply(this, arguments);
+  if(v442on('c61') && C && (C.debtFree || !(C.total > 0.005))){
+    try{
+      var h = $('v392UnreachHint'); if(h) h.remove();
+      var s = $('v392UnSide'); if(s) s.remove();
+      var vp = $('v3Plan'), ph = vp && vp.querySelector('.ph');
+      if(ph && (/Not reachable/i.test(ph.textContent) || ph.textContent.trim() === 'Your plan')){
+        var loans = (typeof v438FixedLoans === 'function') ? v438FixedLoans() : [];
+        ph.id = '';
+        ph.textContent = loans.length ? 'All cards paid off' : 'You’re debt-free';
+      }
+    }catch(e){}
+  }
+  return r;
+};
+
+/* ----- #54: Remove "and it works" on Today whenever a paycheck shortfall is showing ----- */
+var _v39EmitToday442 = v39EmitToday;
+v39EmitToday = function(){
+  var h = _v39EmitToday442.apply(this, arguments);
+  if(v442on('c54') && typeof h === 'string'){
+    h = h.replace(/, and it works\.(?=\s*Today looks at this check alone)/g, '.');
+  }
+  return h;
+};
+
+/* ----- #36 + #60: Name the monthly payment when a card won't pay off + note raising it creates a payoff date; clean "Sample..." in #otRes & extraHtml ----- */
+function v442NeverPayParts(){
+  var out = [];
+  try{
+    var c = C && C.cur;
+    if(!c || !c.sim || !c.sim.per) return out;
+    (C.inp || []).forEach(function(d){
+      if(!(d.balance > 0.005)) return;
+      if(!c.sim.per[d.id] || !c.sim.per[d.id].never) return;
+      var mn = (d.min != null ? d.min : minOf(d, d.balance));
+      var pay = (c.level && c.pays && c.pays[d.id] != null) ? c.pays[d.id] : mn;
+      var isMin = (!c.def || c.def.kind === 'min' || pay <= mn + 0.01);
+      var amt = (typeof v441Amt === 'function') ? v441Amt(pay) : money0(pay);
+      out.push({
+        name: v442CleanSample(shortName(d.id)),
+        payLabel: amt + '/mo' + (isMin ? ' minimum' : '')
+      });
+    });
+  }catch(e){}
+  return out;
+}
+var _v441Story442 = v441Story;
+v441Story = function(hits){
+  var o = _v441Story442.apply(this, arguments);
+  if(!o) return o;
+  try{
+    if(v442on('c36') && typeof o.text === 'string' && /^Still no payoff date\./.test(o.text)){
+      var parts = v442NeverPayParts();
+      var need = (typeof v441Need === 'function') ? v441Need() : null;
+      if(parts.length === 1){
+        o.text = 'Still no payoff date. ' + parts[0].name + ' won’t get paid off on its current ' + parts[0].payLabel + ', because its interest is more than that each month. '
+          + (need ? 'Raising the monthly payment—or a one-time payment of at least ' + money0(need) + '—would give your plan a payoff date.'
+                  : 'Raising the monthly payment would give your plan a payoff date.');
+      }else if(parts.length > 1){
+        var joined = v441Join(parts.map(function(p){ return p.name + ' (' + p.payLabel + ')'; }));
+        o.text = 'Still no payoff date. ' + joined + ' won’t get paid off on their current payments, because their interest is more than what goes to them each month. '
+          + (need ? 'Raising the monthly payment—or a one-time payment of at least ' + money0(need) + '—would give your plan a payoff date.'
+                  : 'Raising the monthly payment would give your plan a payoff date.');
+      }
+    }
+    if(v442on('c60') && typeof o.text === 'string'){
+      o.text = v442CleanSample(o.text);
+    }
+  }catch(e){}
+  return o;
+};
+var _runOT442 = runOT;
+runOT = function(){
+  var r = _runOT442.apply(this, arguments);
+  try{ v442CleanNode($('otRes')); }catch(e){}
+  return r;
+};
+var _extraHtml442 = extraHtml;
+extraHtml = function(){
+  var h = _extraHtml442.apply(this, arguments);
+  return v442CleanSample(h);
+};
+
+/* ----- #42 + #53: Collapse milestone bursts into one summary pop-up, match dollar amount to percent, plain wording (no "Plan debts" jargon), only final pop-up says "That was your last debt" ----- */
+function v442GroupNouns(){
+  var pl = []; try{ pl = planList(); }catch(e){}
+  var onlyCards = pl.length > 0 && pl.every(function(d){ return d.kind === 'card'; });
+  return {
+    onlyCards: onlyCards,
+    plural: onlyCards ? 'cards' : 'debts',
+    singular: onlyCards ? 'card' : 'debt'
+  };
+}
+function v442CollapseWins(list){
+  if(!list || !list.length) return list;
+  var paidItems = [], pctItems = [], freeItem = null, extraItem = null, other = [];
+  list.forEach(function(w){
+    if(!w) return;
+    if(/^paid:/.test(w.id)) paidItems.push(w);
+    else if(/^pct:/.test(w.id)) pctItems.push(w);
+    else if(w.id === 'free') freeItem = w;
+    else if(/^extra:/.test(w.id)) extraItem = w;
+    else other.push(w);
+  });
+  var loans = []; try{ loans = v438FixedLoans(); }catch(e){}
+  var loanSum = 0; loans.forEach(function(x){ loanSum += (x.balance || 0); });
+  var loanEnd = null; try{ loanEnd = v438r9eLoanEnd(); }catch(e){}
+  var nouns = v442GroupNouns();
+  var actualPct = (typeof ringPct === 'function') ? ringPct() : Math.floor(((C && C.progress) || 0) * 100 + 1e-9);
+  var paidOfStart = (C && C.start > 0) ? (v433Paid(C.start - C.total, C.total) + ' of ' + v433Of(C.start, C.total)) : '';
+  var loanTail = loans.length
+    ? (loans.length === 1
+        ? 'Your ' + money0(loanSum) + ' loan still runs' + (loanEnd ? ' to ' + v39Mo(loanEnd) : '') + '.'
+        : 'Your ' + loans.length + ' loans (' + money0(loanSum) + ') still run' + (loanEnd ? ' to ' + v39Mo(loanEnd) : '') + '.')
+    : '';
+
+  function pctHeadline(p){
+    if(loans.length){
+      return nouns.onlyCards
+        ? (p + '% of your cards paid off')
+        : (p + '% of the debts in your plan paid off');
+    }
+    if(p === 25) return 'A quarter of your debt is gone';
+    if(p === 50) return 'Halfway: half your debt is gone';
+    if(p === 75) return 'Three quarters of your debt is gone';
+    return p + '% of your debt is gone';
+  }
+  function pctDetailLine(){
+    if(loans.length){
+      var scopeLbl = nouns.onlyCards ? 'on your cards' : 'on the debts in your plan';
+      return paidOfStart + ' ' + scopeLbl + ' paid off.' + (loanTail ? ' ' + loanTail : '');
+    }
+    return paidOfStart + ' paid off.';
+  }
+
+  /* Case A: all tracked debts/cards cleared */
+  if(freeItem){
+    var totalRollA = 0, namesA = [];
+    paidItems.forEach(function(w){
+      totalRollA += (w.roll || 0);
+      var nm = v442CleanSample((w.title || '').replace(/ is gone$/, ''));
+      if(nm) namesA.push(nm);
+    });
+    var partsA = [];
+    if(namesA.length) partsA.push('Paid off: ' + v441Join(namesA) + '.');
+    else if(!loans.length) partsA.push('Every card and loan is paid off.');
+    if(extraItem) partsA.push('Also passed $1,000 paid beyond the minimums.');
+    if(loanTail) partsA.push(loanTail);
+    var freeTitle = !loans.length
+      ? 'Debt-free on cards and loans'
+      : (nouns.onlyCards ? 'All cards paid off' : 'All debts in your plan paid off');
+    return [{
+      id: 'v442:free',
+      title: freeTitle,
+      big: '$0',
+      detail: partsA.join(' '),
+      debt: paidItems.length ? paidItems[paidItems.length - 1].debt : null,
+      roll: totalRollA
+    }];
+  }
+
+  /* Case B: one or more debts cleared (others remain) */
+  if(paidItems.length){
+    var totalRollB = 0, namesB = [];
+    paidItems.forEach(function(w){
+      totalRollB += (w.roll || 0);
+      var nm = v442CleanSample((w.title || '').replace(/ is gone$/, ''));
+      if(nm) namesB.push(nm);
+    });
+    var partsB = [];
+    if(paidItems.length === 1) partsB.push(v442CleanSample(paidItems[0].detail || ''));
+    else partsB.push('Paid off: ' + v441Join(namesB) + '.');
+    if(pctItems.length && paidOfStart){
+      var pctScope = loans.length ? (nouns.onlyCards ? ' of your cards' : ' of the debts in your plan') : '';
+      partsB.push(actualPct + '%' + pctScope + ' paid off (' + paidOfStart + ').');
+    }
+    if(extraItem) partsB.push('Also passed $1,000 paid beyond the minimums.');
+    return [{
+      id: 'v442:paid',
+      title: paidItems.length === 1 ? (namesB[0] + ' is gone') : (paidItems.length + ' debts paid off'),
+      big: '$0',
+      detail: partsB.join(' '),
+      debt: paidItems[paidItems.length - 1].debt,
+      roll: totalRollB
+    }];
+  }
+
+  /* Case C: percentage milestone(s) (+/- extra:1000) */
+  if(pctItems.length){
+    var partsC = [pctDetailLine()];
+    if(extraItem) partsC.push('Also passed $1,000 paid beyond the minimums.');
+    return [{
+      id: 'v442:pct',
+      title: pctHeadline(actualPct),
+      big: actualPct + '%',
+      detail: partsC.join(' ')
+    }];
+  }
+
+  /* Case D: extra:1000 or other single milestone */
+  return list.slice(0, 1);
+}
+
+var _celebrateQueue442 = celebrateQueue;
+celebrateQueue = function(list){
+  if(!list || !list.length) return;
+  if(v442on('c53')){
+    list = v442CollapseWins(list);
+  }
+  return _celebrateQueue442.call(this, list);
+};
+
+var _celebNext442 = celebNext;
+celebNext = function(){
+  var r = _celebNext442.apply(this, arguments);
+  try{
+    var d = $('celeb');
+    if(!d) return r;
+    var nouns = v442GroupNouns();
+    var loans = []; try{ loans = v438FixedLoans(); }catch(e){}
+    var loanEnd = null; try{ loanEnd = v438r9eLoanEnd(); }catch(e){}
+    d.querySelectorAll('p').forEach(function(p){
+      var txt = p.textContent.trim();
+      var isLastLine = /^That was your last (one|plan debt|debt|card)\./.test(txt);
+      if(isLastLine){
+        /* #42: only the final pop-up in the queue may say "That was your last..." */
+        if(v442on('c42') && celebQ && celebQ.length > 0){
+          p.remove();
+          return;
+        }
+        /* #42 + #53: plain wording, no "plan debt" jargon */
+        if(v442on('c42') || v442on('c53')){
+          var m = /Keep the (\$[\d,]+) a month for yourself or savings\.$/.exec(txt);
+          var keep = m ? (' Keep the ' + m[1] + ' a month for yourself or savings.') : '';
+          if(loans.length){
+            var lastWhat = nouns.onlyCards ? 'card' : 'one in your plan';
+            var still = loanEnd
+              ? (' Your ' + (loans.length > 1 ? loans.length + ' loans still run' : 'loan still runs') + ' to ' + v39Mo(loanEnd) + '.')
+              : (' Your ' + (loans.length > 1 ? loans.length + ' fixed loans are' : 'fixed loan is') + ' still open.');
+            p.textContent = 'That was your last ' + lastWhat + '.' + still + keep;
+          }else{
+            p.textContent = 'That was your last debt.' + keep;
+          }
+        }
+      }else if(v442on('c53') && /\b[Pp]lan debts?\b/.test(txt)){
+        p.textContent = txt.replace(/\bPlan debts\b/g, nouns.plural.charAt(0).toUpperCase() + nouns.plural.slice(1))
+                           .replace(/\bplan debts\b/g, nouns.plural)
+                           .replace(/\bplan debt\b/g, nouns.singular);
+      }
+    });
+    var ct = $('celT');
+    if(v442on('c53') && ct && /\b[Pp]lan debts?\b/.test(ct.textContent)){
+      ct.textContent = ct.textContent.replace(/\bPlan debts\b/g, 'All ' + nouns.plural)
+                                     .replace(/\bplan debts\b/g, nouns.plural)
+                                     .replace(/\bplan debt\b/g, nouns.singular);
+    }
+    v442CleanNode(d);
+  }catch(e){}
+  return r;
+};
+
+/* ----- #55: Calendar "Rest of month" leads with shortfall warning & notes next-month bills a late-month check must cover ----- */
+function v442NextPeriodBills(rS, rE, P){
+  if(!P || !rS || !rE) return null;
+  try{
+    var checks = [];
+    if(P.D && P.D2) checks.push({ D: P.D, e: P.D2 });
+    (P.later || []).forEach(function(x, k){
+      var e = x.D2 || ((P.later[k + 1] || {}).D) || addDays(x.D, 14);
+      if(x.D && e) checks.push({ D: x.D, e: e });
+    });
+    var best = null;
+    checks.forEach(function(ch){
+      if(ch.D >= rS && ch.D < rE && ch.e > rE){
+        var q = calRange(rE, ch.e);
+        var due = q && q.tot ? q.tot.due : 0;
+        if(due > 0.005) best = { D: ch.D, e: ch.e, due: due };
+      }
+    });
+    return best;
+  }catch(e){ return null; }
+}
+
+var _renderCalRange442 = renderCalRange;
+renderCalRange = function(rS, rE){
+  var r = _renderCalRange442.apply(this, arguments);
+  if(!v442on('c55') || !rS || !rE) return r;
+  try{
+    var P = null; try{ P = pdBuild(); }catch(e){}
+    if(!P) return r;
+    var sh = (typeof v440ShortChecks === 'function') ? v440ShortChecks(rS, rE, P) : [];
+    var nxt = v442NextPeriodBills(rS, rE, P);
+    var endLbl = esc(dS(addDays(rE, -1)));
+    var prev = $('v442CalShort'); if(prev) prev.remove();
+
+    if(sh.length){
+      var head = sh.length === 1
+        ? '<b>Heads up:</b> the ' + esc(dS(sh[0].D)) + ' check is <b>' + pdM(sh[0].c) + ' short</b>.'
+        : '<b>Heads up:</b> ' + sh.length + ' checks in these days are short: ' + sh.map(function(x){ return esc(dS(x.D)) + ' (' + pdM(x.c) + ')'; }).join(', ') + '.';
+      var extra = nxt
+        ? ' The ' + esc(dS(nxt.D)) + ' check also has to cover <b>' + money0(nxt.due) + '</b> due after ' + endLbl + ' (before ' + esc(dS(nxt.e)) + '), which isn’t in this date range.'
+        : '';
+      var box = document.createElement('div');
+      box.className = 'pd-tight';
+      box.id = 'v442CalShort';
+      box.setAttribute('role', 'note');
+      box.innerHTML = head + extra;
+      var rg = document.querySelector('#calRange .calrg');
+      if(rg) rg.insertAdjacentElement('afterend', box);
+
+      var p = $('v440Left');
+      if(p){
+        var q = calRange(rS, rE), t = q.tot, o = 0;
+        if(typeof v439on === 'function' && v439on()) q.items.forEach(function(it){ if(it.optExtra > 0.004 && !it.hidden && !it.paid) o += it.optExtra; });
+        var tail = P.r ? 'Today shows <b>' + pdM(Math.max(0, P.r.free)) + '</b> free to spend from your ' + esc(dS(P.D)) + ' check.' : 'Today shows what’s free to spend.';
+        if(t.income >= t.due){
+          var bf = [];
+          if(nxt) bf.push('the ' + money0(nxt.due) + ' due after ' + endLbl);
+          bf.push('everyday spending (groceries, gas)');
+          bf.push('your cushion');
+          if(o > 0.004) bf.push('the plan’s optional extra');
+          p.innerHTML = 'In these dates alone, <b>' + money0(t.income - t.due) + '</b> more comes in than is due—before ' + bf.slice(0, -1).join(', ') + ' and ' + bf[bf.length - 1] + '. ' + tail;
+        }else{
+          p.innerHTML = 'In these dates alone, <b>' + money0(t.due - t.income) + '</b> more is due than comes in. ' + tail;
+        }
+      }
+    }else if(nxt){
+      var p2 = $('v440Left');
+      if(p2 && p2.textContent.indexOf('due after ') < 0){
+        p2.innerHTML += ' Note: your ' + esc(dS(nxt.D)) + ' check also covers <b>' + money0(nxt.due) + '</b> due after ' + endLbl + '.';
+      }
+    }
+  }catch(e){}
+  return r;
+};
+/* ===== V4.4.2 END ===== */
 
 /* ===== Tabs, events, init ===== */
 function renderEmpty(t){

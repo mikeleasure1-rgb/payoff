@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-5-2">
+<meta name="payoff-build" content="payoff-v4-5-3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -3498,7 +3498,7 @@ function renderWhatIf(){
   var res='',savedM=null,savedI=null;
   if(c&&!c.invalid&&!c.never){
     var mn=C.sc.min;
-    savedM=mn&&!mn.never?mn.months-c.months:null;savedI=mn&&!mn.never?mn.interest-c.interest:null;
+    savedM=mn&&!mn.never?mn.months-c.months:null;savedI=mn&&!mn.never?Math.round(mn.interest)-Math.round(c.interest):null;
     res='<div class="stat"><div class="n" id="rDate">'+(C.df&&C.df.date?dMYs(C.df.date):'Paid off')+'</div><div class="l">debt-free</div></div>'+
         '<div class="stat"><div class="n"><span id="rMon">'+(savedM===null?'All':Math.max(0,savedM))+'</span></div><div class="l">'+(savedM===null?'minimums never finish':'months sooner than minimums')+'</div></div>'+
         '<div class="stat"><div class="n"><span id="rInt">'+(savedI===null?'—':money0(Math.max(0,savedI)))+'</span></div><div class="l">'+(savedI===null?'':'less interest than minimums')+'</div></div>';
@@ -3532,7 +3532,7 @@ function liveWhatIf(){
   var mn=C.sc.min;
   if(c&&!c.invalid&&!c.never&&$('rDate')){
     setNowText($('rDate'),C.df&&C.df.date?dMYs(C.df.date):'Paid off');
-    if(mn&&!mn.never){roll($('rMon'),Math.max(0,mn.months-c.months),function(v){return String(Math.round(v));});roll($('rInt'),Math.max(0,mn.interest-c.interest),money0);}
+    if(mn&&!mn.never){roll($('rMon'),Math.max(0,mn.months-c.months),function(v){return String(Math.round(v));});roll($('rInt'),Math.max(0,Math.round(mn.interest)-Math.round(c.interest)),money0);}
   }else renderWhatIf();
 }
 function renderPresets(){
@@ -3643,7 +3643,7 @@ function planNote(c){
   if(c.def.kind==='amount')return 'Pays the full amount monthly and rolls freed-up payments into the next debt.';
   var h='Each debt gets its own level payment and ends in exactly '+c.N+' months.';
   if(c.bound&&c.bound.length)h+=' '+c.bound.map(shortName).join(' and ')+(c.bound.length>1?' have':' has')+' a bigger minimum, so '+(c.bound.length>1?'they finish':'it finishes')+' sooner.';
-  var ms=c.months-c.roll.months,sv=c.interest-c.roll.interest;
+  var ms=c.months-c.roll.months,sv=Math.round(c.interest)-Math.round(c.roll.interest);
   if(!c.never&&(ms>0||sv>=1))h+=' <b>Option:</b> keep paying '+money0(Math.ceil(c.payment))+' and roll freed-up payments forward: '+(ms>0?ms+' month'+(ms===1?'':'s')+' sooner, ':'')+money0(sv)+' less interest.';
   return h;
 }
@@ -4827,7 +4827,9 @@ function openUpdateBal(id){
 /* ----- wins: % paid bar, interest saved ----- */
 function interestSaved(){
   var mn=C.sc&&C.sc.min,c=C.cur;if(!mn||!c||mn.never||c.never||c.invalid||c.key==='min')return 0;
-  return Math.max(0,Math.round(mn.interest-c.interest));
+  /* Round each total the way the screen shows it, then subtract. $4,594 − $2,156 stays $2,438. */
+  var g=Math.round(mn.interest)-Math.round(c.interest);
+  return g>0?g:0;
 }
 function winsHead(){
   if(!hasPlan()||!(C.start>0))return '';
@@ -17170,6 +17172,849 @@ if(!data.settings.onboarded)openOnboarding(0);
 /* service worker registration and updates: see mobile.js */
 /* clear a field's error as soon as the person edits it */
 document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)return;var er=document.getElementById(el.id+'-e');if(er&&er.textContent){er.textContent='';el.removeAttribute('aria-invalid');}});
+
+/* ===== V4.5.3: chart wording, Pace tab, pace cards, and four tools that call the existing engine.
+   Locked and not edited here: engine.js, app.js, tax-withholding.js, sampleData, loadSample, pdPlanPace.
+   N1–N4 only call simulate / dfDate / dueDate. Nothing here ships to the public repo. */
+(function(){
+  if(window._V453_INIT)return;
+  window._V453_INIT=1;
+  var reopen=false,paceOn=false;
+
+  if(!document.getElementById('v453-css')){
+    var st=document.createElement('style');st.id='v453-css';
+    st.textContent=[
+      'body.v453-nav #tabs .in{grid-template-columns:repeat(4,minmax(0,1fr))!important}',
+      'body.v453-nav #tabs button{min-height:44px;padding:4px 0}',
+      'body.v453-nav #tabs button span{font-size:12px;white-space:nowrap}',
+      '@media (min-width:1024px){body.v453-nav #tabs .in{grid-template-columns:minmax(0,1fr)!important}body.v453-nav #tabs button span{font-size:17px;white-space:normal}body.v453-nav .savewrap,body.v453-nav .savebar{min-width:0;max-width:100%}body.v453-nav .savebar .sv-t{white-space:normal}}',
+      '#tab-pace>.sh,#tab-pace>#v453PaceBody,#tab-pace>#v453PaceEmpty,#cmpCard>.v453-full{grid-column:1/-1}',
+      '#chartBox{max-width:100%;min-width:0;overflow:hidden}#chartBox svg{width:100%;height:220px;display:block;overflow:hidden}',
+      '.v453-ticks{font-size:12px;line-height:1.45;margin:4px 0 0;overflow-wrap:anywhere}',
+      '.v453-stmt>div{min-width:0;overflow-wrap:anywhere}',
+      '#v453PlanKeep,#tab-pace,#tab-pace>.sh{min-width:0;max-width:100%}',
+      '#tab-plan>#v453PlanKeep{grid-column:1/-1}',
+      'button.ns,.ns{min-width:44px!important;min-height:44px!important}',
+      'button.gl{box-sizing:border-box;min-width:44px!important;min-height:44px!important;padding:13px 12px!important}',
+      '#payMode.seg button,#cmpMode.seg button,#v453Set .seg button{white-space:normal!important;overflow-wrap:anywhere;box-sizing:border-box;min-height:48px!important;height:auto;line-height:1.25;padding:10px;min-width:0;max-width:100%}',
+      '@media (max-width:430px){#payMode.seg,#cmpMode.seg,#v453Set .seg{grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;min-width:0}}',
+      'input[type=month]{min-height:44px;font-size:16px;max-width:100%}',
+      '.v453-ask{margin:8px 0 10px}.v453-ask p{margin:0 0 8px;font-weight:750}',
+      '.v453-ask .btns{display:grid;gap:8px}.v453-ask button,.v453-use,.v453-tools button,.v453-tools input,#v453Set button,#v453Set input{min-height:44px}',
+      '.v453-ask .v453-later{min-height:44px;display:inline-flex;align-items:center}',
+      '.v453-head{font-size:18px;font-weight:750;line-height:1.35;margin:4px 0 8px}',
+      '.v453-change{min-height:44px;display:inline-flex;align-items:center;font-weight:650}',
+      '.v453-stmt{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.25fr);gap:6px 8px;width:100%;margin:8px 0;font-size:13px;line-height:1.35}',
+      '.v453-stmt .v453-h{font-size:12px;font-weight:700;color:var(--muted)}',
+      '.v453-stmt.sooner .c-date,.v453-stmt.interest .c-int{font-weight:800}',
+      '.v453-note{font-size:13px;line-height:1.4;margin:6px 0;overflow-wrap:anywhere}',
+      '.v453-name{font-weight:750;font-size:16px;display:block}',
+      '.v453-date{display:block;font-size:22px;font-weight:800;line-height:1.15;margin:4px 0}',
+      '.v453-pay{display:block;font-size:15px;margin:2px 0}',
+      '.v453-int{display:block;font-size:13px;color:var(--muted);margin:2px 0 6px}',
+      '.v453-sub{display:block;font-size:13px;line-height:1.4;margin:2px 0;overflow-wrap:anywhere}',
+      '#v453PayNote{overflow-wrap:anywhere;max-width:100%}',
+      '.cmp.v453-dim{opacity:.72}',
+      '.cmp.v453-on{box-shadow:inset 4px 0 0 var(--acc,#2563eb)}',
+      '.v453-use{width:100%;margin-top:8px}',
+      '.v453-tog{min-width:44px;min-height:44px;margin-top:8px}',
+      '.v453-tools{margin-top:14px}',
+      '.v453-tools h3{font-size:18px;margin:14px 0 6px}',
+      '.v453-tools .f input{min-height:44px;font-size:16px}',
+      '#v453Set{margin-top:16px}',
+      '.cd .ca,.cd .cm,.tmini.r32 span small,#schedWrap table,.v450-cf-k,.v450-strat-calm .v450-sc-ey,.ukey,.do-hero .lab,.rot-card .lab,.side-sum .lab{font-size:12px!important}',
+      '.df .mi,.df .mi input,#sheet .mi,#sheet .mi input,dialog .mi,dialog .mi input{min-height:44px!important;box-sizing:border-box}',
+      '.df .mi input,#sheet .mi input,dialog .mi input{min-width:44px}',
+      '@media (prefers-reduced-motion:reduce){.v453-ask button,.v453-use{transition:none}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  try{if(typeof LBL35==='object'&&LBL35)delete LBL35['Same payment every month'];}catch(e){}
+
+  function pref(){if(!V3.v453||typeof V3.v453!=='object')V3.v453={};return V3.v453;}
+  function savePref(){try{v3Save();}catch(e){}}
+  function matter(){return pref().matter==='interest'?'interest':'sooner';}
+  function cushion(){var c=pref().cushion;if(c==null||c==='')return null;c=+c;if(!isFinite(c)||c<1)return null;return Math.round(c);}
+  function askSkipped(){return !!(data&&data.sample)||!!pref().asked||reopen===false&&!!pref().asked;}
+  function showAsk(){if(reopen)return true;if(data&&data.sample)return false;return !pref().asked;}
+
+  var _v3Clean453=v3Clean;
+  v3Clean=function(o){
+    var out=_v3Clean453.apply(this,arguments);
+    try{
+      var p=o&&o.v453;
+      if(p&&typeof p==='object'){
+        var n={};
+        if(p.matter==='sooner'||p.matter==='interest')n.matter=p.matter;
+        if(p.asked)n.asked=1;
+        if(p.cushion==null||p.cushion==='')n.cushion=null;
+        else if(isFinite(+p.cushion)&&+p.cushion>=0&&+p.cushion<1e7)n.cushion=Math.round(+p.cushion);
+        out.v453=n;
+      }
+    }catch(e){}
+    return out;
+  };
+  try{var raw453=JSON.parse(localStorage.getItem(V3UI_KEY)||'null');var got453=v3Clean(raw453);if(got453&&got453.v453)V3.v453=got453.v453;}catch(e){}
+  var _v3Save453=v3Save;
+  v3Save=function(){
+    var r=_v3Save453.apply(this,arguments);
+    try{
+      var p=V3.v453;
+      if(p&&(p.matter||p.asked||p.cushion!=null)){
+        var cur=JSON.parse(localStorage.getItem(V3UI_KEY)||'null');
+        if(!cur){cur={d:{},guessSeen:0,v453:p};localStorage.setItem(V3UI_KEY,JSON.stringify(cur));}
+        else{cur.v453=p;localStorage.setItem(V3UI_KEY,JSON.stringify(cur));}
+      }
+    }catch(e){}
+    return r;
+  };
+
+  function planDebts(){var o=[];try{planList().forEach(function(d){if(d&&!d.asBill&&d.balance>0.005)o.push(d);});}catch(e){}return o;}
+  function owed(){var t=0;planDebts().forEach(function(d){t+=Math.max(0,+d.balance||0);});return t;}
+  function planDate(){if(C&&C.df&&C.df.date)return C.df.date;if(C&&C.cur&&!C.cur.never)try{return dfDate(C.cur);}catch(e){}return null;}
+  function minSc(){return C&&C.sc?C.sc.min:null;}
+  function minDate(){
+    try{var ctx=ctxFor('min'),df=ctx&&debtFree(ctx);if(df&&df.date)return df.date;}catch(e){}
+    var m=minSc();if(m&&!m.never)try{return dfDate(m);}catch(e2){}return null;
+  }
+  function monthsSooner(){
+    var v=null;try{if(typeof v438Df20MonthsSooner==='function')v=v438Df20MonthsSooner();}catch(e){}
+    var m=minSc();if(v==null&&m&&!m.never&&C.cur&&!C.cur.never)v=m.months-C.cur.months;
+    return v;
+  }
+  /* The dollars Results already shows (money0 rounds each total). The gap is those two figures subtracted, so $4,594 minus $2,156 stays $2,438. */
+  function shownGap(a,b){if(!isFinite(+a)||!isFinite(+b))return null;return Math.round(+a)-Math.round(+b);}
+  function pastDueNames(){
+    var names=[],seen={};
+    try{var P=pdBuild();if(P&&P.items){for(var i=0;i<P.items.length;i++){var it=P.items[i];if(it.tag!=='past'||it.paid||!it.id||!(it.kind==='min'||it.kind==='debt'))continue;var n=shortName(it.id);if(!n||seen[n])continue;seen[n]=1;names.push(n);}}}catch(e){}
+    return names;
+  }
+  function neverName(){
+    var m=minSc(),name='';if(!m||!m.sim||!m.sim.per)return 'a debt';
+    (C.planInfo||[]).forEach(function(p){var pr=m.sim.per[p.id];if(pr&&pr.never&&!name)name=String(p.name).split(' (')[0];});
+    return name||'a debt';
+  }
+  function loanSets(){
+    try{if(typeof v438Df20Later==='function'&&v438Df20Later()){var L=typeof v438OpenLoans==='function'?v438OpenLoans():[];if(L.length)return String(L[0].name||'loan').split(' (')[0];return 'loan';}}catch(e){}
+    return '';
+  }
+  function planIsMin(){
+    var c=C.cur,m=minSc();if(!c||c.invalid)return false;
+    if(c.key==='min'||(c.def&&c.def.kind==='min'))return true;
+    if(!m||m.invalid)return false;
+    if(c.never&&m.never)return Math.abs((c.payment||0)-(m.payment||0))<1;
+    if(c.never||m.never)return false;
+    return Math.abs(c.months-m.months)<0.51&&Math.abs((c.interest||0)-(m.interest||0))<1;
+  }
+  function miniCtx(){
+    var anchor=new Date(today.getFullYear(),today.getMonth(),Math.min(today.getDate(),28));
+    return {today:today,anchor:anchor,ms:function(k){return k<=0?today:addMonths(anchor,k);}};
+  }
+  function firstDebt(sc){
+    if(!sc||!sc.sim||!sc.sim.per)return null;
+    var best=null;
+    (C.planInfo||[]).forEach(function(p){var pr=sc.sim.per[p.id];if(!pr||!pr.payoff)return;if(!best||pr.payoff<best.m)best={m:pr.payoff,id:p.id,due:p.dueDay,name:String(p.name).split(' (')[0]};});
+    if(!best)return null;
+    var dt=dueDate(miniCtx(),best.m,best.due||1);
+    return {id:best.id,name:best.name,m:best.m,date:dt};
+  }
+  function bump(extra){
+    if(!C||!C.cur||!C.inp)return null;
+    var base=C.cur.payment,sim=simulate(C.inp,{payment:base+extra,strategy:data.settings.strategy});
+    if(!sim)return null;
+    var sc={never:sim.never,sim:sim,payment:base+extra};
+    var dt=sim.never?null:dfDate(sc);
+    var sooner=(!sim.never&&!C.cur.never)?(C.cur.months-sim.months):null;
+    var less=(!sim.never&&C.cur&&C.cur.interest!=null&&sim.totalInterest!=null)?shownGap(C.cur.interest,sim.totalInterest):null;
+    return {extra:extra,sim:sim,dt:dt,sooner:sooner,less:less};
+  }
+  function bumpPhrase(b){
+    var bit='$'+b.extra+' more a month';
+    if(!b||b.sim.never||!b.dt)return bit+' does not pay it off';
+    var s=bit+': debt-free '+dMYs(b.dt);
+    if(b.sooner>0)s+=', '+plural(b.sooner,'month')+' sooner';
+    else if(b.sooner<0)s+=', '+plural(-b.sooner,'month')+' slower';
+    if(b.less>=1)s+=', about '+money0(b.less)+' less interest';
+    else if(b.less<=-1)s+=', about '+money0(-b.less)+' more interest';
+    return s;
+  }
+  function headline(){
+    if(!C||!C.cur)return '';
+    var pd=planDate(),mn=minSc(),minNever=!!(mn&&mn.never);
+    if(owed()<0.005)return 'You\'re debt-free. Nice work.';
+    if(minNever){
+      var nm=neverName();
+      if(C.cur.never||!pd)return 'Minimums alone never pay off '+nm+'.';
+      return 'Your plan: debt-free '+dMYs(pd)+'. Minimums alone never pay off '+nm+'.';
+    }
+    var past=pastDueNames(),tail=' then your plan finishes '+(pd?dMYs(pd):'when the past-due amount is caught up')+'.';
+    if(past.length===1)return 'Catch up '+past[0]+' first,'+tail;
+    if(past.length===2)return 'Catch up '+past[0]+' and '+past[1]+' first,'+tail;
+    if(past.length>2)return 'Catch up '+past.length+' past-due bills first,'+tail;
+    if(planIsMin()){
+      var parts=['Your plan is the minimums. Try $25, $50 or $100 more a month in What if.'];
+      [25,50,100].forEach(function(n){var b=bump(n);if(b)parts.push(bumpPhrase(b)+'.');});
+      return parts.join(' ');
+    }
+    if(C.cur&&!C.cur.never&&C.cur.months<=6&&pd){
+      var soonLoan=loanRunsTo(C.cur,(data.settings&&data.settings.scenario)||'cur');
+      if(soonLoan)return 'Other debts done in '+plural(C.cur.months,'month')+'. Debt-free '+dMYs(pd)+', when the loan ends.';
+      return plural(C.cur.months,'month')+' to go. Debt-free '+dMYs(pd)+'.';
+    }
+    var ms=monthsSooner(),loan=loanSets();
+    var less=(mn&&!mn.never&&C.cur&&!C.cur.never)?shownGap(mn.interest,C.cur.interest):null;
+    var normal;
+    if(matter()==='interest'&&less!=null&&less>=1&&pd)normal='About '+money0(less)+' less interest than minimums. Debt-free '+dMYs(pd)+'.';
+    else if(pd&&ms!=null&&ms>0)normal='Debt-free '+dMYs(pd)+', '+plural(ms,'month')+' sooner than minimums.';
+    else if(pd)normal='Debt-free '+dMYs(pd)+'.';
+    else normal='Your payoff plan.';
+    if(loan)normal+=' Your '+loan+' payments set the finish date.';
+    return normal;
+  }
+  function orderWords(){return data.settings.strategy==='snowball'?'smallest balance first':'highest rate first';}
+  function zeroNotes(){
+    var o=[];
+    planDebts().forEach(function(d){var a=d.apr;if(a==null||a===''||+a===0)o.push(shortName(d.id)+' is counted at 0% interest. If that\'s not a 0% promo, add its rate for a true date.');});
+    return o;
+  }
+  function rolloverLine(){
+    var ds=planDebts();if(ds.length<2||!C.cur||!C.cur.sim)return '';
+    var fd=firstDebt(C.cur);if(!fd)return 'When a debt is paid off, its payment moves to the next one.';
+    var act=ds.map(function(d){return {id:d.id,apr:d.apr||0,bal:d.balance};});
+    var ord=orderDebts(act,data.settings.strategy);
+    var nxt=null;ord.forEach(function(x){if(!nxt&&x.id!==fd.id)nxt=x;});
+    var rows=C.cur.sim.rows,prev=fd.m>1&&rows[fd.m-1]&&rows[fd.m-1].pays?rows[fd.m-1].pays[fd.id]:0;
+    var amt=prev>0.5?prev:((rows[fd.m]&&rows[fd.m].pays&&rows[fd.m].pays[fd.id])||0);
+    var s='When a debt is paid off, its payment moves to the next one.';
+    if(nxt&&amt>0.5)s+=' Then '+money0(amt)+'/mo moves to '+shortName(nxt.id)+'.';
+    return s;
+  }
+
+  function slot(id,cls,before){
+    var el=$(id);if(el)return el;
+    el=document.createElement(before?'div':'p');el.id=id;if(cls)el.className=cls;
+    var box=$('chartBox');if(!box||!box.parentNode)return null;
+    if(before)box.parentNode.insertBefore(el,box);else box.parentNode.insertBefore(el,box.nextSibling);
+    return el;
+  }
+  function paintChart(){
+    if(!C||!C.cur||!$('chartBox')||!$('chartCard'))return;
+    var box=$('chartBox');
+    var ask=slot('v453Ask','v453-ask',true);
+    var head=slot('v453Head','v453-head',true);
+    var stmt=slot('v453Stmt','',true);
+    var notes=slot('v453Notes','v453-note',false);
+    if(ask)ask.className='v453-ask';
+    if(head)head.className='v453-head';
+    var htxt=headline();
+    if(showAsk()&&ask){
+      ask.hidden=false;
+      ask.innerHTML='<p>What matters most to you?</p><div class="btns"><button class="btn primary" type="button" data-v453-ask="sooner">Being debt-free sooner</button><button class="btn" type="button" data-v453-ask="interest">Paying less interest</button></div><button class="lnk v453-later" type="button" data-v453-ask="later">Not now</button>';
+    }else if(ask){ask.hidden=true;ask.innerHTML='';}
+    if(head){
+      var html=esc(htxt);
+      if(planIsMin())html=html.replace('What if','<button type="button" class="lnk v453-change" data-v453-pace="">What if</button>');
+      var ch=pref().asked&&!(data&&data.sample)?' <button type="button" class="lnk v453-change" data-v453-ask="change">Change</button>':'';
+      head.innerHTML=html+ch;
+    }
+    var pd=planDate(),md=minDate(),mn=minSc();
+    var planInt=C.cur&&!C.cur.never?money0(C.cur.interest):'—';
+    var gap=(mn&&!mn.never&&C.cur&&!C.cur.never)?shownGap(mn.interest,C.cur.interest):null;
+    var lessBit=(gap!=null&&gap>=1)?(' — about '+money0(gap)+' less interest'):(gap!=null&&gap<=-1)?(' — about '+money0(-gap)+' more interest'):'';
+    if(C.cur&&C.cur.never){planInt='—';lessBit='';}
+    var minWhen=(mn&&mn.never)?'Never paid off':(md?dMYs(md):'—');
+    var minInt=(mn&&!mn.never)?money0(mn.interest):'';
+    var planWhen=(C.cur&&C.cur.never)?'Not paid off yet':(pd?dMYs(pd):(owed()<0.005?'Paid off':'—'));
+    if(stmt){
+      stmt.className='v453-stmt '+(matter()==='interest'?'interest':'sooner');
+      stmt.innerHTML='<div class="v453-h">If you pay…</div><div class="v453-h c-date">Debt-free</div><div class="v453-h c-int">Interest (about)</div>'
+        +'<div>Your plan</div><div class="c-date">'+esc(planWhen)+'</div><div class="c-int">'+esc(planInt+lessBit)+'</div>'
+        +'<div>Minimums only</div><div class="c-date">'+esc(minWhen)+'</div><div class="c-int">'+esc(minInt)+'</div>';
+    }
+    var tickTxt=drawChart(box);
+    var ticks=$('v453Ticks');
+    if(!ticks){ticks=document.createElement('p');ticks.id='v453Ticks';ticks.className='v453-ticks';box.insertAdjacentElement('afterend',ticks);}
+    ticks.textContent=tickTxt||'';
+    var bits=[];
+    bits.push('Assumes no new charges.');
+    if(C.cur&&C.cur.payment)bits.push('Showing: '+orderWords()+', '+money0(displayPayment(C.cur))+' a month.');
+    if(mn&&mn.never)bits.push('The minimum payment is less than the interest charged each month.');
+    var roll=rolloverLine();if(roll)bits.push(roll);
+    zeroNotes().forEach(function(z){bits.push(z);});
+    var fd=firstDebt(C.cur);if(fd&&fd.date)bits.push('First debt gone · '+dMYs(fd.date)+'.');
+    if(planDebts().length>=2&&C.cur&&C.cur.sim&&C.cur.sim.per){
+      var ticks=[];
+      (C.planInfo||[]).forEach(function(p){var pr=C.cur.sim.per[p.id];if(!pr||!pr.payoff)return;var d=debtById(p.id);var dt=dueDate(miniCtx(),pr.payoff,(d&&d.dueDay)||1);ticks.push(dMYs(dt));});
+      if(ticks.length)bits.push('Paid off along the way: '+ticks.join(', ')+'.');
+    }
+    var capNote=capOwe();if(capNote)bits.push(capNote);
+    if(notes)notes.textContent=bits.join(' ');
+    var sr=[htxt];
+    sr.push('Your plan: '+planWhen+', interest about '+planInt+(lessBit?lessBit:'')+'.');
+    sr.push('Minimums only: '+minWhen+(minInt?', interest about '+minInt:'')+'.');
+    sr.push(bits.join(' '));
+    var plain=sr.join(' ');
+    var ct=$('chartText');if(ct)ct.textContent=plain;
+    var desc=$('chDesc');if(desc)desc.textContent=plain;
+  }
+  function capOwe(){
+    var m=minSc();if(!m||!m.sim||!m.sim.rows)return '';
+    if(!(m.never||m.months>120))return '';
+    var idx=Math.min(120,m.sim.rows.length-1);if(idx<1)return '';
+    return 'Minimums still owe about '+money0(m.sim.rows[idx].total)+' here.';
+  }
+  function seriesOf(key){
+    var sc=key==='cur'?C.cur:minSc();if(!sc||!sc.sim||!sc.sim.rows)return [];
+    var ctx=null;try{ctx=key==='cur'?C.ctx:ctxFor('min');}catch(e){}
+    var rows=sc.sim.rows,n=Math.min(rows.length,121),pts=[],i;
+    for(i=0;i<n;i++)pts.push({d:ctx&&ctx.ms?ctx.ms(i):addMonths(today,i),v:rows[i].total,i:i});
+    return pts;
+  }
+  function drawChart(box){
+    var curPts=seriesOf('cur'),minPts=seriesOf('min');
+    var W=320;try{var bw=box.clientWidth;if(bw>=280)W=Math.min(1100,Math.round(bw));}catch(e){}
+    var H=220,L=72,R=12,T=22,B=16;
+    var all=curPts.concat(minPts),vmax=1;all.forEach(function(p){if(p.v>vmax)vmax=p.v;});
+    var step=niceStep(Math.max(vmax/4,1)),y1=Math.ceil(vmax/step)*step;if(!(y1>0))y1=step;
+    var t0=today,t1=today;
+    function later(d){if(d&&d>t1)t1=d;}
+    curPts.forEach(function(p){later(p.d);});minPts.forEach(function(p){later(p.d);});
+    var zoom=C.win&&C.win.start&&C.win.end;
+    if(zoom){t0=C.win.start;t1=C.win.end;}
+    if(!(t1>t0))t1=addDays(t0,30);
+    var span=t1-t0;
+    function X(d){return L+(W-L-R)*((d-t0)/span);}
+    function Y(v){return T+(H-T-B)*(1-v/y1);}
+    function inWin(p){return p.d>=t0&&p.d<=t1;}
+    function line(pts){var u=pts.filter(inWin);if(!u.length)return '';return u.map(function(p){return X(p.d).toFixed(1)+','+Y(p.v).toFixed(1);}).join(' ');}
+    var g='',ticks=[],tv;
+    for(tv=0;tv<=y1+0.01;tv+=step)ticks.push(tv);
+    ticks.forEach(function(v){var lab=v===0?'$0':money0(v);g+='<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12">'+esc(lab)+'</text>';g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--grid)" stroke-width="1"/>';});
+    var monthLabs=[],mi;for(mi=0;mi<=3;mi++)monthLabs.push(dMYs(new Date(t0.getTime()+span*mi/3)));
+    var minLine=line(minPts),curLine=line(curPts);
+    if(minLine)g+='<polyline points="'+minLine+'" fill="none" stroke="var(--c-min)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>';
+    if(curLine)g+='<polyline points="'+curLine+'" fill="none" stroke="var(--c-cur)" stroke-width="3" stroke-linejoin="round"/>';
+    function endPt(pts){if(!pts.length)return null;var last=pts[pts.length-1];return inWin(last)?last:null;}
+    var eCur=endPt(curPts),eMin=endPt(minPts);
+    var collide=false;
+    if(eCur&&eMin)collide=Math.abs(X(eCur.d)-X(eMin.d))<96;
+    var pd=planDate(),md=minDate(),mn=minSc();
+    var usedLabs=[];
+    function placeLab(text,px,py,below){
+      var tw=Math.ceil(text.length*6.8)+4,y=below?py+16:py-8;
+      if(y>H-4)y=Math.max(16,py-12);
+      if(y<16)y=16;
+      if(y>H-4)y=H-4;
+      var x=px,anchor='end';
+      if(x-tw<L){anchor='start';x=Math.max(L,Math.min(px,W-4-tw));}
+      if(anchor==='start'&&x+tw>W-4){anchor='end';x=W-4;}
+      if(anchor==='end'&&x>W-4)x=W-4;
+      if(anchor==='end'&&x-tw<L){anchor='start';x=L;}
+      var left=anchor==='end'?x-tw:x,guard=0;
+      while(guard<6&&usedLabs.some(function(u){return Math.abs(u.y-y)<16&&!(left>u.right||left+tw<u.left);})){y-=18;guard++;}
+      if(y<16)y=16;
+      usedLabs.push({y:y,left:anchor==='end'?x-tw:x,right:anchor==='end'?x:x+tw});
+      return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+anchor+'" font-size="12">'+esc(text)+'</text>';
+    }
+    if(eCur)g+='<circle cx="'+X(eCur.d)+'" cy="'+Y(eCur.v)+'" r="4" fill="var(--c-cur)"/>';
+    if(eMin)g+='<circle cx="'+X(eMin.d)+'" cy="'+Y(eMin.v)+'" r="3.5" fill="var(--c-min)"/>';
+    if(!collide){
+      if(eCur&&pd&&!(C.cur&&C.cur.never))g+=placeLab('Your plan · '+dMYs(pd),X(eCur.d),Y(eCur.v),false).replace('<text ','<text fill="var(--c-cur)" ');
+      if(eMin&&md&&mn&&!mn.never)g+=placeLab('Minimums · '+dMYs(md),X(eMin.d),Y(eMin.v),true).replace('<text ','<text fill="var(--c-min)" ');
+    }
+    var start=curPts[0]||minPts[0];
+    if(start&&inWin(start)){
+      g+='<circle cx="'+X(start.d)+'" cy="'+Y(start.v)+'" r="4" fill="var(--text)"/>';
+      var ty=Y(start.v)<36?Y(start.v)+16:Y(start.v)-10;
+      g+='<text x="'+(L+4)+'" y="'+ty+'" text-anchor="start" font-size="12">'+esc('Today '+money0(start.v))+'</text>';
+    }
+    var fdCall=firstDebt(C.cur);
+    if(fdCall&&fdCall.date&&curPts.length&&fdCall.m>0&&fdCall.m<curPts.length){
+      var fpt=curPts[fdCall.m];
+      if(fpt&&inWin(fpt)){
+        var fcx=X(fpt.d),fcy=Y(fpt.v);
+        g+='<circle cx="'+fcx.toFixed(1)+'" cy="'+fcy.toFixed(1)+'" r="5" fill="var(--c-cur)" stroke="var(--card,#fff)" stroke-width="2"/>';
+        g+=placeLab('First debt gone · '+dMYs(fdCall.date),fcx,fcy,fcy<48).replace('<text ','<text fill="var(--c-cur)" ');
+      }
+    }
+    if(planDebts().length>=2&&C.cur&&C.cur.sim&&C.cur.sim.per&&curPts.length){
+      (C.planInfo||[]).forEach(function(p){
+        var pr=C.cur.sim.per[p.id];if(!pr||!pr.payoff||pr.payoff>=curPts.length)return;
+        var pt=curPts[pr.payoff];if(!pt||!inWin(pt))return;
+        g+='<line x1="'+X(pt.d)+'" y1="'+Y(pt.v)+'" x2="'+X(pt.d)+'" y2="'+(H-B)+'" stroke="var(--c-cur)" stroke-width="1" opacity=".7"/>';
+      });
+    }
+    box.innerHTML='<svg class="chart" width="100%" height="'+H+'" role="img" aria-labelledby="chartText">'+g+'<desc id="chDesc"></desc></svg>';
+    try{if(typeof CHARTW!=='undefined')CHARTW=W;}catch(e){}
+    var leg=$('legend');
+    if(leg){
+      if(collide){
+        var a=C.cur&&!C.cur.never?(C.cur.months+' months'):'not paid off';
+        var b=mn&&!mn.never?(mn.months+' months'):'not paid off';
+        leg.innerHTML='<span>Your plan ('+esc(a)+')</span><span>Minimums only ('+esc(b)+')</span>';
+      }else leg.innerHTML='';
+    }
+    return monthLabs.join(' · ');
+  }
+
+  function rowFit(sc){try{return cmpFit(sc);}catch(e){return {ok:true,spare:0};}}
+  /* Each row finishes on the later of that pace's own payoff and that pace's loan end. The loan schedule is read from the row's own context. A row that runs past the loan keeps its own date. */
+  function loanEndFor(key){
+    var ctx=null;
+    try{
+      if(!key||key==='cur')ctx=C&&C.ctx;
+      else if(typeof ctxFor==='function')ctx=ctxFor(key);
+    }catch(e){ctx=null;}
+    if(!ctx)return null;
+    try{if(typeof v438Df20LoanEnd==='function')return v438Df20LoanEnd(ctx);}catch(e2){}
+    return null;
+  }
+  function rowDate(sc,key){
+    if(!sc||sc.never)return null;
+    var own=null;try{own=dfDate(sc);}catch(e){}
+    if(!own&&sc===C.cur)own=planDate();
+    if(!own)return null;
+    var loan=loanEndFor(key||(sc===C.cur?'cur':null));
+    if(loan&&loan>own)return loan;
+    return own;
+  }
+  /* The loan's last payment, only when it is later than this row's own payoff. Null means the row keeps its current words. */
+  function loanRunsTo(sc,key){
+    if(!sc||sc.never)return null;
+    var own=null;try{own=dfDate(sc);}catch(e){}
+    if(!own)return null;
+    var loan=loanEndFor(key||(sc===C.cur?'cur':null));
+    if(loan&&loan>own)return loan;
+    return null;
+  }
+  function tradeText(sc,key){
+    var cur=C.cur;if(!sc||sc.invalid||!cur||cur.invalid||sc.never||cur.never)return '';
+    if(sc.key&&cur.key&&sc.key===cur.key)return '';
+    var d0=rowDate(cur,(data.settings&&data.settings.scenario)||'cur'),d1=rowDate(sc,key);
+    var dm=(d0&&d1)?((d1.getFullYear()*12+d1.getMonth())-(d0.getFullYear()*12+d0.getMonth())):(sc.months-cur.months);
+    var di=shownGap(sc.interest,cur.interest);
+    var when=dm===0?'Same time as your plan':(Math.abs(dm)+(Math.abs(dm)===1?' month ':' months ')+(dm>0?'slower':'sooner'));
+    var money=(di==null||di===0)?'about the same interest':('about '+money0(Math.abs(di))+(di>0?' more interest':' less interest'));
+    var dates=(d0&&d1&&dMYs(d0)!==dMYs(d1))?('Debt-free '+dMYs(d0)+' becomes '+dMYs(d1)+'.'):'';
+    var payD=displayPayment(sc)-displayPayment(cur),pd='';
+    if(payD>=1)pd='That\'s '+money0(payD)+' a month more than your plan.';
+    else if(payD<=-1)pd='That\'s '+money0(-payD)+' a month less than your plan.';
+    return {main:when+' · '+money,dates:dates,pay:pd};
+  }
+  /* Fewest months among paces that fit the money. The old plan card may say "Fastest pace that fits" only when it is this one. */
+  function fastestFit(){
+    var best=null;
+    CMP.forEach(function(def){
+      var sc=C.sc&&C.sc[def[0]];
+      if(!sc||sc.invalid||sc.never)return;
+      var fit=rowFit(sc);
+      if(!fit||fit.ok!==true)return;
+      if(!best||sc.months<best.months-0.01)best={k:def[0],months:sc.months};
+    });
+    return best;
+  }
+  function planWords(sc,loanTo){
+    var n=sc&&!sc.never?sc.months:0;
+    if(loanTo)return 'Your plan: other debts done in '+n+' months';
+    return 'Your plan: done in '+n+' months';
+  }
+  function rowName(k,sc,dt,loanTo){
+    var on=data.settings.scenario===k;
+    if(on){
+      if(k==='min')return 'Your plan: Minimums only';
+      return planWords(sc,loanTo);
+    }
+    if(k==='auto'){
+      var n=sc&&!sc.never?sc.months:(C.autoN||0);
+      var best=fastestFit();
+      if(best&&best.k==='auto')return 'Fastest pace that fits: '+n+' months';
+      return 'Done in '+n+' months';
+    }
+    if(k==='min')return 'Minimums only';
+    if(loanTo)return 'Within '+k+' months (loan runs to '+dMYs(loanTo)+')';
+    if(dt)return 'Within '+k+' months (debt-free '+dMYs(dt)+')';
+    return 'Within '+k+' months';
+  }
+  function p1Text(){
+    var cur=C.cur;if(!cur||cur.invalid)return '';
+    var best=null;
+    CMP.forEach(function(def){var sc=C.sc&&C.sc[def[0]];if(!sc||sc.invalid||sc.never)return;var fit=rowFit(sc);if(!fit.ok)return;if(!best||sc.months<best.sc.months)best={sc:sc,k:def[0]};});
+    if(!best)return 'No pace here fits your money yet.';
+    var curFits=!cur.never&&rowFit(cur).ok;
+    if(curFits&&cur.months<=best.sc.months+0.01)return 'Your pace is already the fastest that fits your money.';
+    var dt=rowDate(best.sc,best.k);
+    return 'Fastest pace that fits your money: about '+best.sc.months+' months'+(dt?', debt-free '+dMYs(dt):'')+'.';
+  }
+  function checkLine(sc,curPay){
+    if(!sc||sc.invalid||sc.never||owed()<0.005)return '';
+    var pay=displayPayment(sc);
+    if(!(curPay>=0)||pay+0.5<curPay)return '';
+    var delta=pay-curPay,ps=null,rows=null,P=null,shorts=[];
+    try{ps=payPeriods(4);}catch(e){ps=null;}
+    if(!ps||!ps.length||typeof v39PeriodRows!=='function')return '';
+    try{rows=v39PeriodRows(ps);}catch(e2){rows=null;}
+    try{P=pdBuild();if(typeof v39CheckShorts==='function')shorts=v39CheckShorts(P)||[];}catch(e3){shorts=[];}
+    if(!rows)return '';
+    var worst=null;
+    rows.forEach(function(r){
+      var days=Math.max(1,diffDays(r.start,r.end));
+      var shiftC=Math.round(delta*days/(365.25/12)*100);
+      var amt=r.inToday?((r.short||0)+shiftC):(r.left-shiftC<0?-(r.left-shiftC):0);
+      if(!(amt>50))return;
+      var D=r.start,hit=shorts.filter(function(x){return x.c>0&&x.D>=r.start&&x.D<r.end;});
+      if(hit.length){hit.sort(function(a,b){return b.c-a.c;});D=hit[0].D;}
+      else if(r.deps&&r.deps.length)D=r.deps[0].date;
+      if(!worst||amt>worst.amt)worst={D:D,amt:amt};
+    });
+    if(!worst)return '';
+    return 'Tight on your '+dS(worst.D)+' check';
+  }
+  function paintPace(){
+    var card=$('cmpCard');if(!card||!C||!C.sc)return;
+    var curPay=C.cur&&!C.cur.invalid?displayPayment(C.cur):0;
+    var cu=cushion();
+    var h='<div class="hd v453-full"><h2 id="h-cmp">Compare payoff timelines</h2></div>';
+    h+='<p class="note v453-full" id="v453P1">'+esc(p1Text())+'</p>';
+    h+='<p class="note v453-full" id="v453P12">Looking at a pace doesn\'t change your plan until you tap Use this pace.</p>';
+    var real=!!data.settings.respectMin;
+    h+='<div class="seg v453-full" role="group" aria-label="How minimums are handled" id="cmpMode">';
+    h+='<button type="button" data-pm="real" aria-pressed="'+real+'">Real minimums</button>';
+    h+='<button type="button" data-pm="plain" aria-pressed="'+(!real)+'">Same payment every month</button></div>';
+    h+='<p class="note v453-full" id="v453ModeHint">'+(real?'Pay what each card asks for (it drops as balances drop).':'Pay one steady amount every month.')+'</p>';
+    var mini=[];
+    CMP.forEach(function(def){
+      var k=def[0],sc=C.sc[k];if(!sc||sc.invalid)return;
+      var dt=sc.never?null:rowDate(sc,k);
+      var loanTo=sc.never?null:loanRunsTo(sc,k);
+      var name=rowName(k,sc,dt,loanTo),fit=rowFit(sc),on=data.settings.scenario===k;
+      var dim=!sc.never&&fit&&fit.ok===false;
+      if(sc.never)dim=true;
+      var spare='';
+      if(!sc.never&&fit){if(fit.ok)spare=money0(fit.spare)+' to spare a month';else spare=money0(fit.gap)+' short a month';}
+      var fd=sc.never?null:firstDebt(sc);
+      var tr=tradeText(sc,k);
+      var chk=checkLine(sc,curPay);
+      var warn='';
+      if(cu!=null&&fit&&fit.ok&&fit.spare<cu)warn='This leaves less than your '+money0(cu)+' cushion.';
+      var per=money0(sc.payment*(typeof F==='number'?F:(12/26)));
+      var open=!!cmpOpen[k];
+      h+='<div class="cmp'+(dim?' v453-dim':'')+(on?' v453-on':'')+'" data-k="'+k+'">';
+      h+='<button type="button" class="cmp-main" data-v453-open="'+k+'" aria-expanded="'+open+'"'+(on?' aria-current="true"':'')+'>';
+      h+='<span class="v453-name">'+esc(name)+'</span>';
+      h+='<span class="v453-date">'+(sc.never?'Not paid off':(dt?esc(dMYs(dt)):'Paid off'))+'</span>';
+      h+='<span class="v453-pay"><b class="num">'+money0(displayPayment(sc))+'</b> a month · <b class="num">'+per+'</b> a paycheck</span>';
+      if(!sc.never)h+='<span class="v453-int">'+money0(sc.interest)+' interest</span>';
+      h+='</button>';
+      if(spare)h+='<span class="v453-sub">'+esc(spare)+'</span>';
+      if(tr&&tr.main)h+='<span class="v453-sub v453-trade">'+esc(tr.main)+'</span>';
+      if(tr&&tr.dates)h+='<span class="v453-sub v453-dates">'+esc(tr.dates)+'</span>';
+      if(tr&&tr.pay)h+='<span class="v453-sub v453-paydiff">'+esc(tr.pay)+'</span>';
+      if(fd&&fd.date)h+='<span class="v453-sub v453-first">First debt paid off: '+esc(dMYs(fd.date))+'</span>';
+      if(chk)h+='<span class="v453-sub v453-tight">'+esc(chk)+'</span>';
+      if(warn)h+='<span class="v453-sub v453-cush">'+esc(warn)+'</span>';
+      if(!on)h+='<button type="button" class="btn primary v453-use" data-v453-use="'+k+'">Use this pace</button>';
+      var aria=esc(name);
+      if(loanTo&&!/loan runs to/i.test(name)&&name.indexOf(dMYs(loanTo))<0) aria+='. Loan runs to '+dMYs(loanTo);
+      else if(!loanTo) aria+='. Debts in your plan will be paid off '+(dt?dMYs(dt):'later');
+      aria+='. Each debt\'s payment.';
+      h+='<button type="button" class="btn v453-tog" data-cmpx="'+k+'" aria-expanded="'+open+'" aria-label="'+aria+'">Each debt\'s payment</button>';
+      if(open){
+        h+='<div class="cmp-det"><ul>';
+        var pays=sc.level&&sc.pays?sc.pays:((sc.sim.rows[1]&&sc.sim.rows[1].pays)||{});
+        (C.planInfo||[]).forEach(function(p){var d=debtById(p.id);if(!d||!(d.balance>0.005))return;h+='<li><span>'+esc(String(p.name).split(' (')[0])+'</span> <b class="num">'+money2(pays[p.id]||0)+'</b></li>';});
+        h+='</ul></div>';
+      }
+      h+='</div>';
+      if(!sc.never)mini.push(sc.months+' mo · '+money0(sc.interest)+' interest');
+    });
+    if(mini.length)h+='<p class="note v453-full" id="v453P8">'+esc(mini.join(' · '))+'</p>';
+    card.innerHTML=h;
+  }
+  function n1Calc(ym){
+    var m=/^(\d{4})-(\d{2})$/.exec(String(ym||''));
+    if(!m||!C||!C.inp)return {error:'Pick a month.'};
+    var ty=+m[1],tm=+m[2];
+    function by(pay){
+      var sim=simulate(C.inp,{payment:pay,strategy:data.settings.strategy});
+      if(!sim||sim.never)return null;
+      var dt=dfDate({never:false,sim:sim,payment:pay});
+      if(!dt)return null;
+      if(dt.getFullYear()<ty||(dt.getFullYear()===ty&&dt.getMonth()+1<=tm))return {sim:sim,dt:dt,pay:pay};
+      return null;
+    }
+    var lo=0,hi=50,hit=by(hi),guard=0;
+    while(!hit&&hi<20000&&guard<16){hi=Math.min(20000,hi*2);hit=by(hi);guard++;}
+    if(!hit)return {error:'No monthly amount finishes by that month.'};
+    while(lo+1<hi){var mid=Math.floor((lo+hi)/2),got=by(mid);if(got){hi=mid;hit=got;}else lo=mid;}
+    var last=by(hi);if(last)hit=last;
+    var paid=hit.sim.rows[1]?hit.sim.rows[1].paid:hit.pay;
+    return {pay:Math.ceil(paid-1e-9),date:hit.dt,interest:hit.sim.totalInterest,months:hit.sim.months,ym:ym};
+  }
+  function n1Text(r){
+    if(!r)return '';
+    if(r.error)return r.error;
+    return 'About '+money0(r.pay)+' a month finishes by '+dMYs(r.date)+' ('+plural(r.months,'month')+', about '+money0(r.interest)+' interest). This does not change your plan.';
+  }
+  function n4Calc(extra,months){
+    extra=Math.round(+extra);months=Math.round(+months);
+    if(!(extra>=1)||!(months>=1&&months<=120)||!C||!C.cur||!C.inp)return {error:'Enter an extra amount and how many months.'};
+    var base=C.cur.payment,st=data.settings.strategy;
+    var sim1=simulate(C.inp,{payment:base+extra,strategy:st});
+    if(!sim1)return {error:'Could not run that pace.'};
+    if(!sim1.never&&sim1.months<=months){
+      var dt0=dfDate({never:false,sim:sim1,payment:base+extra});
+      return {date:dt0,months:sim1.months,interest:sim1.totalInterest,never:false};
+    }
+    var row=sim1.rows[Math.min(months,sim1.rows.length-1)];
+    if(!row)return {error:'Could not run that pace.'};
+    var next=C.inp.map(function(d){var b=row.bal&&row.bal[d.id]!=null?row.bal[d.id]:d.balance;return {id:d.id,balance:Math.max(0,b),apr:d.apr,min:d.min};});
+    var sim2=simulate(next,{payment:base,strategy:st});
+    var int1=0,i;for(i=1;i<=months&&i<sim1.rows.length;i++)int1+=sim1.rows[i].interest||0;
+    var never=!sim2||sim2.never;
+    var mos=never?null:(months+(sim2.months||0));
+    var interest=int1+(sim2&&sim2.totalInterest?sim2.totalInterest:0);
+    var dt=null;
+    if(!never){
+      var best=0,due=1;
+      (C.planInfo||[]).forEach(function(p){
+        var a=sim1.per&&sim1.per[p.id],b=sim2.per&&sim2.per[p.id],mm=null;
+        if(a&&a.payoff&&a.payoff<=months)mm=a.payoff;
+        else if(b&&b.payoff)mm=months+b.payoff;
+        if(mm&&mm>best){best=mm;due=p.dueDay||1;}
+      });
+      if(best)dt=dueDate(miniCtx(),best,due);
+    }
+    return {date:dt,months:mos,interest:interest,never:never,extra:extra,forMonths:months};
+  }
+  function n4Text(r){
+    if(!r)return '';
+    if(r.error)return r.error;
+    var cur=C.cur;
+    if(r.never||!r.date)return 'An extra '+money0(r.extra)+' for '+plural(r.forMonths,'month')+' still does not pay the debts off. This preview does not change your plan.';
+    var s='Debt-free '+dMYs(r.date)+'. About '+money0(r.interest)+' interest.';
+    if(cur&&!cur.never){
+      var dm=cur.months-r.months,di=shownGap(cur.interest,r.interest);
+      if(dm>0)s+=' '+plural(dm,'month')+' sooner than your plan.';
+      else if(dm<0)s+=' '+plural(-dm,'month')+' slower than your plan.';
+      if(di>=1)s+=' About '+money0(di)+' less interest than your plan.';
+      else if(di<=-1)s+=' About '+money0(-di)+' more interest than your plan.';
+    }
+    s+=' This preview does not change your plan.';
+    return s;
+  }
+  function ensurePace(){
+    var s=$('tab-pace');if(s)return s;
+    s=document.createElement('section');s.id='tab-pace';s.className='screen';s.hidden=true;s.setAttribute('data-tab','pace');s.setAttribute('aria-labelledby','h-pace');
+    s.innerHTML='<header class="sh"><div><p class="eyebrow">Payoff speeds</p><h1 id="h-pace">Pace</h1></div></header><div class="card" id="v453PaceEmpty" hidden></div><div id="v453PaceBody"></div>';
+    var plan=$('tab-plan');if(plan&&plan.parentNode)plan.parentNode.insertBefore(s,plan.nextSibling);
+    return s;
+  }
+  function ensureTools(){
+    var body=$('v453PaceBody');if(!body||$('v453Tools'))return;
+    var d=document.createElement('div');d.id='v453Tools';d.className='card v453-tools';
+    d.innerHTML='<h3>Pick a date</h3><p class="note">The smallest monthly amount that finishes by the month you pick. Your saved plan stays as it is.</p><div class="f"><label for="v453N1month">Debt-free by</label><input id="v453N1month" type="month"></div><button class="btn" type="button" id="v453N1go">Show the amount</button><p id="v453N1out" class="v453-note" aria-live="polite"></p>'
+      +'<h3>Keep a cushion</h3><p class="note">Warn when a pace leaves less than this. Leave blank for no warning. Reset clears it.</p><div class="f"><label for="v453PaceCush">Cushion ($)</label><input id="v453PaceCush" type="text" inputmode="decimal" autocomplete="off"></div>'
+      +'<h3>Extra for a while</h3><p class="note">See debt-free date and interest if you add money for a few months, then go back to your plan. This preview does not change your plan.</p><div class="f"><label for="v453N4extra">Extra $ per month</label><input id="v453N4extra" type="text" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="v453N4months">For how many months</label><input id="v453N4months" type="text" inputmode="numeric" autocomplete="off"></div><button class="btn" type="button" id="v453N4go">Show the result</button><p id="v453N4out" class="v453-note" aria-live="polite"></p>';
+    body.appendChild(d);
+  }
+  function moveCard(){
+    ensurePace();ensureTools();
+    var fold=$('planMore');if(fold){
+      var parent=fold.parentNode,box=fold.querySelector('.foldb'),kids=[],keep=$('v453PlanKeep');
+      if(!keep){keep=document.createElement('div');keep.id='v453PlanKeep';parent.insertBefore(keep,fold);}
+      if(box)[].forEach.call(box.children,function(n){kids.push(n);});
+      kids.forEach(function(n){if(n.id==='cmpCard')$('v453PaceBody').insertBefore(n,$('v453Tools'));else keep.appendChild(n);});
+      fold.remove();
+    }
+    var card=$('cmpCard'),body=$('v453PaceBody'),tools=$('v453Tools');
+    if(card&&body&&card.parentNode!==body){if(tools)body.insertBefore(card,tools);else body.appendChild(card);}
+  }
+  function emptyButtons(mode){
+    var sample=(typeof sampleAllowed==='function'&&sampleAllowed());
+    if(mode==='plan')return '<div class="btns" style="display:grid;gap:10px;margin-top:16px"><button class="btn primary" type="button" id="emptySetup" style="min-height:44px">Set up with guided steps</button><button class="btn" type="button" id="emptyAdd" style="min-height:44px">Add a card or loan</button>'+(sample?'<button class="btn" type="button" id="emptySample" style="min-height:44px">Try with example data</button>':'')+'</div>';
+    return '<div class="btns" style="display:grid;gap:10px;margin-top:16px"><button class="btn primary" type="button" data-v453-go="setup" style="min-height:44px">Set up with guided steps</button><button class="btn" type="button" data-v453-go="add" style="min-height:44px">Add a card or loan</button>'+(sample?'<button class="btn" type="button" data-v453-go="sample" style="min-height:44px">Try with example data</button>':'')+'</div>';
+  }
+  function showPace(scroll){
+    paceOn=true;
+    try{sessionStorage.setItem('v453pace','1');}catch(e){}
+    moveCard();
+    ['today','plan','cal','money'].forEach(function(k){var el=$('tab-'+k);if(el)el.hidden=true;});
+    var pace=ensurePace();pace.hidden=false;
+    var sp=$('v450BudgetSpine'),tw=$('v450TogWrap');if(sp)sp.hidden=true;if(tw)tw.hidden=true;
+    document.body.classList.remove('v450-budget');
+    document.body.classList.add('v453-pace');
+    var empty=typeof hasPlan==='function'&&!hasPlan();
+    document.body.classList.toggle('v453-pace-empty',empty);
+    var box=$('v453PaceEmpty'),card=$('cmpCard'),tools=$('v453Tools');
+    if(empty){
+      if(box){box.hidden=false;box.innerHTML='<h2>Compare payoff speeds</h2><p>Add a card or loan to see how fast different monthly amounts pay it off.</p>'+emptyButtons('pace');}
+      if(card)card.hidden=true;if(tools)tools.hidden=true;
+    }else{
+      if(box)box.hidden=true;if(card)card.hidden=false;if(tools)tools.hidden=false;
+      try{renderCompare();}catch(e){}
+    }
+    document.querySelectorAll('#tabs button').forEach(function(b){if(b.getAttribute('data-go')==='pace')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    try{if(typeof deskSync==='function')deskSync('pace');}catch(e){}
+    if(scroll)window.scrollTo(0,0);
+  }
+  function syncSet(){
+    document.querySelectorAll('[data-v453-matter]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v453-matter')===matter()&&pref().matter));});
+    var c=pref().cushion,s=$('v453SetCush'),p=$('v453PaceCush');
+    [s,p].forEach(function(el){if(el&&document.activeElement!==el)el.value=(c==null?'':String(c));});
+  }
+  function setCushion(raw){
+    var t=String(raw==null?'':raw).trim();
+    if(!t)pref().cushion=null;
+    else{var n=+t.replace(/[$,]/g,'');pref().cushion=(isFinite(n)&&n>=1)?Math.round(n):null;}
+    savePref();syncSet();try{paintPace();}catch(e){}
+  }
+  function snapSettings(){var s=data.settings;return {scenario:s.scenario,sl:JSON.parse(JSON.stringify(s.sl)),customMode:s.customMode,customAmount:s.customAmount,customMonths:s.customMonths};}
+  function restoreSettings(p){var s=data.settings;s.scenario=p.scenario;s.sl=p.sl;s.customMode=p.customMode;s.customAmount=p.customAmount;s.customMonths=p.customMonths;}
+  function applyPace(k){
+    if(!k||!C||!C.sc||!C.sc[k])return;
+    var prev=snapSettings();
+    data.settings.scenario=k;
+    if(k!=='auto')snapToScenario(k);
+    save();
+    var sc=C.sc[k],n=sc&&!sc.never?sc.months:null;
+    var msg='Plan updated. Budget, Calendar and Today now use '+(n?plural(n,'month'):'this pace')+'.';
+    renderAll();
+    toast(msg,{undo:function(){restoreSettings(prev);save();renderAll();toast('Undone');}});
+  }
+  function hideFutureEarlier(){
+    var cur=today.getFullYear()*12+today.getMonth();
+    document.querySelectorAll('#billMonths .mb-sec').forEach(function(sec){
+      var id=sec.getAttribute('aria-labelledby')||'',m=/mb-(\d{4})-(\d{2})/.exec(id);if(!m)return;
+      var ym=(+m[1])*12+(+m[2]-1);if(ym===cur)return;
+      sec.querySelectorAll('.nw').forEach(function(s){if(/Earlier this month/.test(s.textContent)){var pv=s.previousSibling;if(pv&&pv.nodeType===3&&/·/.test(pv.nodeValue||''))pv.nodeValue=pv.nodeValue.replace(/\s*·\s*$/,'');s.remove();}});
+      sec.querySelectorAll('.v441-ke,.v441-mbnote').forEach(function(n){n.remove();});
+    });
+  }
+  function c9Spare(){
+    var p=$('v440Left');if(!p)return;
+    var P=null;try{P=pdBuild();}catch(e){}
+    if(!P||!P.r||P.r.short>0.5||P.r.free>0.5)return;
+    var later=null;
+    (P.later||[]).forEach(function(x,k){var h=P.hc&&P.hc.later&&P.hc.later[k+1];if(h&&h.short>0.5&&!later)later=x.D;});
+    if(!later)return;
+    var html=p.innerHTML;
+    if(!/Today shows <b>\$0<\/b> free to spend from your [^<]+ check\./.test(html))return;
+    p.innerHTML=html.replace(/Today shows <b>\$0<\/b> free to spend from your ([^<]+) check\./,function(_,dateTxt){
+      return '$0 free to spend from your '+dateTxt+' check. It\'s set aside for the '+esc(dS(later))+' shortfall.';
+    });
+  }
+  function addSettings(){
+    var card=$('setCard');if(!card||$('v453Set'))return;
+    var d=document.createElement('div');d.id='v453Set';
+    d.innerHTML='<div class="lbl" id="v453MatterL">What matters most</div><div class="seg" role="group" aria-labelledby="v453MatterL"><button type="button" data-v453-matter="sooner">Being debt-free sooner</button><button type="button" data-v453-matter="interest">Paying less interest</button></div><div class="f" style="margin-top:12px"><label for="v453SetCush">Cushion to keep aside ($)</label><input id="v453SetCush" type="text" inputmode="decimal" autocomplete="off"></div><p class="small">Leave blank for no warning. Reset clears this choice and the cushion.</p>';
+    card.appendChild(d);
+    var inp=$('v453SetCush');if(inp)inp.addEventListener('change',function(){setCushion(inp.value);});
+    syncSet();
+  }
+  function buildNav(){
+    document.body.classList.add('v453-nav');
+    var nav=document.querySelector('#tabs .in');if(!nav||nav.querySelector('[data-go="pace"]'))return;
+    var acc=nav.querySelector('[data-go="money"]');
+    var b=document.createElement('button');b.type='button';b.setAttribute('data-go','pace');
+    b.innerHTML='<svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg><span>Pace</span>';
+    if(acc)nav.insertBefore(b,acc);else nav.appendChild(b);
+  }
+
+  var _show453=showTab;
+  showTab=function(t){
+    if(t==='pace'){showPace(true);return;}
+    paceOn=false;
+    try{sessionStorage.removeItem('v453pace');}catch(e){}
+    var pace=$('tab-pace');if(pace)pace.hidden=true;
+    document.body.classList.remove('v453-pace');document.body.classList.remove('v453-pace-empty');
+    var r=_show453.apply(this,arguments);
+    var pb=document.querySelector('#tabs button[data-go="pace"]');if(pb)pb.removeAttribute('aria-current');
+    return r;
+  };
+  var _ra453=renderAll;
+  renderAll=function(){
+    var r=_ra453.apply(this,arguments);
+    try{document.querySelectorAll('#payMode button[data-pm="plain"],#cmpMode button[data-pm="plain"]').forEach(function(b){b.textContent='Same payment every month';});}catch(e0){}
+    try{if(paceOn)showPace(false);else{paintChart();if($('cmpCard'))paintPace();}}catch(e){}
+    return r;
+  };
+  var _rc453=renderChart;
+  renderChart=function(){var r=_rc453.apply(this,arguments);try{paintChart();}catch(e){}return r;};
+  var _rco453=renderCompare;
+  renderCompare=function(){var r=_rco453.apply(this,arguments);try{paintPace();}catch(e){}return r;};
+  var _rp453=renderPlan;
+  renderPlan=function(){
+    var r=_rp453.apply(this,arguments);
+    try{moveCard();var n=$('v3sNote');if(n&&/Try a different pace/.test(n.textContent))n.textContent=n.textContent.replace('under Try a different pace','on the Pace tab');paintChart();if($('cmpCard'))paintPace();document.querySelectorAll('#payMode button[data-pm="plain"],#cmpMode button[data-pm="plain"]').forEach(function(b){b.textContent='Same payment every month';});}catch(e){}
+    return r;
+  };
+  var _re453=renderEmpty;
+  renderEmpty=function(t){
+    if(t==='plan'){
+      var box=$('emptyPlan');if(box)box.innerHTML='<h2>Your budget starts here</h2><p>Guided setup takes about a minute: your pay, your bills, then your debts. Your payoff plan and calendar show up here after that.</p>'+emptyButtons('plan');
+      var h=$('h-plan');if(h)h.textContent='Budget';
+      return;
+    }
+    return _re453.apply(this,arguments);
+  };
+  if(typeof renderBillMonths==='function'){
+    var _rbm453=renderBillMonths;
+    renderBillMonths=function(){var r=_rbm453.apply(this,arguments);try{hideFutureEarlier();}catch(e){}return r;};
+  }
+  if(typeof renderCalRange==='function'){
+    var _rcr453=renderCalRange;
+    renderCalRange=function(){var r=_rcr453.apply(this,arguments);try{c9Spare();}catch(e){}return r;};
+  }
+  function payPeriodNote(){
+    var box=$('calPeriods');if(!box||$('v453PayNote'))return;
+    var list=box.querySelector('#v39Pps')||box.querySelector('ul.pps, ul');if(!list)return;
+    var p=document.createElement('p');
+    p.id='v453PayNote';p.className='small muted';
+    p.textContent='These amounts count your bills, minimum payments and set-asides. Your plan\'s extra payment shows as an optional extra and isn\'t taken out here, so a faster pace won\'t change these amounts.';
+    list.insertAdjacentElement('afterend',p);
+  }
+  if(typeof renderPeriods==='function'){
+    var _rper453=renderPeriods;
+    renderPeriods=function(){var r=_rper453.apply(this,arguments);try{payPeriodNote();}catch(e){}return r;};
+  }
+
+  function hit(e,sel){var el=e.target;if(el&&el.nodeType!==1)el=el.parentElement;return el&&el.closest?el.closest(sel):null;}
+  document.addEventListener('click',function(e){
+    var go=hit(e,'[data-cmpgo],[data-v453-pace]');
+    if(!go)return;
+    e.preventDefault();e.stopPropagation();
+    showTab('pace');
+  },true);
+  document.addEventListener('click',function(e){
+    var t=hit(e,'[data-v453-open],[data-v453-use],[data-v453-ask],[data-v453-matter],[data-v453-go],#v453N1go,#v453N4go');
+    if(!t)return;
+    if(t.id==='v453N1go'){var o=$('v453N1out');if(o)o.textContent=n1Text(n1Calc($('v453N1month')&&$('v453N1month').value));return;}
+    if(t.id==='v453N4go'){var o2=$('v453N4out');if(o2)o2.textContent=n4Text(n4Calc($('v453N4extra')&&$('v453N4extra').value,$('v453N4months')&&$('v453N4months').value));return;}
+    if(t.getAttribute('data-v453-open')!=null){var k=t.getAttribute('data-v453-open');cmpOpen[k]=!cmpOpen[k];try{renderCompare();}catch(e2){}return;}
+    if(t.getAttribute('data-v453-use')!=null){applyPace(t.getAttribute('data-v453-use'));return;}
+    var ask=t.getAttribute('data-v453-ask');
+    if(ask==='change'){reopen=true;paintChart();return;}
+    if(ask==='sooner'||ask==='interest'||ask==='later'){
+      pref().matter=ask==='interest'?'interest':(ask==='sooner'?'sooner':'');
+      pref().asked=1;reopen=false;savePref();paintChart();syncSet();return;
+    }
+    var mat=t.getAttribute('data-v453-matter');
+    if(mat){pref().matter=mat==='interest'?'interest':'sooner';pref().asked=1;reopen=false;savePref();paintChart();syncSet();return;}
+    var g=t.getAttribute('data-v453-go');
+    if(g==='setup'){if(typeof openOnboarding==='function')openOnboarding('freq');}
+    else if(g==='add'){if(typeof openDebt==='function')openDebt(null);}
+    else if(g==='sample'){if(typeof loadSample==='function')loadSample();}
+  });
+  var cushEl=function(){var el=$('v453PaceCush');if(el&&!el.dataset.v453){el.dataset.v453='1';el.addEventListener('change',function(){setCushion(el.value);});}};
+  document.addEventListener('focusin',cushEl);
+
+  window.PAYOFF_V453={
+    n1:n1Calc,n4:n4Calc,n1Text:n1Text,n4Text:n4Text,headline:headline,p1:p1Text,matter:matter
+  };
+
+  function boot(){buildNav();moveCard();addSettings();try{paintChart();}catch(e){}try{if($('cmpCard'))paintPace();}catch(e){}cushEl();syncSet();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 
 </script>
 </body>

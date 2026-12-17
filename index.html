@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-6">
+<meta name="payoff-build" content="payoff-v4-7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -2547,6 +2547,139 @@ body.v438-i20 #winsTop .wbar-l span{white-space:nowrap}
   .pf-btn,.pf-chev,.pf-pace,#cmpCard.pf-cmp #cmpMode.seg button{transition:none!important}
   .pf-det{animation:none!important}.pf-btn:active{transform:none}
 }
+
+/* V4.7 round 1: Calendar layout, day panel, paid days, and range buttons.
+   Display only. Look B and Look C both use the existing --pf-* tokens. */
+
+/* The month grid is the main object: even tiles, quiet type, no dashed boxes. */
+#calCard.calcard{padding:8px 12px 16px!important}
+#calCard .cal-hd{padding:4px 2px 10px}
+#calCard .cal-hd h2{font:650 22px/1.2 var(--pf-font);letter-spacing:-.02em;color:var(--pf-text)}
+#calCard .cal-hd .icbtn{background:var(--pf-surface-2);border:1px solid var(--pf-line);border-radius:14px}
+#calCard .cal-hd .icbtn:focus-visible{outline:3px solid var(--pf-focus);outline-offset:2px}
+#calCard .cal-wk span{font:560 12px/1 var(--pf-font);letter-spacing:.06em;text-transform:uppercase;color:var(--pf-text-2);padding:2px 0 8px}
+#calCard .cd{
+  min-height:64px;border-radius:12px;border:1px solid var(--pf-line);
+  background:var(--pf-surface-2);padding:6px 2px 4px;gap:1px;
+  box-shadow:none;
+}
+#calCard .cd.blank{border:0;background:transparent;box-shadow:none;min-height:0}
+#calCard .cd .cn{font:650 15px/1 var(--pf-font);color:var(--pf-text)}
+#calCard .cd .ca{font:560 12px/1.2 var(--pf-font);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--pf-text);white-space:nowrap;text-decoration:none}
+#calCard .cd .cm{min-height:12px;font-size:11px;color:var(--pf-text-2)}
+#calCard .cd.l1{background:color-mix(in srgb,var(--pf-accent) 10%,var(--pf-surface-2));border-color:var(--pf-line)}
+#calCard .cd.l2{background:color-mix(in srgb,var(--pf-accent) 22%,var(--pf-surface-2));border-color:var(--pf-line)}
+#calCard .cd.l3{background:color-mix(in srgb,var(--pf-accent) 34%,var(--pf-surface-2));border-color:color-mix(in srgb,var(--pf-accent) 45%,var(--pf-line))}
+#calCard .cd.l3 .ca{text-decoration:none}
+/* Days in the chosen range: one calm mark on the bottom, not a dashed box. */
+#calCard .cd.inr{outline:none!important;box-shadow:inset 0 -3px 0 var(--pf-accent)}
+#calCard .cd.tdy .cn{
+  background:var(--pf-text);color:var(--pf-bg);border-radius:999px;
+  min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0
+}
+#calCard .cd[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--pf-focus)!important}
+#calCard .cd:focus-visible{outline:3px solid var(--pf-focus);outline-offset:2px}
+#calCard .cal-leg{gap:8px 14px;padding:14px 4px 2px;font:450 12px/1.3 var(--pf-font);color:var(--pf-text-2)}
+#calCard .cal-leg .sw{width:12px;height:12px;border-radius:4px}
+#calCard>p{padding:6px 4px 0;color:var(--pf-text-2);font-size:13px;line-height:1.4}
+:root[data-look="c"] #calCard .cd.l1{background:#e6effd}
+:root[data-look="c"] #calCard .cd.l2{background:#c5dafb}
+:root[data-look="c"] #calCard .cd.l3{background:#9dc0f7;border-color:#3b74d6}
+:root[data-look="c"] #calCard .cd.inr{box-shadow:inset 0 -3px 0 #1d4f91}
+#calCard .cal-leg .sw.l1{background:color-mix(in srgb,var(--pf-accent) 10%,var(--pf-surface-2))}
+#calCard .cal-leg .sw.l2{background:color-mix(in srgb,var(--pf-accent) 22%,var(--pf-surface-2))}
+#calCard .cal-leg .sw.l3{background:color-mix(in srgb,var(--pf-accent) 34%,var(--pf-surface-2))}
+
+/* Paid days are neutral. Strong blue stays on money still owed. */
+#calCard .cd.allp,
+#calCard .cd.allp.l1,
+#calCard .cd.allp.l2,
+#calCard .cd.allp.l3{
+  background:var(--pf-surface-2);
+  border-color:var(--pf-line);
+}
+#calCard .cd.allp .ca{
+  color:var(--pf-text-2);
+  text-decoration:none;
+}
+#calCard .cal-leg .sw.allp{
+  background:var(--pf-surface-2);
+  border:1px solid var(--pf-line);
+}
+
+/* Phone: keep the V4.6 cell size. The new spacing starts where the card is wide enough. */
+@media (max-width:767px){
+  #calCard.calcard{padding:12px 2px!important}
+  #calCard .cal-hd h2{font-size:18px}
+  #calCard .cd{min-height:56px;border-radius:10px;padding:3px 1px}
+  #calCard .cal-wk,#calCard .cal-grid{gap:1px}
+}
+@media (min-width:768px){
+  #calCard.calcard{padding:18px 18px 20px!important}
+  #calCard .cal-wk,#calCard .cal-grid{gap:8px;grid-template-columns:repeat(7,minmax(44px,1fr));justify-content:stretch}
+  #calCard .cd{min-height:76px;border-radius:14px;padding:8px 4px 6px}
+}
+
+/* Full amounts stay on one line. */
+#calCard .cd .ca{white-space:nowrap}
+
+/* The long payday label may use two lines and stays inside its button. */
+#calRange .calpre [data-calp="payday"]{white-space:normal}
+
+/* Shortfall line under Next payday. Plain text, not a button. */
+.v4-cal-key .v47-short{
+  margin:8px 0 0;
+  font:560 15px/1.35 var(--pf-font);
+  color:var(--pf-text);
+}
+
+/* Right column: this pay period, wide screens only. */
+#v47Now[hidden]{display:none}
+#v47Now .pps{margin-top:0}
+#v47Now .pp{border:0;padding:0}
+
+/* Day details sit in a bottom panel below 1280. */
+#v47Scrim{
+  position:fixed;inset:0;z-index:45;border:0;padding:0;margin:0;
+  background:rgba(8,12,18,.52);cursor:pointer;
+}
+#v47Scrim[hidden]{display:none}
+#v47Close{
+  position:absolute;top:8px;right:8px;z-index:2;
+  min-width:44px;min-height:44px;padding:0 12px;
+  border-radius:14px;border:1px solid var(--pf-line-strong);
+  background:var(--pf-surface-2);color:var(--pf-text);
+  font:650 15px/1 var(--pf-font);cursor:pointer;
+}
+#v47Close:focus-visible{outline:3px solid var(--pf-focus);outline-offset:2px}
+@media (max-width:1279px){
+  #calDay.v47-sheet{
+    position:fixed;left:0;right:0;bottom:var(--v47-bottom,0px);z-index:50;
+    max-height:min(70vh,calc(100vh - var(--v47-bottom,0px) - 8px));
+    max-height:min(70dvh,calc(100dvh - var(--v47-bottom,0px) - 8px));
+    overflow:auto;margin:0;
+    border-radius:20px 20px 0 0;
+    background:var(--pf-surface-3);
+    box-shadow:var(--pf-shadow-pop);
+    padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));
+    transform:translateY(110%);
+    transition:transform 200ms cubic-bezier(.2,.8,.2,1);
+  }
+  #calDay.v47-sheet.v47-in{transform:translateY(0)}
+  #calDay.v47-sheet>h2{padding-right:72px}
+}
+@media (min-width:1280px){
+  #v47Scrim,#v47Close{display:none !important}
+  #calRange .calpre{
+    grid-template-columns:repeat(auto-fill,minmax(140px,320px));
+    justify-content:start;
+  }
+  #calRange .calpre .chip-btn{max-width:320px;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  #calDay.v47-sheet{transition:none}
+}
+.v47-empty{margin:0;color:var(--pf-text-2);font:450 15px/1.45 var(--pf-font)}
 
 </style>
 </head>
@@ -19012,6 +19145,372 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
   }
+})();
+
+/* V4.7 round 1. Calendar display only: day panel, two columns from 1280,
+   default range, one shortfall line, paid-day color, prior-month wording,
+   full day amounts, and the version line via the cache tag.
+   Locked math, sampleData, loadSample, and pdPlanPace are not in this file. */
+(function(){
+  var v47OnCal=false;
+  var v47LastDay='';
+  var v47Drag=null;
+  var v47Closing=false;
+
+  function v47Wide(){return window.innerWidth>=1280;}
+  function v47BeforeMonth(d){return d.getFullYear()*12+d.getMonth()<today.getFullYear()*12+today.getMonth();}
+  function v47DayKey(){try{return CAL.day?iso(CAL.day):'';}catch(e){return '';}}
+
+  /* Day boxes show the full dollar amount. Under $1 still uses the old wording. */
+  var v47CalShort=calShort;
+  calShort=function(n){
+    if(n>=0.005&&n<0.995)return v47CalShort(n);
+    n=Math.round(Number(n)||0);
+    if(n<0)n=0;
+    return '$'+n.toLocaleString('en-US');
+  };
+
+  function v47Scrim(){
+    var s=$('v47Scrim');
+    if(s)return s;
+    s=document.createElement('div');
+    s.id='v47Scrim';
+    s.hidden=true;
+    s.setAttribute('aria-hidden','true');
+    s.addEventListener('click',function(){v47Shut();});
+    document.body.appendChild(s);
+    return s;
+  }
+
+  function v47Bottom(){
+    var tabs=document.querySelector('.tabs'),gap=0;
+    if(tabs){
+      var cs=getComputedStyle(tabs),r=tabs.getBoundingClientRect();
+      if(cs.position==='fixed'&&r.top>window.innerHeight*0.4&&r.height>20)gap=Math.ceil(window.innerHeight-r.top);
+    }
+    document.documentElement.style.setProperty('--v47-bottom',gap+'px');
+  }
+
+  function v47PaydayLabel(){
+    var btn=document.querySelector('#calRange [data-calp="payday"]');
+    if(!btn)return;
+    var text='Until payday';
+    try{
+      var rg=calPresetRange('payday');
+      if(rg&&diffDays(rg[0],rg[1])===1)text='Until next payday (tomorrow)';
+    }catch(e){}
+    btn.textContent=text;
+    btn.setAttribute('aria-label',text);
+  }
+
+  function v47Swap(root,from,to){
+    if(!root)return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+    while((n=w.nextNode())){
+      if(n.nodeValue&&n.nodeValue.indexOf(from)>=0)n.nodeValue=n.nodeValue.split(from).join(to);
+    }
+    root.querySelectorAll('[aria-label]').forEach(function(el){
+      var a=el.getAttribute('aria-label')||'';
+      if(a.indexOf(from)>=0)el.setAttribute('aria-label',a.split(from).join(to));
+      else if((el.textContent||'').indexOf(to)>=0&&a.indexOf(to)<0&&/, not paid\. Tap to mark paid/.test(a)){
+        el.setAttribute('aria-label',a.replace(', not paid. Tap to mark paid',', '+to+', not paid. Tap to mark paid'));
+      }
+    });
+  }
+
+  function v47Wording(){
+    var box=$('calDay');
+    if(!box||!CAL.day)return;
+    if(v47BeforeMonth(CAL.day))v47Swap(box,'past due date','not marked paid');
+    else v47Swap(box,'past due date','past due date');
+  }
+
+  function v47Overflow(el){return el.scrollWidth>el.clientWidth+1;}
+  function v47FitAmounts(){
+    var w=window.innerWidth;
+    if(w>390)return;
+    document.querySelectorAll('#calCard .cd .ca').forEach(function(el){
+      var t=el.textContent||'';
+      if(t.charAt(0)!=='$'||t.indexOf(',')<0)return;
+      if(!v47Overflow(el))return;
+      var btn=el.closest('.cd');
+      if(w>320&&btn){
+        btn.style.paddingLeft='0px';
+        btn.style.paddingRight='0px';
+        if(!v47Overflow(el))return;
+      }
+      if(v47Overflow(el))el.textContent=t.replace(/,/g,'');
+      if(w>320&&btn){
+        btn.style.paddingLeft='';
+        btn.style.paddingRight='';
+        if(v47Overflow(el)){
+          btn.style.paddingLeft='0px';
+          btn.style.paddingRight='0px';
+        }
+      }
+    });
+  }
+
+  function v47Legend(){
+    document.querySelectorAll('#calCard .cal-leg span').forEach(function(s){
+      if((s.textContent||'').replace(/\s+/g,' ').trim()!=='✓ all paid')return;
+      if(s.querySelector('.sw'))return;
+      var i=document.createElement('i');
+      i.className='sw allp';
+      i.setAttribute('aria-hidden','true');
+      s.insertBefore(i,s.firstChild);
+    });
+  }
+
+  function v47OneWarning(){
+    var range=$('calRange');
+    if(!range)return;
+    range.querySelectorAll('.warnline').forEach(function(p){
+      if(p.id==='ppLeftOff')return;
+      if(/no due day yet/.test(p.textContent||''))p.remove();
+    });
+  }
+
+  function v47OneShort(){
+    document.querySelectorAll('#calPeriods .pp-lf').forEach(function(el){
+      var li=el.closest('li');
+      var badge=li&&li.querySelector('.badge2');
+      if(!badge||!/Tight:\s*short/.test(badge.textContent||''))return;
+      if(/short\s*$/.test((el.textContent||'').trim()))el.remove();
+    });
+  }
+
+  function v47ShortText(){
+    var line='';
+    document.querySelectorAll('#v39Pps > li, #calPeriods .pps > li').forEach(function(li){
+      if(line)return;
+      var badge=li.querySelector('.badge2');
+      if(!badge||!/Tight:\s*short\s+/.test(badge.textContent||''))return;
+      var nameEl=li.querySelector('summary b, .pp-h b');
+      if(!nameEl)return;
+      var name=(nameEl.textContent||'').replace(/\s*\(now\)\s*$/,'').trim();
+      var m=/Tight:\s*short\s+(.+)/.exec((badge.textContent||'').trim());
+      if(name&&m)line=name+': '+m[1].trim()+' short';
+    });
+    return line;
+  }
+  var v47LineLock=false;
+  function v47ShortLine(){
+    if(v47LineLock)return;
+    var card=document.querySelector('#tab-cal .v4-cal-key');
+    if(!card)return;
+    if(!card.dataset.v47w){
+      card.dataset.v47w='1';
+      new MutationObserver(function(){v47ShortLine();}).observe(card,{childList:true});
+    }
+    var line=v47ShortText();
+    var old=card.querySelector('.v47-short');
+    if(old&&old.textContent===line)return;
+    v47LineLock=true;
+    try{
+      if(old)old.remove();
+      if(!line)return;
+      var p=document.createElement('p');
+      p.className='v47-short';
+      p.textContent=line;
+      card.appendChild(p);
+    }finally{v47LineLock=false;}
+  }
+
+  function v47Now(){
+    var host=$('v47Now');
+    if(!host){
+      host=document.createElement('div');
+      host.id='v47Now';
+      host.className='card';
+      host.hidden=true;
+      var tab=$('tab-cal');
+      if(tab)tab.appendChild(host);
+    }
+    host.innerHTML='';
+    if(!v47Wide()){host.hidden=true;return;}
+    var cur=document.querySelector('#v39Pps > li.cur, #calPeriods li.pp.cur');
+    if(!cur){host.hidden=true;return;}
+    var clone=cur.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach(function(n){n.removeAttribute('id');});
+    var det=clone.querySelector('details');
+    if(det)det.open=true;
+    var ul=document.createElement('ul');
+    ul.className='pps';
+    ul.appendChild(clone);
+    host.appendChild(ul);
+    host.hidden=false;
+    host.setAttribute('aria-hidden','true');
+  }
+
+  function v47Sheet(){
+    var box=$('calDay');
+    if(!box)return;
+    var scrim=v47Scrim();
+    var wide=v47Wide();
+    var open=!wide&&!!CAL.day;
+    v47Bottom();
+    if(wide){
+      box.classList.remove('v47-sheet','v47-in');
+      box.removeAttribute('role');
+      box.removeAttribute('aria-modal');
+      box.removeAttribute('aria-labelledby');
+      scrim.hidden=true;
+      var x0=$('v47Close');if(x0)x0.remove();
+      if(!CAL.day){
+        box.hidden=false;
+        box.innerHTML='';
+        var note=document.createElement('p');
+        note.className='v47-empty';
+        note.textContent='Tap a day to see what\'s on it.';
+        box.appendChild(note);
+      }
+      return;
+    }
+    if(!open){
+      box.classList.remove('v47-sheet','v47-in');
+      box.removeAttribute('role');
+      box.removeAttribute('aria-modal');
+      scrim.hidden=true;
+      if(!CAL.day){box.hidden=true;if(box.querySelector('.v47-empty'))box.innerHTML='';}
+      return;
+    }
+    var was=box.classList.contains('v47-in');
+    box.hidden=false;
+    box.classList.add('v47-sheet');
+    box.setAttribute('role','dialog');
+    box.setAttribute('aria-modal','true');
+    box.setAttribute('aria-labelledby','calDH');
+    scrim.hidden=false;
+    if(!$('v47Close')){
+      var b=document.createElement('button');
+      b.type='button';
+      b.id='v47Close';
+      b.textContent='Close';
+      b.setAttribute('aria-label','Close');
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();v47Shut();});
+      box.appendChild(b);
+    }
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)box.classList.add('v47-in');
+    else if(!was)requestAnimationFrame(function(){box.classList.add('v47-in');});
+    else box.classList.add('v47-in');
+    var key=v47DayKey();
+    if(key&&key!==v47LastDay&&!v47Closing){
+      v47LastDay=key;
+      setTimeout(function(){
+        if(v47Closing||v47Wide()||v47DayKey()!==key)return;
+        var h=$('calDH');
+        if(h)try{h.focus({preventScroll:true});}catch(e){h.focus();}
+      },0);
+    }
+  }
+
+  function v47Shut(){
+    if(!CAL.day)return;
+    v47Closing=true;
+    var key=v47DayKey();
+    v47LastDay='';
+    CAL.day=null;
+    try{renderCal();}catch(e){}
+    v47Closing=false;
+    if(key){
+      var b=document.querySelector('#calCard [data-cald="'+key+'"]');
+      if(b)try{b.focus({preventScroll:true});}catch(e){b.focus();}
+    }
+  }
+
+  function v47Apply(){
+    try{v47PaydayLabel();}catch(e){}
+    try{v47Wording();}catch(e){}
+    try{v47FitAmounts();}catch(e){}
+    try{v47Legend();}catch(e){}
+    try{v47OneWarning();}catch(e){}
+    try{v47OneShort();}catch(e){}
+    try{v47ShortLine();}catch(e){}
+    try{v47Now();}catch(e){}
+    try{v47Sheet();}catch(e){}
+  }
+
+  var v47RenderCal=renderCal;
+  renderCal=function(){
+    var r=v47RenderCal.apply(this,arguments);
+    v47Apply();
+    return r;
+  };
+  var v47RenderPeriods=renderPeriods;
+  renderPeriods=function(){
+    var r=v47RenderPeriods.apply(this,arguments);
+    try{v47OneShort();v47Now();}catch(e){}
+    return r;
+  };
+  var v47RenderTab=renderTab;
+  renderTab=function(){
+    var r=v47RenderTab.apply(this,arguments);
+    try{v47ShortLine();}catch(e){}
+    return r;
+  };
+  var v47RenderAll=renderAll;
+  renderAll=function(){
+    var r=v47RenderAll.apply(this,arguments);
+    try{v47ShortLine();}catch(e){}
+    return r;
+  };
+  var v47Show=showTab;
+  showTab=function(t){
+    if(t==='cal'){
+      if(!v47OnCal){try{CAL.preset='2w';CAL.pick=0;}catch(e){}}
+      v47OnCal=true;
+    }else v47OnCal=false;
+    return v47Show.apply(this,arguments);
+  };
+
+  document.addEventListener('keydown',function(e){
+    var box=$('calDay');
+    if(!box||!box.classList.contains('v47-in'))return;
+    if(e.key==='Escape'){e.preventDefault();v47Shut();return;}
+    if(e.key!=='Tab')return;
+    var nodes=box.querySelectorAll('button,a,input,select,textarea,[tabindex]');
+    var list=[];
+    for(var i=0;i<nodes.length;i++){
+      var n=nodes[i];
+      if(n.disabled||n.getAttribute('aria-hidden')==='true'||n.tabIndex<0)continue;
+      if(!n.offsetParent&&n!==document.activeElement)continue;
+      list.push(n);
+    }
+    if(!list.length)return;
+    var first=list[0],last=list[list.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
+  document.addEventListener('pointerdown',function(e){
+    var box=$('calDay');
+    if(!box||!box.classList.contains('v47-in')||!box.contains(e.target))return;
+    if(box.scrollTop>2)return;
+    if(e.target.closest&&e.target.closest('button,a,input,select,textarea'))return;
+    v47Drag={x:e.clientX,y:e.clientY};
+  });
+  document.addEventListener('pointerup',function(e){
+    if(!v47Drag)return;
+    var dy=e.clientY-v47Drag.y,dx=e.clientX-v47Drag.x;
+    v47Drag=null;
+    if(dy>70&&Math.abs(dy)>Math.abs(dx))v47Shut();
+  });
+  window.addEventListener('resize',function(){
+    var tab=$('tab-cal');
+    if(tab&&!tab.hidden)v47Apply();
+  });
+
+  var st=document.createElement('style');
+  st.id='v47layout';
+  st.textContent='@media (min-width:1280px){#tab-cal{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(300px,1fr)!important;column-gap:16px!important;row-gap:16px!important;align-items:start!important}#tab-cal>*{grid-column:1 / -1!important}#tab-cal>.v4-cal-key{order:1!important}#tab-cal>#calCard{order:2!important}#tab-cal>#calRange{order:3!important}#tab-cal>#calPeriods{order:4!important}#tab-cal>#calDay{grid-column:1!important;order:5!important}#tab-cal>#v47Now{grid-column:2!important;order:5!important}#tab-cal>#calSetup{order:6!important}}@media (min-width:1600px){#tab-cal{column-gap:20px!important}}';
+  document.head.appendChild(st);
+
+  setTimeout(function(){
+    try{
+      var tab=$('tab-cal');
+      if(tab&&!tab.hidden){CAL.preset='2w';v47OnCal=true;renderCal();}
+    }catch(e){}
+  },0);
 })();
 
 </script>

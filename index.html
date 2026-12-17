@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-5-3-1">
+<meta name="payoff-build" content="payoff-v4-6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -2362,6 +2362,191 @@ body.v438-i20 #winsTop .wbar-l span{white-space:nowrap}
 /* round 9c: cleared plan: the empty "Your plan vs minimums" chart (axis $0 / $1 / $1) and its legend give way to one plain line */
 #chartCard.v438-chartcleared #chartBox,#chartCard.v438-chartcleared #legend{display:none}
 #chartCard .v438-chartempty{margin-top:8px;color:var(--muted)}
+
+/* ===== Payoff design system, round 1 (Site Factory DRAFT, Dec 15 2026) =====
+   pf-* tokens sit on top of the existing Look tokens (--p-*) so Look B (calm dark, default) and Look C (high contrast) both work.
+   Accent rule (unchanged from tokens.css): accent = tappable things only, never on an amount.
+   Loaded last in the CSS list. Scoped to .pf-* classes, #cmpCard.pf-cmp, #v453Tools and #toast. */
+:root{
+  --pf-font:"InterSub",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  /* type scale (px / line-height) */
+  --pf-t-xs:12px; --pf-t-sm:13px; --pf-t-md:15px; --pf-t-lg:17px; --pf-t-xl:20px; --pf-t-2xl:28px; --pf-t-hero:44px;
+  --pf-lh-tight:1.1; --pf-lh:1.45;
+  --pf-w-reg:450; --pf-w-med:560; --pf-w-bold:650;
+  /* 4/8 spacing */
+  --pf-s1:4px; --pf-s2:8px; --pf-s3:12px; --pf-s4:16px; --pf-s5:20px; --pf-s6:24px; --pf-s8:32px; --pf-s12:48px;
+  --pf-pad:16px;                       /* inner padding of every surface (phone) */
+  /* radii */
+  --pf-r-sm:10px; --pf-r-md:14px; --pf-r-lg:20px; --pf-r-pill:999px;
+  /* color roles, mapped onto the Look tokens */
+  --pf-bg:var(--p-page); --pf-surface:var(--p-card); --pf-surface-2:var(--p-raised); --pf-surface-3:var(--p-raised2);
+  --pf-line:var(--p-line); --pf-line-strong:var(--p-line-strong);
+  --pf-text:var(--p-text); --pf-text-2:var(--p-muted);
+  --pf-accent:var(--p-accent); --pf-on-accent:var(--p-on-accent); --pf-accent-tint:var(--p-accent-tint); --pf-focus:var(--p-focus);
+  --pf-amber:var(--p-amber); --pf-amber-tint:var(--p-amber-tint);
+  --pf-red:var(--p-red); --pf-red-tint:var(--p-red-tint);
+  --pf-track:var(--p-track); --pf-fill:rgba(232,237,244,.42); --pf-fill-plan:rgba(232,237,244,.92);
+  --pf-hero-sheen:linear-gradient(155deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,0) 46%);
+  /* depth */
+  --pf-shadow-1:0 1px 0 rgba(255,255,255,.04) inset,0 1px 2px rgba(0,0,0,.28),0 10px 24px -16px rgba(0,0,0,.55);
+  --pf-shadow-2:0 1px 0 rgba(255,255,255,.07) inset,0 2px 6px rgba(0,0,0,.25),0 24px 48px -24px rgba(0,0,0,.7);
+  --pf-shadow-pop:0 12px 32px -8px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.3);
+  /* motion */
+  --pf-ease:cubic-bezier(.2,.8,.2,1); --pf-d1:120ms; --pf-d2:220ms;
+}
+:root[data-look="c"]{
+  --pf-fill:rgba(11,13,18,.38); --pf-fill-plan:#0b0d12; --pf-hero-sheen:none;
+  --pf-shadow-1:0 1px 2px rgba(11,13,18,.06),0 6px 16px -10px rgba(11,13,18,.18);
+  --pf-shadow-2:0 1px 2px rgba(11,13,18,.08),0 16px 32px -20px rgba(11,13,18,.28);
+  --pf-shadow-pop:0 10px 28px -8px rgba(11,13,18,.28);
+}
+@media (min-width:1024px){:root{--pf-pad:20px}}
+
+/* ---------- primitives ---------- */
+.num{font-variant-numeric:tabular-nums}
+.pf-eyebrow{margin:0;font:var(--pf-w-med) var(--pf-t-sm)/1.3 var(--pf-font);color:var(--pf-text-2);letter-spacing:.01em}
+.pf-fine{margin:0;font:var(--pf-w-reg) var(--pf-t-sm)/var(--pf-lh) var(--pf-font);color:var(--pf-text-2)}
+.pf-badge{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 10px;border-radius:var(--pf-r-pill);
+  font:var(--pf-w-med) var(--pf-t-xs)/1.3 var(--pf-font);color:var(--pf-text-2);background:var(--pf-surface-3);max-width:100%;overflow-wrap:anywhere}
+.pf-badge--amber{color:var(--pf-amber);background:var(--pf-amber-tint)}
+.pf-badge--amber::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pf-badge--red{color:var(--pf-red);background:var(--pf-red-tint)}
+.pf-badge--plan{color:var(--pf-text);background:transparent;box-shadow:inset 0 0 0 1px var(--pf-line-strong)}
+.pf-red{color:var(--pf-red)!important}
+.pf-chips{display:flex;flex-wrap:wrap;gap:var(--pf-s2);margin:var(--pf-s3) 0 0}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* buttons: accent (row action), primary (one per view), ghost, link */
+.pf-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--pf-s2);min-height:44px;padding:0 var(--pf-s4);border:0;border-radius:var(--pf-r-md);
+  font:var(--pf-w-bold) var(--pf-t-md)/1.2 var(--pf-font);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background-color var(--pf-d1) var(--pf-ease),transform var(--pf-d1) var(--pf-ease),box-shadow var(--pf-d1) var(--pf-ease)}
+.pf-btn:active{transform:scale(.98)}
+.pf-btn--primary{background:var(--pf-accent);color:var(--pf-on-accent);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 16px -8px rgba(0,0,0,.5)}
+.pf-btn--accent{background:var(--pf-accent-tint);color:var(--pf-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pf-accent) 28%,transparent)}
+.pf-btn--accent:hover{background:color-mix(in srgb,var(--pf-accent) 22%,transparent)}
+.pf-btn--ghost{background:transparent;color:var(--pf-text);box-shadow:inset 0 0 0 1px var(--pf-line-strong)}
+.pf-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 var(--pf-s1);margin:0 calc(-1 * var(--pf-s1));border:0;background:none;
+  font:var(--pf-w-med) var(--pf-t-md)/1.2 var(--pf-font);color:var(--pf-text-2);cursor:pointer;border-radius:var(--pf-r-sm)}
+.pf-link:hover{color:var(--pf-text)}
+.pf-chev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform var(--pf-d2) var(--pf-ease)}
+[aria-expanded="true"]>.pf-chev{transform:translateY(2px) rotate(-135deg)}
+.pf-cmp :focus-visible,#v453Tools :focus-visible,#toast :focus-visible{outline:3px solid var(--pf-focus)!important;outline-offset:2px!important}
+
+/* timeline bar: length = months to debt-free, tick = your plan */
+.pf-bar{position:relative;display:block;height:6px;margin:var(--pf-s3) 0 0;border-radius:var(--pf-r-pill);background:var(--pf-track)}
+.pf-bar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--pf-fill)}
+.pf-bar--plan i{background:var(--pf-fill-plan)}
+.pf-bar b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--pf-text)}
+
+/* ---------- Compare payoff timelines ---------- */
+#cmpCard.pf-cmp{container-type:inline-size;font-family:var(--pf-font);padding:var(--pf-s5) var(--pf-pad) var(--pf-pad)!important}
+#cmpCard.pf-cmp p{margin:0}
+.pf-cmp__head{display:block!important;margin:0 0 var(--pf-s5)!important;padding:0!important}
+.pf-cmp__head h2{margin:0 0 var(--pf-s1)!important;font:var(--pf-w-bold) var(--pf-t-xl)/1.25 var(--pf-font)!important;letter-spacing:-.01em;color:var(--pf-text)}
+.pf-lead{font:var(--pf-w-reg) var(--pf-t-md)/var(--pf-lh) var(--pf-font)!important;color:var(--pf-text-2)!important}
+.pf-cmp__grid{display:grid;gap:var(--pf-s6);min-width:0}
+.pf-cmp__aside,.pf-cmp__main{display:grid;gap:var(--pf-s4);align-content:start;min-width:0}
+
+.pf-hero{position:relative;padding:var(--pf-pad);border-radius:var(--pf-r-lg);background:var(--pf-hero-sheen),var(--pf-surface-3);
+  box-shadow:var(--pf-shadow-2),inset 0 0 0 1px var(--pf-line-strong)!important;border:0!important;opacity:1!important}
+.pf-hero__top{display:flex;align-items:center;justify-content:space-between;gap:var(--pf-s2);flex-wrap:wrap}
+.pf-hero__date{margin:var(--pf-s2) 0 0!important;font:var(--pf-w-bold) var(--pf-t-hero)/var(--pf-lh-tight) var(--pf-font);letter-spacing:-.03em;color:var(--pf-text)}
+.pf-hero__pay{margin:var(--pf-s1) 0 0!important;font:var(--pf-w-reg) var(--pf-t-lg)/1.3 var(--pf-font);color:var(--pf-text-2)}
+.pf-hero__pay b{font-weight:var(--pf-w-bold);color:var(--pf-text)}
+.pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pf-s3);margin:var(--pf-s5) 0 0;padding:var(--pf-s4) 0 0;border-top:1px solid var(--pf-line)}
+.pf-stats div{min-width:0}
+.pf-stats dt{font:var(--pf-w-reg) var(--pf-t-xs)/1.3 var(--pf-font);color:var(--pf-text-2)}
+.pf-stats dd{margin:2px 0 0;font:var(--pf-w-bold) var(--pf-t-lg)/1.25 var(--pf-font);color:var(--pf-text)}
+.pf-hero>.pf-link{margin-top:var(--pf-s2)}
+
+.pf-mode{display:grid;gap:var(--pf-s2)}
+#cmpCard.pf-cmp #cmpMode.seg{display:grid!important;grid-template-columns:1fr 1fr!important;gap:2px;padding:3px;margin:0;border:0;border-radius:var(--pf-r-md);
+  background:var(--pf-surface-2);box-shadow:inset 0 0 0 1px var(--pf-line)!important;width:100%;max-width:100%}
+#cmpCard.pf-cmp #cmpMode.seg button{min-height:44px!important;padding:6px 8px!important;border:0!important;border-radius:11px!important;background:transparent!important;
+  box-shadow:none!important;color:var(--pf-text-2)!important;font:var(--pf-w-med) var(--pf-t-sm)/1.2 var(--pf-font)!important;text-shadow:none!important;transition:background-color var(--pf-d1) var(--pf-ease),color var(--pf-d1) var(--pf-ease)}
+#cmpCard.pf-cmp #cmpMode.seg button[aria-pressed="true"]{background:var(--pf-surface-3)!important;color:var(--pf-text)!important;box-shadow:var(--pf-shadow-1),inset 0 0 0 1px var(--pf-line-strong)!important}
+
+.pf-listhead{display:grid;gap:var(--pf-s1)}
+.pf-listhead .pf-eyebrow{font-size:var(--pf-t-md);font-weight:var(--pf-w-bold);color:var(--pf-text)}
+.pf-notice{display:flex;gap:var(--pf-s3);align-items:flex-start;padding:var(--pf-s3) var(--pf-pad);border-radius:var(--pf-r-md);background:var(--pf-amber-tint);
+  font:var(--pf-w-reg) var(--pf-t-sm)/var(--pf-lh) var(--pf-font);color:var(--pf-text)}
+.pf-notice b{font-weight:var(--pf-w-bold);color:var(--pf-amber)}
+.pf-notice i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--pf-amber)}
+
+.pf-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--pf-s3)}
+#cmpCard.pf-cmp .pf-pace{position:relative;margin:0;padding:var(--pf-pad);border:0;border-radius:var(--pf-r-lg);background:var(--pf-surface-2);
+  box-shadow:var(--pf-shadow-1),inset 0 0 0 1px var(--pf-line)!important;opacity:1;transition:box-shadow var(--pf-d2) var(--pf-ease)}
+#cmpCard.pf-cmp .pf-pace.is-open{box-shadow:var(--pf-shadow-2),inset 0 0 0 1px var(--pf-line-strong)!important}
+.pf-pace__row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pf-s3)}
+.pf-pace__name{font:var(--pf-w-med) var(--pf-t-sm)/1.3 var(--pf-font);color:var(--pf-text-2);min-width:0}
+.pf-pace__amt{flex:none;font:var(--pf-w-reg) var(--pf-t-sm)/1.3 var(--pf-font);color:var(--pf-text-2);text-align:right}
+.pf-pace__amt b{font:var(--pf-w-bold) var(--pf-t-xl)/1.1 var(--pf-font);color:var(--pf-text);letter-spacing:-.01em}
+.pf-pace__date{margin:2px 0 0!important;font:var(--pf-w-bold) var(--pf-t-2xl)/var(--pf-lh-tight) var(--pf-font);letter-spacing:-.02em;color:var(--pf-text)}
+.pf-delta{margin:var(--pf-s3) 0 0!important;font:var(--pf-w-med) var(--pf-t-md)/1.35 var(--pf-font);color:var(--pf-text)}
+.v453-dim .pf-pace__date,.v453-dim .pf-pace__amt b{color:var(--pf-text-2)}
+.pf-actions .pf-btn{flex:0 0 auto;width:auto!important;padding:0 var(--pf-s5)}
+.pf-link{white-space:nowrap}.pf-link .pf-chev{flex:none}
+.pf-loan{margin-top:var(--pf-s2)!important}
+.pf-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pf-legend__bar{width:18px;height:6px;border-radius:999px;background:var(--pf-fill)}
+.pf-legend__tick{width:2px;height:12px;margin-left:var(--pf-s2);border-radius:2px;background:var(--pf-text)}
+.pf-actions{display:flex;align-items:center;justify-content:space-between;gap:var(--pf-s3);margin:var(--pf-s4) 0 0;padding:var(--pf-s3) 0 0;border-top:1px solid var(--pf-line)}
+
+.pf-det{margin:var(--pf-s3) 0 0;padding:var(--pf-s4) 0 0;border-top:1px solid var(--pf-line);animation:pf-in var(--pf-d2) var(--pf-ease)}
+.pf-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pf-s3) var(--pf-s4);margin:0 0 var(--pf-s4)}
+.pf-kv div{min-width:0}.pf-kv .pf-kv__wide{grid-column:1/-1}
+.pf-kv dt{font:var(--pf-w-reg) var(--pf-t-xs)/1.3 var(--pf-font);color:var(--pf-text-2)}
+.pf-kv dd{margin:2px 0 0;font:var(--pf-w-med) var(--pf-t-md)/1.35 var(--pf-font);color:var(--pf-text)}
+.pf-debts{list-style:none;margin:var(--pf-s2) 0 0;padding:0}
+.pf-debts li{display:flex;justify-content:space-between;gap:var(--pf-s3);padding:var(--pf-s2) 0;border-top:1px solid var(--pf-line);font:var(--pf-w-reg) var(--pf-t-md)/1.35 var(--pf-font);color:var(--pf-text)}
+.pf-debts li:first-child{border-top:0}
+.pf-debts b{font-weight:var(--pf-w-bold)}
+#v453P8{padding-top:var(--pf-s2)}
+@keyframes pf-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* wide card: plan + switch on the left (sticky), paces on the right */
+@container (min-width:640px){
+  .pf-cmp__grid{grid-template-columns:minmax(250px,.85fr) minmax(0,1.25fr);gap:var(--pf-s6);align-items:start}
+  .pf-cmp__aside{position:sticky;top:72px}
+  .pf-stats{grid-template-columns:1fr;gap:var(--pf-s3)}
+  .pf-stats div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--pf-s3)}
+  .pf-stats dd{margin:0}
+}
+@container (min-width:880px){
+  .pf-cmp__grid{grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);gap:var(--pf-s8)}
+  .pf-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-stats div{display:block}.pf-stats dd{margin:2px 0 0}
+  .pf-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:359px){.pf-hero__date{font-size:36px}.pf-stats{grid-template-columns:1fr 1fr}}
+/* tablet 768-1023px (height 500px and up) and wide desktop (1600px and up): the older two-column card rule in head.html makes #cmpCard a 2-column grid, and
+   .pf-cmp__grid (not listed there) fell into the left column only. Span both columns so Compare uses the full card. */
+@media (min-width:768px) and (max-width:1023px) and (min-height:500px),(min-width:1600px){#cmpCard.pf-cmp>.pf-cmp__grid{grid-column:1/-1}}
+/* once Compare is full width, two option columns would be under ~320px while the card is 880-1099px wide (about 1680-2035px screens): keep one column there */
+@container (min-width:880px) and (max-width:1099px){.pf-list{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Pace tools ---------- */
+#v453Tools.pf-tools{display:grid;gap:var(--pf-s4);container-type:inline-size;font-family:var(--pf-font)}
+.pf-tool{display:grid;gap:var(--pf-s2);align-content:start;padding:var(--pf-pad);border-radius:var(--pf-r-lg);background:var(--pf-surface-2);box-shadow:var(--pf-shadow-1),inset 0 0 0 1px var(--pf-line)}
+.pf-tool h3{margin:0!important;font:var(--pf-w-bold) var(--pf-t-lg)/1.3 var(--pf-font)!important;color:var(--pf-text)}
+.pf-tool .note{margin:0!important;font-size:var(--pf-t-sm)!important;line-height:var(--pf-lh)!important;color:var(--pf-text-2)!important}
+.pf-tool .f{margin:var(--pf-s1) 0 0!important}
+.pf-tool input{min-height:44px;width:100%;box-sizing:border-box;border-radius:var(--pf-r-sm)}
+.pf-tool .btn{justify-self:start;min-height:44px;border-radius:var(--pf-r-md)!important;box-shadow:none!important}
+@container (min-width:720px){#v453Tools.pf-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- Toast: never covers a button ---------- */
+/* Phone/tablet: drops in from the top, under the save/Example data bar. Desktop: bottom of the left sidebar. */
+#toast.toast{top:calc(env(safe-area-inset-top,0px) + 54px)!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  max-width:min(92vw,420px);border-radius:var(--pf-r-pill)!important;box-shadow:var(--pf-shadow-pop)!important;z-index:60}
+@media (max-width:359px){#toast.toast{top:calc(env(safe-area-inset-top,0px) + 100px)!important}}
+#toast.toast{pointer-events:none}#toast.toast button{pointer-events:auto}
+@media (min-width:1024px){
+  #toast.toast{top:auto!important;bottom:24px!important;left:22px!important;transform:none!important;max-width:259px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pf-btn,.pf-chev,.pf-pace,#cmpCard.pf-cmp #cmpMode.seg button{transition:none!important}
+  .pf-det{animation:none!important}.pf-btn:active{transform:none}
+}
 
 </style>
 </head>
@@ -17208,11 +17393,6 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       '.v453-stmt .v453-h{font-size:12px;font-weight:700;color:var(--muted)}',
       '.v453-stmt.sooner .c-date,.v453-stmt.interest .c-int{font-weight:800}',
       '.v453-note{font-size:13px;line-height:1.4;margin:6px 0;overflow-wrap:anywhere}',
-      '.v453-name{font-weight:750;font-size:16px;display:block}',
-      '.v453-date{display:block;font-size:22px;font-weight:800;line-height:1.15;margin:4px 0}',
-      '.v453-pay{display:block;font-size:15px;margin:2px 0}',
-      '.v453-int{display:block;font-size:13px;color:var(--muted);margin:2px 0 6px}',
-      '.v453-sub{display:block;font-size:13px;line-height:1.4;margin:2px 0;overflow-wrap:anywhere}',
       '#v453PayNote{overflow-wrap:anywhere;max-width:100%}',
       '.cmp.v453-dim{opacity:.72}',
       '.cmp.v453-on{box-shadow:inset 4px 0 0 var(--acc,#2563eb)}',
@@ -17669,65 +17849,128 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     if(!worst)return '';
     return 'Tight on your '+dS(worst.D)+' check';
   }
+  /* ===== Round 1 redesign (Site Factory DRAFT, Dec 15 2026). Same data and same calls as V4.5.3.1
+     (displayPayment, money0, money2, rowFit, tradeText, checkLine, firstDebt, rowDate, loanRunsTo); new markup only.
+     Kept ids: #h-cmp #v453P1 #v453P12 #cmpMode #v453ModeHint #v453P8. Kept hooks: .cmp[data-k], [data-v453-use], [data-cmpx], [data-pm].
+     The old invisible whole-card toggle (.cmp-main[data-v453-open]) is replaced by the visible Details button ([data-cmpx]); both flip cmpOpen[k]. */
+  function pfTightGroup(rows){
+    var tally={};rows.forEach(function(r){if(r.chk)tally[r.chk]=(tally[r.chk]||0)+1;});
+    var g=null;Object.keys(tally).forEach(function(t){if(tally[t]>=2&&(!g||tally[t]>tally[g]))g=t;});
+    return g?{text:g,n:tally[g]}:null;
+  }
+  /* Display label only: the date already shows big, so "(debt-free Jun 2027)" is not repeated. "(loan runs to ...)" moves to its own line. */
+  function pfLabel(name){return String(name||'').replace(/\s*\((?:debt-free|loan runs to)[^)]*\)/i,'');}
   function paintPace(){
     var card=$('cmpCard');if(!card||!C||!C.sc)return;
+    card.classList.add('pf-cmp');
     var curPay=C.cur&&!C.cur.invalid?displayPayment(C.cur):0;
     var cu=cushion();
-    var h='<div class="hd v453-full"><h2 id="h-cmp">Compare payoff timelines</h2></div>';
-    h+='<p class="note v453-full" id="v453P1">'+esc(p1Text())+'</p>';
-    h+='<p class="note v453-full" id="v453P12">Looking at a pace doesn\'t change your plan until you tap Use this pace.</p>';
-    var real=!!data.settings.respectMin;
-    h+='<div class="seg v453-full" role="group" aria-label="How minimums are handled" id="cmpMode">';
-    h+='<button type="button" data-pm="real" aria-pressed="'+real+'">Real minimums</button>';
-    h+='<button type="button" data-pm="plain" aria-pressed="'+(!real)+'">Same payment every month</button></div>';
-    h+='<p class="note v453-full" id="v453ModeHint">'+(real?'Pay what each card asks for (it drops as balances drop).':'Pay one steady amount every month.')+'</p>';
-    var mini=[];
+    var F2=(typeof F==='number'?F:(12/26));
+    var rows=[],hero=null,maxM=0;
     CMP.forEach(function(def){
       var k=def[0],sc=C.sc[k];if(!sc||sc.invalid)return;
       var dt=sc.never?null:rowDate(sc,k);
       var loanTo=sc.never?null:loanRunsTo(sc,k);
-      var name=rowName(k,sc,dt,loanTo),fit=rowFit(sc),on=data.settings.scenario===k;
-      var dim=!sc.never&&fit&&fit.ok===false;
-      if(sc.never)dim=true;
-      var spare='';
-      if(!sc.never&&fit){if(fit.ok)spare=money0(fit.spare)+' to spare a month';else spare=money0(fit.gap)+' short a month';}
-      var fd=sc.never?null:firstDebt(sc);
-      var tr=tradeText(sc,k);
-      var chk=checkLine(sc,curPay);
-      var warn='';
-      if(cu!=null&&fit&&fit.ok&&fit.spare<cu)warn='This leaves less than your '+money0(cu)+' cushion.';
-      var per=money0(sc.payment*(typeof F==='number'?F:(12/26)));
-      var open=!!cmpOpen[k];
-      h+='<div class="cmp'+(dim?' v453-dim':'')+(on?' v453-on':'')+'" data-k="'+k+'">';
-      h+='<button type="button" class="cmp-main" data-v453-open="'+k+'" aria-expanded="'+open+'"'+(on?' aria-current="true"':'')+'>';
-      h+='<span class="v453-name">'+esc(name)+'</span>';
-      h+='<span class="v453-date">'+(sc.never?'Not paid off':(dt?esc(dMYs(dt)):'Paid off'))+'</span>';
-      h+='<span class="v453-pay"><b class="num">'+money0(displayPayment(sc))+'</b> a month · <b class="num">'+per+'</b> a paycheck</span>';
-      if(!sc.never)h+='<span class="v453-int">'+money0(sc.interest)+' interest</span>';
-      h+='</button>';
-      if(spare)h+='<span class="v453-sub">'+esc(spare)+'</span>';
-      if(tr&&tr.main)h+='<span class="v453-sub v453-trade">'+esc(tr.main)+'</span>';
-      if(tr&&tr.dates)h+='<span class="v453-sub v453-dates">'+esc(tr.dates)+'</span>';
-      if(tr&&tr.pay)h+='<span class="v453-sub v453-paydiff">'+esc(tr.pay)+'</span>';
-      if(fd&&fd.date)h+='<span class="v453-sub v453-first">First debt paid off: '+esc(dMYs(fd.date))+'</span>';
-      if(chk)h+='<span class="v453-sub v453-tight">'+esc(chk)+'</span>';
-      if(warn)h+='<span class="v453-sub v453-cush">'+esc(warn)+'</span>';
-      if(!on)h+='<button type="button" class="btn primary v453-use" data-v453-use="'+k+'">Use this pace</button>';
-      var aria=esc(name);
-      if(loanTo&&!/loan runs to/i.test(name)&&name.indexOf(dMYs(loanTo))<0) aria+='. Loan runs to '+dMYs(loanTo);
-      else if(!loanTo) aria+='. Debts in your plan will be paid off '+(dt?dMYs(dt):'later');
-      aria+='. Each debt\'s payment.';
-      h+='<button type="button" class="btn v453-tog" data-cmpx="'+k+'" aria-expanded="'+open+'" aria-label="'+aria+'">Each debt\'s payment</button>';
-      if(open){
-        h+='<div class="cmp-det"><ul>';
-        var pays=sc.level&&sc.pays?sc.pays:((sc.sim.rows[1]&&sc.sim.rows[1].pays)||{});
-        (C.planInfo||[]).forEach(function(p){var d=debtById(p.id);if(!d||!(d.balance>0.005))return;h+='<li><span>'+esc(String(p.name).split(' (')[0])+'</span> <b class="num">'+money2(pays[p.id]||0)+'</b></li>';});
-        h+='</ul></div>';
-      }
-      h+='</div>';
-      if(!sc.never)mini.push(sc.months+' mo · '+money0(sc.interest)+' interest');
+      var fit=rowFit(sc),on=data.settings.scenario===k;
+      var r={k:k,sc:sc,on:on,name:rowName(k,sc,dt,loanTo),dt:dt,loanTo:loanTo,
+        dim:sc.never||(fit&&fit.ok===false),
+        date:sc.never?'Not paid off':(dt?dMYs(dt):'Paid off'),
+        month:money0(displayPayment(sc)),per:money0(sc.payment*F2),
+        interest:sc.never?'':money0(sc.interest),
+        spare:'',short:false,tr:tradeText(sc,k),fd:sc.never?null:firstDebt(sc),
+        chk:checkLine(sc,curPay),warn:'',open:!!cmpOpen[k]};
+      if(!sc.never&&fit){if(fit.ok)r.spare=money0(fit.spare)+' to spare a month';else{r.spare=money0(fit.gap)+' short a month';r.short=true;}}
+      if(cu!=null&&fit&&fit.ok&&fit.spare<cu)r.warn='This leaves less than your '+money0(cu)+' cushion.';
+      if(!sc.never&&sc.months>maxM)maxM=sc.months;
+      rows.push(r);if(on&&!hero)hero=r;
     });
-    if(mini.length)h+='<p class="note v453-full" id="v453P8">'+esc(mini.join(' · '))+'</p>';
+    var group=pfTightGroup(rows);
+    var real=!!data.settings.respectMin;
+    function debtList(r){
+      var sc=r.sc,pays=sc.level&&sc.pays?sc.pays:((sc.sim.rows[1]&&sc.sim.rows[1].pays)||{}),h='<ul class="pf-debts">';
+      (C.planInfo||[]).forEach(function(p){var d=debtById(p.id);if(!d||!(d.balance>0.005))return;h+='<li><span>'+esc(String(p.name).split(' (')[0])+'</span><b class="num">'+money2(pays[p.id]||0)+'</b></li>';});
+      return h+'</ul>';
+    }
+    function ariaTog(r){
+      var a=r.name;
+      if(r.loanTo&&!/loan runs to/i.test(r.name)&&r.name.indexOf(dMYs(r.loanTo))<0)a+=', loan runs to '+dMYs(r.loanTo);
+      return a+', each debt\'s payment';
+    }
+    function flag(r){
+      if(!r.chk)return '';
+      if(group&&group.text===r.chk)return '<span class="pf-badge pf-badge--amber"><span aria-hidden="true">Tight</span><span class="sr">'+esc(r.chk)+'</span></span>';
+      return '<span class="pf-badge pf-badge--amber">'+esc(r.chk)+'</span>';
+    }
+    function bar(r){
+      if(r.sc.never||!maxM)return '';
+      var w=Math.max(4,Math.round(r.sc.months/maxM*100));
+      var mk=(hero&&!hero.sc.never&&r!==hero)?'<b style="left:'+Math.min(100,Math.round(hero.sc.months/maxM*100))+'%"></b>':'';
+      return '<span class="pf-bar'+(r===hero?' pf-bar--plan':'')+'" aria-hidden="true"><i style="width:'+w+'%"></i>'+mk+'</span>';
+    }
+    function details(r,isHero){
+      var h='<div class="cmp-det pf-det"><dl class="pf-kv">';
+      h+='<div><dt>A paycheck</dt><dd class="num">'+r.per+'</dd></div>';
+      if(r.interest)h+='<div><dt>Interest</dt><dd class="num">'+r.interest+'</dd></div>';
+      if(r.fd&&r.fd.date)h+='<div><dt>First debt paid off</dt><dd class="num">'+esc(dMYs(r.fd.date))+'</dd></div>';
+      if(!isHero&&r.tr&&r.tr.pay)h+='<div class="pf-kv__wide"><dt>Monthly</dt><dd >'+esc(r.tr.pay)+'</dd></div>';
+      if(r.loanTo)h+='<div class="pf-kv__wide"><dt>Loan</dt><dd>Runs to '+esc(dMYs(r.loanTo))+'</dd></div>';
+      h+='</dl><p class="pf-eyebrow">Each debt\'s payment</p>'+debtList(r)+'</div>';
+      return h;
+    }
+    var h='<div class="hd v453-full pf-cmp__head"><h2 id="h-cmp">Compare payoff timelines</h2>';
+    h+='<p class="note v453-full pf-lead" id="v453P1">'+esc(p1Text())+'</p></div>';
+    h+='<div class="pf-cmp__grid"><div class="pf-cmp__aside">';
+    if(hero){
+      h+='<div class="cmp pf-hero v453-on'+(hero.dim?' v453-dim':'')+(hero.open?' is-open':'')+'" data-k="'+hero.k+'" aria-current="true">';
+      h+='<p class="pf-hero__top"><span class="pf-eyebrow">'+esc(hero.name)+'</span></p>';
+      h+='<p class="pf-hero__date num">'+esc(hero.date)+'</p>';
+      h+='<p class="pf-hero__pay"><b class="num">'+hero.month+'</b> a month</p>';
+      h+='<dl class="pf-stats">';
+      if(hero.interest)h+='<div><dt>Interest</dt><dd class="num">'+hero.interest+'</dd></div>';
+      if(hero.spare)h+='<div><dt>'+(hero.short?'Short a month':'To spare a month')+'</dt><dd class="num'+(hero.short?' pf-red':'')+'">'+esc(hero.spare.replace(/ (to spare|short) a month$/,''))+'</dd></div>';
+      if(hero.fd&&hero.fd.date)h+='<div><dt>First debt paid off</dt><dd class="num">'+esc(dMYs(hero.fd.date))+'</dd></div>';
+      h+='</dl>';
+      if(hero.chk||hero.warn)h+='<div class="pf-chips">'+flag(hero)+(hero.warn?'<span class="pf-badge pf-badge--amber">'+esc(hero.warn)+'</span>':'')+'</div>';
+      h+='<button type="button" class="pf-link v453-tog" data-cmpx="'+hero.k+'" aria-expanded="'+hero.open+'" aria-label="'+esc((hero.open?'Hide details: ':'Details: ')+ariaTog(hero))+'"><span>'+(hero.open?'Hide details':'Details')+'</span><i class="pf-chev" aria-hidden="true"></i></button>';
+      if(hero.open)h+=details(hero,true);
+      h+='</div>';
+    }
+    h+='<div class="pf-mode"><div class="seg v453-full pf-seg" role="group" aria-label="How minimums are handled" id="cmpMode">';
+    h+='<button type="button" data-pm="real" aria-pressed="'+real+'">Real minimums</button>';
+    h+='<button type="button" data-pm="plain" aria-pressed="'+(!real)+'">Same payment every month</button></div>';
+    h+='<p class="note v453-full pf-fine" id="v453ModeHint">'+(real?'Pay what each card asks for (it drops as balances drop).':'Pay one steady amount every month.')+'</p></div>';
+    h+='</div><div class="pf-cmp__main">';
+    h+='<div class="pf-listhead"><h3 class="pf-eyebrow" id="pfOther">Other paces</h3><p class="note v453-full pf-fine" id="v453P12">Looking at a pace doesn\'t change your plan until you tap Use this pace.</p>'+(hero&&!hero.sc.never?'<p class="pf-fine pf-legend" aria-hidden="true"><span class="pf-legend__bar"></span>Time to debt-free <span class="pf-legend__tick"></span>Your plan</p>':'')+'</div>';
+    if(group){
+      var who=(hero&&hero.chk===group.text)?('your plan and '+(group.n-1)+(group.n-1===1?' other pace':' other paces')):(group.n+' of these paces');
+      h+='<p class="pf-notice" id="pfTightGroup"><i aria-hidden="true"></i><span><b>'+esc(group.text)+'</b> \u2014 '+esc(who)+'. Marked \u201cTight\u201d below.</span></p>';
+    }
+    h+='<ul class="pf-list" aria-labelledby="pfOther">';
+    var mini=[];
+    rows.forEach(function(r){
+      if(!r.sc.never)mini.push(r.sc.months+' mo \u00b7 '+money0(r.sc.interest)+' interest');
+      if(r===hero)return;
+      h+='<li class="cmp pf-pace'+(r.dim?' v453-dim':'')+(r.open?' is-open':'')+'" data-k="'+r.k+'">';
+      h+='<div class="pf-pace__row"><p class="pf-pace__name">'+esc(pfLabel(r.name))+'</p><p class="pf-pace__amt"><b class="num">'+r.month+'</b> a month</p></div>';
+      h+='<p class="pf-pace__date num">'+esc(r.date)+'</p>';
+      h+=bar(r);
+      if(r.loanTo)h+='<p class="pf-fine pf-loan">Loan runs to '+esc(dMYs(r.loanTo))+'</p>';
+      if(r.tr&&r.tr.main)h+='<p class="pf-delta">'+esc(r.tr.main)+'</p>';
+      if(r.spare||r.chk||r.warn){
+        h+='<div class="pf-chips">';
+        if(r.spare)h+='<span class="pf-badge'+(r.short?' pf-badge--red':' pf-badge--ok')+'">'+esc(r.spare)+'</span>';
+        h+=flag(r);
+        if(r.warn)h+='<span class="pf-badge pf-badge--amber">'+esc(r.warn)+'</span>';
+        h+='</div>';
+      }
+      h+='<div class="pf-actions"><button type="button" class="pf-btn pf-btn--accent v453-use" data-v453-use="'+r.k+'">Use this pace</button>';
+      h+='<button type="button" class="pf-link v453-tog" data-cmpx="'+r.k+'" aria-expanded="'+r.open+'" aria-label="'+esc((r.open?'Hide details: ':'Details: ')+ariaTog(r))+'"><span>'+(r.open?'Hide details':'Details')+'</span><i class="pf-chev" aria-hidden="true"></i></button></div>';
+      if(r.open)h+=details(r,false);
+      h+='</li>';
+    });
+    h+='</ul>';
+    if(mini.length)h+='<p class="note v453-full pf-fine" id="v453P8">'+esc(mini.join(' \u00b7 '))+'</p>';
+    h+='</div></div>';
     card.innerHTML=h;
   }
   function n1Calc(ym){
@@ -17811,10 +18054,10 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
   }
   function ensureTools(){
     var body=$('v453PaceBody');if(!body||$('v453Tools'))return;
-    var d=document.createElement('div');d.id='v453Tools';d.className='card v453-tools';
-    d.innerHTML='<h3>Pick a date</h3><p class="note">The smallest monthly amount that finishes by the month you pick. Your saved plan stays as it is.</p><div class="f"><label for="v453N1month">Debt-free by</label><input id="v453N1month" type="month"></div><button class="btn" type="button" id="v453N1go">Show the amount</button><p id="v453N1out" class="v453-note" aria-live="polite"></p>'
-      +'<h3>Keep a cushion</h3><p class="note">Warn when a pace leaves less than this. Leave blank for no warning. Reset clears it.</p><div class="f"><label for="v453PaceCush">Cushion ($)</label><input id="v453PaceCush" type="text" inputmode="decimal" autocomplete="off"></div>'
-      +'<h3>Extra for a while</h3><p class="note">See debt-free date and interest if you add money for a few months, then go back to your plan. This preview does not change your plan.</p><div class="f"><label for="v453N4extra">Extra $ per month</label><input id="v453N4extra" type="text" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="v453N4months">For how many months</label><input id="v453N4months" type="text" inputmode="numeric" autocomplete="off"></div><button class="btn" type="button" id="v453N4go">Show the result</button><p id="v453N4out" class="v453-note" aria-live="polite"></p>';
+    var d=document.createElement('div');d.id='v453Tools';d.className='card v453-tools pf-tools';
+    d.innerHTML='<section class="pf-tool"><h3>Pick a date</h3><p class="note">The smallest monthly amount that finishes by the month you pick. Your saved plan stays as it is.</p><div class="f"><label for="v453N1month">Debt-free by</label><input id="v453N1month" type="month"></div><button class="btn" type="button" id="v453N1go">Show the amount</button><p id="v453N1out" class="v453-note" aria-live="polite"></p></section>'
+      +'<section class="pf-tool"><h3>Keep a cushion</h3><p class="note">Warn when a pace leaves less than this. Leave blank for no warning. Reset clears it.</p><div class="f"><label for="v453PaceCush">Cushion ($)</label><input id="v453PaceCush" type="text" inputmode="decimal" autocomplete="off"></div></section>'
+      +'<section class="pf-tool"><h3>Extra for a while</h3><p class="note">See debt-free date and interest if you add money for a few months, then go back to your plan. This preview does not change your plan.</p><div class="f"><label for="v453N4extra">Extra $ per month</label><input id="v453N4extra" type="text" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="v453N4months">For how many months</label><input id="v453N4months" type="text" inputmode="numeric" autocomplete="off"></div><button class="btn" type="button" id="v453N4go">Show the result</button><p id="v453N4out" class="v453-note" aria-live="polite"></p></section>';
     body.appendChild(d);
   }
   function moveCard(){

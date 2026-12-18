@@ -2689,6 +2689,40 @@ body.v438-i20 #winsTop .wbar-l span{white-space:nowrap}
 }
 .v47-empty{margin:0;color:var(--pf-text-2);font:450 15px/1.45 var(--pf-font)}
 
+/* Round 2: moved plan sections sit in one full-width row under the calendar columns.
+   Old Plan grid-row numbers must not pull these cards out of DOM order. */
+#tab-cal>#schedCard,#tab-cal>#perCard,#tab-cal>#v472Keep{
+  grid-column:1 / -1;
+  grid-row:auto;
+  min-width:0;
+  max-width:100%;
+}
+/* Same phone stack as #moreDet: heading, description, button, each full width.
+   Also when the desktop column itself is too narrow for the 3-column row. */
+#v472Keep{container-type:inline-size}
+@media (max-width:700px){
+  #v472Keep .mrow{grid-template-columns:minmax(0,1fr)}
+  #v472Keep .mrow>.btns{margin-top:2px}
+}
+@container (max-width:560px){
+  #v472Keep .mrow{grid-template-columns:minmax(0,1fr)}
+  #v472Keep .mrow>.btns{margin-top:2px}
+}
+#tab-cal #schedWrap{max-width:100%;overflow-x:auto}
+#schedWrap th[scope="row"]{text-align:left;font-weight:650;white-space:nowrap}
+#v472Keep h2{font:650 20px/1.25 var(--pf-font);margin:0 0 8px;color:var(--pf-text)}
+#v472Keep .mrow{margin-top:14px}
+#h-ot,#schedSum{display:flex;align-items:center;min-height:44px;box-sizing:border-box}
+#otGo,#winPrev,#winNext,#fullReset,#perPills .pill,#v472Keep .btn{min-height:44px;box-sizing:border-box}
+#v472Keep .btn{min-height:48px}
+#tab-cal #perPills{max-width:100%}
+#tab-plan>#otCard,#tab-plan>#moreCard{
+  grid-column:1 / -1;
+  grid-row:auto;
+  min-width:0;
+  max-width:100%;
+}
+
 </style>
 </head>
 <body>
@@ -4191,9 +4225,9 @@ function renderSchedule(){
       var pay=0,it=0,tot=0,cells='';
       plan.forEach(function(t,j){var tr=rep.tracks.filter(function(x){return x.id===t.id;})[0];pay+=tr.daily.paid[i];it+=tr.daily.int[i];tot+=tr.daily.bal[i];cells+='<td>'+money2(tr.daily.bal[i])+'</td>';});
       sp+=pay;si+=it;
-      body+='<tr><td>'+dWk(d)+'</td><td>'+(pay>0?money2(pay):'—')+'</td><td>'+money2(it)+'</td><td>'+money2(tot)+'</td>'+cells+'</tr>';
+      body+='<tr><th scope="row">'+dWk(d)+'</th><td>'+(pay>0?money2(pay):'—')+'</td><td>'+money2(it)+'</td><td>'+money2(tot)+'</td>'+cells+'</tr>';
     });
-    html='<table><thead>'+head('Day')+'</thead><tbody>'+body+'</tbody><tfoot><tr><td>Total</td><td>'+money2(sp)+'</td><td>~'+money2(si)+'</td><td></td>'+plan.map(function(){return '<td></td>';}).join('')+'</tr></tfoot></table>';
+    html='<table><caption class="sr">Payment schedule</caption><thead>'+head('Day')+'</thead><tbody>'+body+'</tbody><tfoot><tr><th scope="row">Total</th><td>'+money2(sp)+'</td><td>~'+money2(si)+'</td><td></td>'+plan.map(function(){return '<td></td>';}).join('')+'</tr></tfoot></table>';
     note='Day by day for your window. Interest is an estimate (balance × rate ÷ 365). “You pay” is cards + loans only; fixed bills like a mortgage are in the window summary above.';
     $('schedSum').textContent='Day-by-day for this window';
   }else{
@@ -4202,10 +4236,10 @@ function renderSchedule(){
     var body2='',sp2=0,si2=0;
     for(var k=k1;k<=k2;k++){
       var r=rows[k];sp2+=r.paid;si2+=r.interest;
-      body2+='<tr><td>'+k+' · <span class="muted">'+dShort(ctx.ms(k-1))+'–'+dShort(addDays(ctx.ms(k),-1))+'</span></td><td>'+money2(r.paid)+'</td><td>'+money2(r.interest)+'</td><td>'+money2(r.total)+'</td>'+plan.map(function(t){return '<td>'+money2(r.bal[t.id])+'</td>';}).join('')+'</tr>';
+      body2+='<tr><th scope="row">'+k+' · <span class="muted">'+dShortY(ctx.ms(k-1))+'–'+dShortY(addDays(ctx.ms(k),-1))+'</span></th><td>'+money2(r.paid)+'</td><td>'+money2(r.interest)+'</td><td>'+money2(r.total)+'</td>'+plan.map(function(t){return '<td>'+money2(r.bal[t.id])+'</td>';}).join('')+'</tr>';
     }
     if(k2<k1)body2='<tr><td colspan="'+(4+plan.length)+'" style="text-align:left">Nothing left to pay in this window.</td></tr>';
-    html='<table><thead>'+head('Month')+'</thead><tbody>'+body2+'</tbody><tfoot><tr><td>Total</td><td>'+money2(sp2)+'</td><td>'+money2(si2)+'</td><td></td>'+plan.map(function(){return '<td></td>';}).join('')+'</tr></tfoot></table>';
+    html='<table><caption class="sr">Payment schedule</caption><thead>'+head('Month')+'</thead><tbody>'+body2+'</tbody><tfoot><tr><th scope="row">Total</th><td>'+money2(sp2)+'</td><td>'+money2(si2)+'</td><td></td>'+plan.map(function(){return '<td></td>';}).join('')+'</tr></tfoot></table>';
     note=(C.cur.never?'At this payment the balance can’t go down yet, so this shows the first '+rows.length+' months only. ':'')+'Each plan month runs from the '+ord(ctx.today.getDate())+' to the day before. Balances are after that month’s payments.';
     $('schedSum').textContent=w?'Month-by-month for this window':'Month-by-month (full plan)';
   }
@@ -19043,6 +19077,14 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     v4531Words(list);
     armHit();
   }
+  function v4531Hint(){
+    var per='';
+    try{per=data&&data.settings?data.settings.period:'';}catch(e){}
+    if(per==='1d')return 'Touch the chart to see an hour in whole dollars.';
+    if(per==='7d')return 'Touch the chart to see a day in whole dollars.';
+    if(per==='14d')return 'Touch the chart to see a pay period in whole dollars.';
+    return 'Touch the chart to see a month in whole dollars.';
+  }
   function v4531Words(list){
     lessOwed($('v453Head'));
     lessOwed($('v453Stmt'));
@@ -19074,7 +19116,12 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       var anchor=marks||$('legend')||$('chartBox');
       if(anchor){read=document.createElement('p');read.id='v4531Read';read.setAttribute('aria-live','polite');anchor.insertAdjacentElement('afterend',read);}
     }
-    if(read&&!read.dataset.on)read.textContent='Touch the chart to see a month in whole dollars.';
+    if(read){
+      var per='';
+      try{per=data&&data.settings?data.settings.period:'';}catch(e){}
+      if(read.dataset.v4531per!==per){delete read.dataset.on;read.dataset.v4531per=per;}
+      if(!read.dataset.on)read.textContent=v4531Hint();
+    }
   }
   function readoutAt(x){
     var box=$('chartBox'),pack=box&&box._v4531,read=$('v4531Read');
@@ -19244,32 +19291,45 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     return a.left<b.left-0.5||a.right>b.right+0.5;
   }
   function v47Tight(el){return v47Overflow(el)||v47Sticks(el);}
+  /* Room inside the day box: the amount stays 2px off each side. Box width stays as Round 1 set it. */
+  function v47Gap(el){
+    var btn=el.closest('.cd');
+    if(!btn)return 99;
+    var a=el.getBoundingClientRect(),b=btn.getBoundingClientRect();
+    return Math.min(a.left-b.left,b.right-a.right);
+  }
+  function v47Cramped(el){return v47Gap(el)<2||v47Overflow(el)||v47Sticks(el);}
   function v47FitAmounts(){
     var w=window.innerWidth;
-    if(w>390)return;
+    var steps=['-0.02em','-0.04em','-0.06em','-0.08em','-0.1em','-0.12em','-0.14em','-0.16em'];
     document.querySelectorAll('#calCard .cd .ca').forEach(function(el){
-      var t=el.textContent||'';
-      if(t.charAt(0)!=='$'||t.indexOf(',')<0)return;
-      if(!v47Tight(el))return;
-      var btn=el.closest('.cd');
-      /* Keep the comma. Pull the letters in only when the full amount sticks out of the day box. */
-      el.style.letterSpacing='-0.08em';
-      if(!v47Tight(el))return;
-      if(btn){
-        btn.style.paddingLeft='0px';
-        btn.style.paddingRight='0px';
-        if(!v47Tight(el))return;
-      }
+      var shown=el.textContent||'';
+      if(shown.charAt(0)!=='$')return;
+      var btn0=el.closest('.cd');
+      if(btn0&&btn0.getBoundingClientRect().width<1)return;
+      if(!el.getAttribute('data-v47amt'))el.setAttribute('data-v47amt',shown);
+      var raw=el.getAttribute('data-v47amt')||shown;
+      el.textContent=raw;
       el.style.letterSpacing='';
-      el.textContent=t.replace(/,/g,'');
-      if(w>320&&btn){
-        btn.style.paddingLeft='';
-        btn.style.paddingRight='';
-        if(v47Tight(el)){
-          btn.style.paddingLeft='0px';
-          btn.style.paddingRight='0px';
+      var btn=el.closest('.cd');
+      if(btn){btn.style.paddingLeft='';btn.style.paddingRight='';}
+      function pull(){
+        var i;
+        for(i=0;i<steps.length;i++){
+          el.style.letterSpacing=steps[i];
+          if(!v47Cramped(el))return true;
         }
+        return !v47Cramped(el);
       }
+      if(!v47Cramped(el))return;
+      if(pull())return;
+      /* Phones may drop the comma so the full dollars still fit. Wider screens keep it. */
+      if(w<=390&&raw.indexOf(',')>=0){
+        el.textContent=raw.replace(/,/g,'');
+        el.style.letterSpacing='';
+        if(!v47Cramped(el)||pull())return;
+      }
+      el.style.letterSpacing=steps[steps.length-1];
     });
   }
 
@@ -19582,6 +19642,146 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       if(tab&&!tab.hidden){CAL.preset='2w';v47OnCal=true;renderCal();}
     }catch(e){}
   },0);
+})();
+
+/* V4.7 round 2. Display only: move existing More tools nodes into Calendar,
+   leave the windfall and the strategy buttons on Budget, and reword a few lines.
+   Nodes are moved, not rebuilt, so ids and listeners stay. No math. */
+(function(){
+  function v472FixedNames(rep){
+    var names=[],seen={};
+    function add(n){
+      n=String(n||'').split(' (')[0].trim();
+      if(!n||seen[n])return;
+      seen[n]=1;names.push(n);
+    }
+    if(!rep)return names;
+    (rep.events||[]).forEach(function(e){if(e.fixed&&e.amount>0.005)add(e.name);});
+    if(!names.length)(rep.tracks||[]).forEach(function(t){if(t.fixed&&t.paid>0.005)add(t.name);});
+    return names;
+  }
+  /* The calendar period can name two paydays. The heads-up uses the later one,
+     which is Dec 26 on the example paycheck, and the same short amount as the badge. */
+  function v472HeadsUp(){
+    if(!data||!data.settings||data.settings.period!=='14d'||!C||!C.winSpec)return '';
+    var sp=C.winSpec;
+    if(!sp.S||!sp.E||typeof v39PeriodRows!=='function'||typeof payPeriods!=='function')return '';
+    var rows;
+    try{rows=v39PeriodRows(payPeriods(8));}catch(e){return '';}
+    if(!rows)return '';
+    var hit=null;
+    rows.forEach(function(r){
+      if(hit||!r.start)return;
+      if(r.start<sp.S||r.start>=sp.E)return;
+      var sh=r.inToday?r.short:Math.max(0,-(r.left||0));
+      if(!(sh>0))return;
+      var d=r.start;
+      (r.deps||[]).forEach(function(x){if(x.date&&x.date>=sp.S&&x.date<sp.E)d=x.date;});
+      hit={d:d,sh:sh};
+    });
+    if(!hit||typeof dS!=='function'||typeof pdM!=='function')return '';
+    return 'Heads up: the '+dS(hit.d)+' check is '+pdM(hit.sh)+' short.';
+  }
+  function v472Hint(){
+    var per=data&&data.settings?data.settings.period:'';
+    if(per==='1d')return 'Touch the chart to see an hour in whole dollars.';
+    if(per==='7d')return 'Touch the chart to see a day in whole dollars.';
+    if(per==='14d')return 'Touch the chart to see a pay period in whole dollars.';
+    return 'Touch the chart to see a month in whole dollars.';
+  }
+  function v472Read(){
+    var read=$('v4531Read');
+    if(!read)return;
+    var per=data&&data.settings?data.settings.period:'';
+    if(read.dataset.v472per!==per){delete read.dataset.on;read.dataset.v472per=per;}
+    if(!read.dataset.on)read.textContent=v472Hint();
+  }
+  function v472Words(){
+    var out=$('winOut');
+    if(!out)return;
+    var h3=out.querySelector('h3');
+    if(h3){
+      var title=(h3.textContent||'').replace(/\s+/g,' ').trim();
+      if(/^Paycheck of /.test(title)){
+        var rest=title.replace(/^Paycheck of /,'');
+        h3.textContent=(offset>0?'Pay period: ':'Next pay period: ')+rest;
+      }
+    }
+    var head=out.querySelector('.head');
+    if(head&&data.settings.period==='14d'){
+      var line=v472HeadsUp();
+      var cur=(head.textContent||'').replace(/\s+/g,' ').trim().replace(/\s*Heads up:.*$/,'');
+      if(line)cur=cur+' '+line;
+      if((head.textContent||'').replace(/\s+/g,' ').trim()!==cur)head.textContent=cur;
+    }
+    var note=out.querySelector('p.note');
+    if(note&&/Mortgage and personal loan add/.test(note.innerHTML)&&C&&C.win){
+      var names=v472FixedNames(C.win);
+      if(names.length){
+        var label=names.length===1?names[0]:(names.length===2?names[0]+' and '+names[1]:names.slice(0,-1).join(', ')+' and '+names[names.length-1]);
+        var verb=names.length===1?'adds':'add';
+        note.innerHTML=note.innerHTML.replace('Mortgage and personal loan add',esc(label)+' '+verb);
+      }
+    }
+  }
+  function v472Place(){
+    var cal=$('tab-cal'),plan=$('tab-plan');
+    if(!cal||!plan)return;
+    if($('moreCard')&&!$('moreDet')&&typeof renderMore==='function'){try{renderMore();}catch(e){}}
+    var keep=$('v472Keep');
+    if(!keep){
+      keep=document.createElement('div');
+      keep.id='v472Keep';
+      keep.className='card';
+      keep.innerHTML='<h2 id="h-v472">What-ifs &amp; keep on track</h2>';
+    }
+    ['[data-rough]','[data-pdics]','[data-ics]','[data-print]'].forEach(function(sel){
+      var btn=document.querySelector(sel);
+      if(!btn)return;
+      var row=btn.closest('.mrow')||btn;
+      if(row.parentNode!==keep)keep.appendChild(row);
+    });
+    var sched=$('schedCard'),per=$('perCard');
+    if(sched)cal.appendChild(sched);
+    if(per)cal.appendChild(per);
+    cal.appendChild(keep);
+    var ot=$('otCard'),more=$('moreCard');
+    if(ot)plan.appendChild(ot);
+    if(more)plan.appendChild(more);
+    var fold=$('planTools');
+    if(fold&&!fold.querySelector('#schedCard,#perCard,#otCard,#moreCard'))fold.remove();
+  }
+  var v472RenderWindow=window.renderWindow;
+  var v472Busy=false;
+  function v472Refresh(){
+    if(typeof renderPeriod==='function'){try{renderPeriod();}catch(e){}}
+    if(typeof v472RenderWindow==='function'){try{v472RenderWindow();}catch(e){}}
+    if(typeof renderSchedule==='function'){try{renderSchedule();}catch(e){}}
+    try{v472Words();}catch(e){}
+    try{v472Read();}catch(e){}
+  }
+  function v472After(){
+    if(v472Busy)return;
+    v472Busy=true;
+    try{v472Place();v472Refresh();}finally{v472Busy=false;}
+  }
+  function v472Hook(name){
+    var fn=window[name];
+    if(typeof fn!=='function'||fn._v472)return;
+    var next=function(){
+      var r=fn.apply(this,arguments);
+      v472After();
+      return r;
+    };
+    next._v472=1;
+    window[name]=next;
+  }
+  v472Hook('renderPlan');
+  v472Hook('renderCal');
+  v472Hook('renderAll');
+  window.addEventListener('resize',function(){try{v472Place();}catch(e){}});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',v472After);
+  else v472After();
 })();
 
 </script>

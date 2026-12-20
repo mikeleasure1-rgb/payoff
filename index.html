@@ -18388,7 +18388,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     var list=box.querySelector('#v39Pps')||box.querySelector('ul.pps, ul');if(!list)return;
     var p=document.createElement('p');
     p.id='v453PayNote';p.className='small muted';
-    p.textContent='These amounts count your bills, minimum payments and set-asides. Your plan\'s extra payment shows as an optional extra and isn\'t taken out here, so a faster pace won\'t change these amounts.';
+    p.textContent='These amounts include your bills, the minimum due on each card and loan, set-asides, and the extra payment in the pace you picked. A faster pace puts that extra on these checks, so the shortfall or spare changes when you switch paces.';
     list.insertAdjacentElement('afterend',p);
   }
   if(typeof renderPeriods==='function'){
@@ -19782,6 +19782,399 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
   window.addEventListener('resize',function(){try{v472Place();}catch(e){}});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',v472After);
   else v472After();
+})();
+
+/* V4.7 round 3. Calendar display only.
+   #106: each paycheck's shortfall or spare includes the extra payment in the pace
+   you have on now. Minimums (extra = $0) stays the same. Past checks are not
+   marked short because of that extra.
+   #90: Today's Due checklist counts only the required minimum as due. The
+   plan's extra is its own line, labeled optional.
+   Locked files, sampleData, loadSample, and pdPlanPace are not in this file.
+   Payoff dates and interest are not recalculated here. */
+(function(){
+  if(window._V473)return;
+  window._V473=1;
+
+  if(!document.getElementById('v473-css')){
+    var st=document.createElement('style');
+    st.id='v473-css';
+    st.textContent=[
+      '#payDet li.v473-x{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px 10px 44px;border-top:1px dashed var(--line2,var(--line,#d5d5d5))}',
+      '#payDet li.v473-x .t1{display:block;font-weight:750;line-height:1.3}',
+      '#payDet li.v473-x .t2{display:block;color:var(--muted);font-size:13px;font-weight:500;line-height:1.35;margin-top:2px}',
+      '#payDet li.v473-x .am{font-weight:800;white-space:nowrap}',
+      '#payDet .v473-xsum{margin-top:4px}',
+      '#winOut li.v473-x .nmx{font-weight:650}',
+      '#calPeriods [data-v473ex],#v47Now [data-v473ex]{overflow-wrap:anywhere}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function cents(n){return Math.round((Number(n)||0)*100);}
+  function dollars(c){return Math.round(c)/100;}
+
+  /* Plan extra (cents) on one debt's due date. The checklist uses this, not the paycheck share. */
+  function extraOn(id,date){
+    if(!id||!date||typeof calItems!=='function')return 0;
+    var ex=0;
+    try{
+      calItems(date,addDays(date,1),{all:true}).forEach(function(it){
+        if(!it||it.kind!=='debt'||it.paid||!it.debt||it.debt.id!==id||!(it.extra>0.004))return;
+        ex+=it.extra;
+      });
+    }catch(e){return 0;}
+    return cents(ex);
+  }
+
+  /* This paycheck's share of the pace, to the cent. Minimums is $0, so those rows stay put.
+     Same figure on every current and later check: a faster pace raises every one of them. */
+  function paceExtraCents(){
+    var p=null;
+    try{p=(typeof pdPlanPace==='function')?pdPlanPace():null;}catch(e){p=null;}
+    if(!p||!(p.per>0.004))return 0;
+    return cents(p.per);
+  }
+
+  function applyExtra(r,ex){
+    if(!r)return;
+    r.planExtra=0;
+    /* A check that already came in keeps its old totals. Adding today's pace there would show a short that did not happen. */
+    if(r.legacy)return;
+    ex=Math.round(ex||0);
+    r.planExtra=ex;
+    if(!(ex>0))return;
+    var oldLeft=r.left||0;
+    var oldShort=r.inToday?(r.short||0):Math.max(0,-oldLeft);
+    r.left=oldLeft-ex;
+    r.step1=(r.step1||0)+ex;
+    if(r.inToday){
+      if(oldLeft>=0)r.short=Math.max(0,ex-oldLeft);
+      else r.short=oldShort+ex;
+    }
+  }
+
+  if(typeof v39PeriodRows==='function'){
+    var prevRows=v39PeriodRows;
+    v39PeriodRows=function(ps){
+      var rows=prevRows.apply(this,arguments);
+      if(!rows)return rows;
+      var ex=0;
+      try{ex=paceExtraCents();}catch(e){ex=0;}
+      rows.forEach(function(r){applyExtra(r,ex);});
+      return rows;
+    };
+  }
+
+  function rowShort(r){
+    if(!r)return 0;
+    return r.inToday?(r.short||0):Math.max(0,-(r.left||0));
+  }
+
+  function paintPeriods(){
+    var box=$('calPeriods');
+    if(!box)return;
+    var intro=null;
+    box.querySelectorAll('p.small').forEach(function(p){
+      if(intro)return;
+      if(/^Each check and what it has to cover/.test((p.textContent||'').trim()))intro=p;
+    });
+    if(intro)intro.textContent='Each check and what it has to cover: bills, minimums, set-asides, and the extra payment in the pace you have on now.';
+    var note=$('v453PayNote');
+    if(note)note.textContent='These amounts include your bills, the minimum due on each card and loan, set-asides, and the extra payment in the pace you picked. A faster pace puts that extra on these checks, so the shortfall or spare changes when you switch paces.';
+    var rows=null;
+    try{rows=(typeof payPeriods==='function'&&typeof v39PeriodRows==='function')?v39PeriodRows(payPeriods(4)):null;}catch(e){rows=null;}
+    var lis=box.querySelectorAll('#v39Pps > li');
+    if(rows){
+      rows.forEach(function(r,i){
+        var li=lis[i];if(!li)return;
+        stamp(li,r);
+        line(li,r.planExtra||0);
+      });
+    }
+    var now=$('v47Now');
+    if(now&&rows){
+      var cur=null;
+      rows.forEach(function(r){if(r.cur)cur=r;});
+      var nli=now.querySelector('li');
+      if(nli&&cur){stamp(nli,cur);line(nli,cur.planExtra||0);}
+    }
+    syncTop();
+  }
+
+  function stamp(li,r){
+    if(!li||!r)return;
+    li.setAttribute('data-v473-in',String(r.check||0));
+    li.setAttribute('data-v473-bills',String(r.bills||0));
+    li.setAttribute('data-v473-mins',String(r.debts||0));
+    li.setAttribute('data-v473-sa',String(r.sa||0));
+    li.setAttribute('data-v473-extra',String(r.planExtra||0));
+    li.setAttribute('data-v473-left',String(r.left||0));
+    li.setAttribute('data-v473-short',String(rowShort(r)));
+    /* The headline short is the one every Calendar line uses. A past check keeps the earlier-check wording. */
+    if(r.legacy)return;
+    var sh=rowShort(r);
+    if(!(r.planExtra>0)||!(sh>0))return;
+    var fl=li.querySelector('.badge2');
+    if(fl&&!/Tight:\s*short/.test(fl.textContent||'')){
+      fl.className='badge2 bad';
+      fl.textContent='Tight: short '+pdM(sh);
+      li.classList.add('tight');
+      li.classList.remove('close');
+    }else if(fl&&/Tight:\s*short/.test(fl.textContent||'')){
+      fl.textContent='Tight: short '+pdM(sh);
+    }
+  }
+
+  function line(li,ex){
+    var ul=li.querySelector('ul.cf');if(!ul)return;
+    var old=ul.querySelector('[data-v473ex]');
+    if(!(ex>0)){if(old)old.remove();return;}
+    var anchor=null;
+    ul.querySelectorAll(':scope > li').forEach(function(row){
+      if(anchor)return;
+      if(/^Set-asides/.test((row.textContent||'').trim()))anchor=row;
+    });
+    if(!anchor)return;
+    var row=old||document.createElement('li');
+    row.setAttribute('data-v473ex',String(ex));
+    while(row.firstChild)row.removeChild(row.firstChild);
+    var a=document.createElement('span');
+    a.textContent='Plan’s extra payment';
+    var b=document.createElement('span');
+    b.className='v num';
+    b.textContent='−'+pdM(ex);
+    row.appendChild(a);row.appendChild(b);
+    if(row.parentNode!==ul)anchor.after(row);
+  }
+
+  function syncTop(){
+    var lineTxt='';
+    document.querySelectorAll('#v39Pps > li').forEach(function(li){
+      if(lineTxt)return;
+      var badge=li.querySelector('.badge2');
+      if(!badge||!/Tight:\s*short\s+/.test(badge.textContent||''))return;
+      var nameEl=li.querySelector('summary b, .pp-h b');
+      if(!nameEl)return;
+      var name=(nameEl.textContent||'').replace(/\s*\(now\)\s*$/,'').trim();
+      var m=/Tight:\s*short\s+(.+)/.exec((badge.textContent||'').trim());
+      if(name&&m)lineTxt=name+': '+m[1].trim()+' short';
+    });
+    var card=document.querySelector('#tab-cal .v4-cal-key');
+    if(!card)return;
+    var p=card.querySelector('.v47-short');
+    if(!lineTxt){if(p)p.remove();return;}
+    if(!p){p=document.createElement('p');p.className='v47-short';card.appendChild(p);}
+    if(p.textContent!==lineTxt)p.textContent=lineTxt;
+  }
+
+  if(typeof renderPeriods==='function'){
+    var prevPer=renderPeriods;
+    renderPeriods=function(){
+      var r=prevPer.apply(this,arguments);
+      try{paintPeriods();}catch(e){}
+      return r;
+    };
+  }
+
+  /* #90: the due amount on a debt row is the required minimum. The pace's extra is stored beside it. */
+  if(typeof checklist==='function'){
+    var prevCl=checklist;
+    checklist=function(){
+      var cl=prevCl.apply(this,arguments);
+      if(!cl||!cl.items)return cl;
+      try{
+        cl.items.forEach(function(it){
+          if(!it||it.checked||it.fixed||!it.id)return;
+          var d=debtById(it.id);
+          if(!d||d.asBill||d.kind==='mortgage')return;
+          var ex=dollars(extraOn(it.id,it.date));
+          if(!(ex>0.004)){it.v473extra=0;return;}
+          var due;
+          if(it.p46&&!it.p46.covered)due=it.p46.rem;
+          else due=Math.min(it.amount,typeof v3Min==='function'?v3Min(d):it.amount);
+          due=Math.max(0,Math.round(due*100)/100);
+          it.amount=due;
+          it.v473extra=ex;
+        });
+      }catch(e){}
+      return cl;
+    };
+  }
+  if(typeof itemSub==='function'){
+    var prevSub=itemSub;
+    itemSub=function(it){
+      var t=prevSub.apply(this,arguments);
+      if(it&&it.v473extra>0.004&&!/minimum already paid/.test(t))t+=' · minimum due';
+      return t;
+    };
+  }
+
+  function dueLines(){
+    var det=$('payDet');if(!det||!C||!C.cl||!C.cl.items)return;
+    det.querySelectorAll('li.v473-x,.v473-xsum').forEach(function(n){n.remove();});
+    var sum=0;
+    C.cl.items.forEach(function(it){
+      if(!(it.v473extra>0.004))return;
+      var btn=null;
+      try{btn=det.querySelector('[data-ck="'+CSS.escape(it.key)+'"]');}catch(e){btn=null;}
+      if(!btn)return;
+      var host=btn.closest('li');if(!host)return;
+      var nameEl=btn.querySelector('.t1');
+      var name=nameEl?(nameEl.textContent||'').trim():String(it.name||'').split(' (')[0];
+      var row=document.createElement('li');
+      row.className='v473-x';
+      var tx=document.createElement('span');tx.className='tx';
+      var t1=document.createElement('span');t1.className='t1';t1.textContent='Optional extra to '+name;
+      var t2=document.createElement('span');t2.className='t2';t2.textContent='Not required. This is the extra in your plan toward this debt, separate from the minimum due.';
+      tx.appendChild(t1);tx.appendChild(t2);
+      var am=document.createElement('span');am.className='am';am.textContent=fm(it.v473extra);
+      row.appendChild(tx);row.appendChild(am);
+      row.setAttribute('aria-label','Optional extra to '+name+', not a required payment, '+fm(it.v473extra));
+      host.after(row);
+      sum=Math.round((sum+it.v473extra)*100)/100;
+    });
+    var foot=det.querySelector('.prog[aria-label="Paid so far"]');
+    var lineEl=foot&&foot.nextElementSibling;
+    if(lineEl&&sum>0.004){
+      var p=document.createElement('div');
+      p.className='small muted v473-xsum';
+      p.textContent='Optional extra in this stretch: '+fm(sum)+'. It is not part of the amount due.';
+      lineEl.after(p);
+    }
+  }
+
+  if(typeof renderPayCard==='function'){
+    var prevPay=renderPayCard;
+    renderPayCard=function(){
+      var r=prevPay.apply(this,arguments);
+      try{dueLines();}catch(e){}
+      return r;
+    };
+  }
+
+  /* Stretch (One paycheck and the other windows): a debt row shows the minimum due, and the plan extra on the next line. */
+  function splitStretch(){
+    var out=$('winOut');if(!out||!C||!C.win||!C.win.events)return;
+    var ev=C.win.events.filter(function(e){return e&&!e.fixed;});
+    var i=0,any=0;
+    out.querySelectorAll('ul.dues > li').forEach(function(li){
+      if(li.classList.contains('v473-x'))return;
+      var nm=li.querySelector('.nmx'),amt=li.querySelector('.amt');
+      if(!nm||!amt)return;
+      if(/paycheck/i.test(nm.textContent||'')||nm.querySelector('.chip'))return;
+      var e=ev[i++];if(!e)return;
+      var d=debtById(e.id);if(!d)return;
+      var mn=typeof v3Min==='function'?v3Min(d):e.amount;
+      mn=Math.min(e.amount,mn);
+      var ex=Math.round((e.amount-mn)*100)/100;
+      if(!(ex>0.004))return;
+      amt.textContent=money2(mn);
+      var name=String(e.name||'').split(' (')[0];
+      if(!li.nextElementSibling||!li.nextElementSibling.classList.contains('v473-x')){
+        var x=document.createElement('li');
+        x.className='v473-x';
+        var dEl=document.createElement('span');dEl.className='d';
+        var nEl=document.createElement('span');nEl.className='nmx';
+        nEl.textContent='Optional extra to '+name+' ';
+        var chip=document.createElement('span');chip.className='chip info';chip.textContent='not due';
+        nEl.appendChild(chip);
+        var aEl=document.createElement('span');aEl.className='amt';aEl.textContent=money2(ex);
+        x.appendChild(dEl);x.appendChild(nEl);x.appendChild(aEl);
+        x.setAttribute('aria-label','Optional extra to '+name+', not due, '+money2(ex));
+        li.after(x);
+      }
+      any+=ex;
+    });
+    /* The "This check:" line is the One paycheck window only. Longer windows keep their own summary. */
+    var oneCheck=!!(data.settings&&data.settings.period==='14d');
+    var pace=0;
+    try{if(oneCheck)pace=paceExtraCents();}catch(e){pace=0;}
+    if(pace>0){
+      var ul=out.querySelector('ul.dues');
+      if(ul&&!ul.querySelector('[data-v473pace]')){
+        var pr=document.createElement('li');
+        pr.className='v473-x';
+        pr.setAttribute('data-v473pace',String(pace));
+        var pd=document.createElement('span');pd.className='d';
+        var pn=document.createElement('span');pn.className='nmx';pn.textContent='Plan’s extra payment from this check';
+        var pa=document.createElement('span');pa.className='amt';pa.textContent=money2(dollars(pace));
+        pr.appendChild(pd);pr.appendChild(pn);pr.appendChild(pa);
+        pr.setAttribute('aria-label','Plan’s extra payment from this check, '+money2(dollars(pace)));
+        ul.appendChild(pr);
+      }
+    }
+    if(oneCheck&&(any>0.004||pace>0)){
+      var head=out.querySelector('.head');
+      if(head){
+        var keep='';
+        var hm=/Heads up:.*$/.exec(head.textContent||'');
+        if(hm)keep=' '+hm[0];
+        var bits=[];
+        C.win.events.forEach(function(e){
+          if(!e)return;
+          var name=String(e.name||'').split(' (')[0];
+          if(e.fixed){bits.push(money2(e.amount)+' due on '+name);return;}
+          var d=debtById(e.id);
+          var mn=d&&typeof v3Min==='function'?Math.min(e.amount,v3Min(d)):e.amount;
+          var ex=Math.round((e.amount-mn)*100)/100;
+          if(ex>0.004)bits.push(money2(mn)+' minimum due on '+name+', plus '+money2(ex)+' optional extra toward '+name);
+          else bits.push(money2(e.amount)+' due on '+name);
+        });
+        var next='This check: '+bits.join('; ')+'.';
+        if(pace>0)next+=' Plan’s extra payment from this check: '+money2(dollars(pace))+'.';
+        next+=keep;
+        if(head.textContent!==next)head.textContent=next;
+      }
+    }
+    if(oneCheck&&pace>0){
+      var tile=out.querySelector('.mini .box');
+      var num=tile&&tile.querySelector('b');
+      if(tile&&num&&!tile.getAttribute('data-v473tile')){
+        var raw=String(num.textContent||'').replace(/[^0-9.\-]/g,'');
+        var base=parseFloat(raw);
+        if(isFinite(base)){
+          num.textContent=money0(base+dollars(pace));
+          tile.setAttribute('data-v473tile','1');
+        }
+      }
+    }
+    if(any>0.004||pace>0){
+      out.querySelectorAll('.box span').forEach(function(sp){
+        if((sp.textContent||'').trim()==='cash needed for all debt payments')sp.textContent='cash for minimums plus the plan’s optional extra';
+      });
+    }
+  }
+
+  function after(){
+    try{paintPeriods();}catch(e){}
+    try{dueLines();}catch(e){}
+    try{splitStretch();}catch(e){}
+  }
+
+  function hook(name){
+    var fn=window[name];
+    if(typeof fn!=='function'||fn._v473)return;
+    var next=function(){
+      var r=fn.apply(this,arguments);
+      after();
+      return r;
+    };
+    next._v473=1;
+    window[name]=next;
+  }
+  hook('renderCal');
+  hook('renderPlan');
+  hook('renderAll');
+  hook('renderTab');
+  if(typeof renderWindow==='function'){
+    var prevWin=renderWindow;
+    renderWindow=function(){
+      var r=prevWin.apply(this,arguments);
+      try{splitStretch();}catch(e){}
+      return r;
+    };
+  }
 })();
 
 </script>

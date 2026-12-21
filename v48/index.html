@@ -20070,7 +20070,10 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       '#payDet li.v473-x .am{font-weight:800;white-space:nowrap}',
       '#payDet .v473-xsum{margin-top:4px}',
       '#winOut li.v473-x .nmx{font-weight:650}',
-      '#calPeriods [data-v473ex],#v47Now [data-v473ex]{overflow-wrap:anywhere}'
+      '#calPeriods [data-v473ex],#v47Now [data-v473ex],#v481Now [data-v473ex]{display:flex;flex-wrap:wrap;row-gap:4px;column-gap:10px;overflow-wrap:anywhere}',
+      '[data-v473ex] > span:first-child{flex:1 1 150px;min-width:0}',
+      '[data-v473ex] .v.num{white-space:normal;text-align:right;flex:1 1 150px;min-width:0;overflow-wrap:anywhere}',
+      '@media (max-width:440px){[data-v473ex] .v.num{text-align:left}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -20103,19 +20106,9 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
   function applyExtra(r,ex){
     if(!r)return;
     r.planExtra=0;
-    /* A check that already came in keeps its old totals. Adding today's pace there would show a short that did not happen. */
+    /* Optional pace extra stays beside required totals. It never changes left, step1, or short. */
     if(r.legacy)return;
-    ex=Math.round(ex||0);
-    r.planExtra=ex;
-    if(!(ex>0))return;
-    var oldLeft=r.left||0;
-    var oldShort=r.inToday?(r.short||0):Math.max(0,-oldLeft);
-    r.left=oldLeft-ex;
-    r.step1=(r.step1||0)+ex;
-    if(r.inToday){
-      if(oldLeft>=0)r.short=Math.max(0,ex-oldLeft);
-      else r.short=oldShort+ex;
-    }
+    r.planExtra=Math.round(ex||0);
   }
 
   if(typeof v39PeriodRows==='function'){
@@ -20143,9 +20136,9 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       if(intro)return;
       if(/^Each check and what it has to cover/.test((p.textContent||'').trim()))intro=p;
     });
-    if(intro)intro.textContent='Each check and what it has to cover: bills, minimums, set-asides, and the extra payment in the pace you have on now.';
+    if(intro)intro.textContent='Each check’s shortfall or Free to spend covers required bills, card and loan minimums, and set-asides, matching Today. The plan’s optional extra is shown separately and never marks a covered check short.';
     var note=$('v453PayNote');
-    if(note)note.textContent='These amounts include your bills, the minimum due on each card and loan, set-asides, and the extra payment in the pace you picked. A faster pace puts that extra on these checks, so the shortfall or spare changes when you switch paces.';
+    if(note)note.textContent='Each paycheck’s shortfall or Free to spend covers required bills, card and loan minimums, and set-asides, matching Today. The plan’s optional extra is listed separately and is never subtracted from Free to spend.';
     var rows=null;
     try{rows=(typeof payPeriods==='function'&&typeof v39PeriodRows==='function')?v39PeriodRows(payPeriods(4)):null;}catch(e){rows=null;}
     var lis=box.querySelectorAll('#v39Pps > li');
@@ -20153,7 +20146,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       rows.forEach(function(r,i){
         var li=lis[i];if(!li)return;
         stamp(li,r);
-        line(li,r.planExtra||0);
+        line(li,r);
       });
     }
     var now=$('v47Now');
@@ -20161,7 +20154,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
       var cur=null;
       rows.forEach(function(r){if(r.cur)cur=r;});
       var nli=now.querySelector('li');
-      if(nli&&cur){stamp(nli,cur);line(nli,cur.planExtra||0);}
+      if(nli&&cur){stamp(nli,cur);line(nli,cur);}
     }
     syncTop();
   }
@@ -20175,41 +20168,59 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     li.setAttribute('data-v473-extra',String(r.planExtra||0));
     li.setAttribute('data-v473-left',String(r.left||0));
     li.setAttribute('data-v473-short',String(rowShort(r)));
-    /* The headline short is the one every Calendar line uses. A past check keeps the earlier-check wording. */
+    /* Tight only when required bills, minimums, and set-asides are short. Optional extra never creates that badge. */
     if(r.legacy)return;
     var sh=rowShort(r);
-    if(!(r.planExtra>0)||!(sh>0))return;
     var fl=li.querySelector('.badge2');
-    if(fl&&!/Tight:\s*short/.test(fl.textContent||'')){
-      fl.className='badge2 bad';
-      fl.textContent='Tight: short '+pdM(sh);
+    if(sh>0){
+      if(fl){
+        fl.className='badge2 bad';
+        fl.textContent='Tight: short '+pdM(sh);
+      }
       li.classList.add('tight');
       li.classList.remove('close');
+      var lf=li.querySelector('.pp-lf');
+      if(lf)lf.textContent='−'+pdM(sh)+' short';
     }else if(fl&&/Tight:\s*short/.test(fl.textContent||'')){
-      fl.textContent='Tight: short '+pdM(sh);
+      fl.className='badge2 ok';
+      fl.textContent='Covered';
+      li.classList.remove('tight');
     }
   }
 
-  function line(li,ex){
+  function extraNote(r,ex){
+    var sh=rowShort(r);
+    var left=r&&r.left||0;
+    if(sh>0)return pdM(0)+' while short (pace target '+pdM(ex)+')';
+    if(left>=ex)return pdM(ex)+' target · '+pdM(left-ex)+' left after';
+    return 'Up to '+pdM(Math.max(0,left))+' fits (pace target '+pdM(ex)+')';
+  }
+
+  function line(li,r){
     var ul=li.querySelector('ul.cf');if(!ul)return;
     var old=ul.querySelector('[data-v473ex]');
+    var ex=r&&r.planExtra||0;
     if(!(ex>0)){if(old)old.remove();return;}
-    var anchor=null;
+    var free=null,still=null,leftAfter=null;
     ul.querySelectorAll(':scope > li').forEach(function(row){
-      if(anchor)return;
-      if(/^Set-asides/.test((row.textContent||'').trim()))anchor=row;
+      var t=(row.textContent||'').trim();
+      if(!free&&/^Free to spend/.test(t))free=row;
+      if(!still&&/^Still short/.test(t))still=row;
+      if(!leftAfter&&/^Left after them/.test(t))leftAfter=row;
     });
+    var anchor=free||still||leftAfter;
     if(!anchor)return;
     var row=old||document.createElement('li');
     row.setAttribute('data-v473ex',String(ex));
     while(row.firstChild)row.removeChild(row.firstChild);
     var a=document.createElement('span');
-    a.textContent='Plan’s extra payment';
+    a.textContent='Optional plan extra (not required)';
     var b=document.createElement('span');
     b.className='v num';
-    b.textContent='−'+pdM(ex);
+    b.textContent=extraNote(r,ex);
     row.appendChild(a);row.appendChild(b);
     if(row.parentNode!==ul)anchor.after(row);
+    else if(anchor.nextElementSibling!==row)anchor.after(row);
   }
 
   function syncTop(){
@@ -20536,6 +20547,13 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     if(it.p46&&it.p46.covered)return true;
     return false;
   }
+  function calendarMin(it){
+    if(!it||it.paid||it.skipped||it.kind!=='debt'||!(it.extra>0.005)||it.optExtra>0.004)return it;
+    var ex=Math.round(it.extra*100)/100,due=Math.round(((it.amt||0)-ex)*100)/100;
+    if(!(due>0.004))return it;
+    it.optExtra=ex;it.fullAmt=it.amt;it.amt=due;
+    return it;
+  }
   function applyState(it){
     if(!it||!it.okey)return it;
     var cal=D();
@@ -20578,6 +20596,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     var out=[];
     src.forEach(function(it){
       applyState(it);
+      calendarMin(it);
       if(it.date>=S&&it.date<E)out.push(it);
     });
     out.sort(function(a,b){return a.date-b.date||(a.kind==='inc'?-1:0)-(b.kind==='inc'?-1:0)||(a.name<b.name?-1:1);});
@@ -21298,7 +21317,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     var badgeTxt=badge?(badge.textContent||'').trim():'';
     host.innerHTML='<h2>This pay period</h2>'+
       '<p class="v481-nowline"><b>'+esc(name)+'</b>'+(badgeTxt?' · '+esc(badgeTxt):'')+'</p>'+
-      (extraTxt?'<p class="v481-nowline" data-v481extra="1">Plan’s extra payment <b class="num">'+esc(extraTxt)+'</b></p>':'');
+      (extraTxt?'<p class="v481-nowline" data-v481extra="1">Optional plan extra (not required) <b class="num">'+esc(extraTxt)+'</b></p>':'');
   }
 
   function names133(){
@@ -21315,13 +21334,31 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
 
   function unresolvedAsk(){
     var tot=0,n=0;
+    var prev=(typeof V439_CAL==='number')?V439_CAL:0;
     try{
+      if(typeof V439_CAL==='number')V439_CAL=prev+1;
       calItems(month0(),today,{all:true}).forEach(function(it){
-        if(!it||it.hidden||it.kind==='inc'||it.kind==='close')return;
-        if(it.ask){tot+=it.amt||0;n++;}
+        if(!it||it.hidden||it.kind==='inc'||it.kind==='close'||it.skipped)return;
+        if(it.ask){calendarMin(it);tot+=it.amt||0;n++;}
       });
     }catch(e){}
+    finally{if(typeof V439_CAL==='number')V439_CAL=prev;}
     return {n:n,tot:Math.round(tot*100)/100};
+  }
+  function addPastDueRow(range,ask){
+    if(!range)return;
+    var old=$('v481PastDue');
+    if(!ask||!ask.n){if(old)old.remove();return;}
+    var split=range.querySelector('.calsplit');
+    if(!split)return;
+    var row=old||document.createElement('li');
+    row.id='v481PastDue';
+    row.innerHTML='<span>Past due (Did you pay this?)</span><span class="v num">'+money0(ask.tot)+'</span>';
+    var debts=split.querySelector('#calDebts');
+    var host=debts&&debts.closest('li');
+    if(row.parentNode!==split){
+      if(host)host.after(row);else split.appendChild(row);
+    }
   }
 
   function honestCopy(){
@@ -21343,32 +21380,29 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
         if(tot)tot.insertAdjacentElement('afterend',old);else range.appendChild(old);
       }
       old.textContent=ask.n+' past-due '+(ask.n===1?'item is':'items are')+' still “Did you pay this?” ('+money(ask.tot)+'). That amount is still owed until you mark paid or skip.';
-      if(CAL.preset==='month'){
-        var leftLab=range.querySelector('.caltot .lab');
-        var leftEl=$('calLeft');
-        var dueEl=$('calDue');
-        try{
-          var rg=calPresetRange('month');
-          if(rg){
-            var upcoming=0;
-            if(leftEl){
-              if(!leftEl.dataset.v481base)leftEl.dataset.v481base=leftEl.textContent||'';
-              upcoming=parseFloat(String(leftEl.dataset.v481base).replace(/[^0-9.]/g,''))||0;
-            }
-            var still=Math.round((upcoming+ask.tot)*100)/100;
-            if(leftEl)leftEl.textContent=money0(still);
-            if(leftLab)leftLab.textContent='Still due';
-            if(dueEl){
-              if(!dueEl.dataset.v481base)dueEl.dataset.v481base=dueEl.textContent||'';
-              var due0=parseFloat(String(dueEl.dataset.v481base).replace(/[^0-9.]/g,''))||0;
-              dueEl.textContent=money0(Math.round((due0+ask.tot)*100)/100);
-            }
-            syncOptDue();
-          }
-        }catch(e){}
-      }
+      addPastDueRow(range,ask);
+      var leftLab=range.querySelector('.caltot .lab');
+      var leftEl=$('calLeft');
+      var dueEl=$('calDue');
+      try{
+        var upcoming=0;
+        if(leftEl){
+          if(!leftEl.dataset.v481base)leftEl.dataset.v481base=leftEl.textContent||'';
+          upcoming=parseFloat(String(leftEl.dataset.v481base).replace(/[^0-9.]/g,''))||0;
+        }
+        var still=Math.round((upcoming+ask.tot)*100)/100;
+        if(leftEl)leftEl.textContent=money0(still);
+        if(leftLab)leftLab.textContent='Still due';
+        if(dueEl){
+          if(!dueEl.dataset.v481base)dueEl.dataset.v481base=dueEl.textContent||'';
+          var due0=parseFloat(String(dueEl.dataset.v481base).replace(/[^0-9.]/g,''))||0;
+          dueEl.textContent=money0(Math.round((due0+ask.tot)*100)/100);
+        }
+        syncOptDue();
+      }catch(e){}
     }else{
       var gone=$('v481AskNote');if(gone)gone.remove();
+      addPastDueRow(range,ask);
     }
     var periodLis=[].slice.call(document.querySelectorAll('#v39Pps > li, #calPeriods li.pp'));
     var ps=[];
@@ -21626,7 +21660,13 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
     }
     if(t.dataset.v481skip){markSkip(t.dataset.v481skip);renderAll();return;}
     if(t.dataset.v481unskip){undoSkip(t.dataset.v481unskip);renderAll();return;}
-    if(t.dataset.v481unpaid){if(typeof togglePaid==='function')togglePaid(t.dataset.v481unpaid);renderAll();return;}
+    if(t.dataset.v481unpaid){
+      var uok=t.dataset.v481unpaid;
+      if(typeof togglePaid==='function')togglePaid(uok);
+      var calU=D();
+      delete calU.paidAmt[uok];
+      saveCal();renderAll();return;
+    }
     if(t.dataset.v481move){
       openInline(t.closest('li')||t.parentNode,'move',t.dataset.v481move);
       return;

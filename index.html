@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-8-2">
+<meta name="payoff-build" content="payoff-v4-8-3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -3097,6 +3097,189 @@ body.v482-preview{padding-top:0}
   .app{padding-left:6px;padding-right:6px}
   #calCard.calcard{padding-left:4px!important;padding-right:4px!important}
   #calCard .cd{min-width:44px}
+}
+
+/* V4.8.3: Direction A top nav, #141–#146 display, slop cleanup, opaque what-if bar.
+   Tokens only. Inactive tabs stay closed. Never override [hidden] to show a closed tab. */
+
+.screen[hidden],[hidden]{display:none!important}
+
+/* QA-R2-P3: phone what-if bar is fully opaque so Budget tabs never bleed through. */
+#v482Bar{
+  background:color-mix(in srgb, var(--p-amber) 22%, var(--p-card))!important;
+  opacity:1!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+
+#v483Star,#v483Back,#v483Priv,#v483PhoneStar{font-variant-numeric:tabular-nums}
+#v483Star,#v483PhoneStar{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--p-line-strong);background:var(--p-card);color:var(--p-text);
+  font:650 13px/1.2 var(--pf-font, inherit);white-space:nowrap;cursor:pointer;
+  max-width:100%;
+}
+#v483Back,#v483Priv{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;
+  border:1px solid var(--p-line);background:var(--p-raised);color:var(--p-text);
+  font:650 13px/1 var(--pf-font, inherit);cursor:pointer;white-space:nowrap;
+}
+#v483Priv{cursor:default}
+.v483-cue{
+  display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:var(--p-amber);margin-left:6px;flex:0 0 auto;
+}
+.v483-cue[hidden]{display:none!important}
+#v483Prog{
+  height:8px;border-radius:999px;background:var(--p-track);overflow:hidden;margin:8px 0 0;
+}
+#v483Prog > i{display:block;height:100%;background:var(--p-green);border-radius:999px}
+#v483Prog[hidden],#v483PhoneStar[hidden]{display:none!important}
+[data-v483-hide]{display:none!important}
+
+#v483PreviewTag{
+  display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;
+  border:1px solid var(--p-amber);color:var(--p-text);font:650 12px/1 var(--pf-font, inherit);
+  margin-right:8px;
+}
+
+/* Phone: compact north-star under the Example data bar; bottom tabs stay. */
+#v483PhoneBar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 0 2px;
+}
+#v483PhoneBar[hidden]{display:none!important}
+
+@media (max-width:1023px){
+  #v483Star,#v483Back,#v483Priv,.v483-brand{display:none!important}
+}
+@media (max-width:390px){
+  button, a, summary, .btn, .lnk, [role="button"], .v39more, .v39fix, .pdp-set {
+    min-height:45px!important;
+    height:auto;
+  }
+  #tab-cal button, #tab-cal .btn, #tab-cal summary, #tab-cal .pp-h,
+  #v482TestMove, #v482Open, #v482Advisor .btn, #tab-cal .btn.mini {
+    min-height:45px!important;
+  }
+}
+@media (max-width:359px){
+  #calCard .cd{min-width:45px!important}
+}
+
+/* Direction A: 1024px+ one slim top row. Sidebar gone. */
+@media (min-width:1024px){
+  body.v483-dira{
+    display:grid!important;
+    grid-template-columns:minmax(640px,1fr) minmax(260px, var(--rw, 340px))!important;
+    grid-template-rows:auto 1fr!important;
+    justify-content:center;
+    column-gap:var(--gx, 22px);
+    max-width:none;
+    padding:0 clamp(12px,1.5vw,28px);
+    align-items:start;
+  }
+  body.v483-dira.norail{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  body.v483-dira #tabs{
+    grid-column:1 / -1;
+    grid-row:1;
+    position:sticky;top:0;z-index:70;
+    left:auto;right:auto;bottom:auto;
+    width:100%;height:auto;min-height:56px;
+    display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;
+    gap:8px;
+    padding:6px 0;
+    background:var(--p-page);
+    border-bottom:1px solid var(--p-line);
+    overflow:hidden;
+    flex-wrap:nowrap!important;
+  }
+  body.v483-dira #tabs .side-top,
+  body.v483-dira #sideTop{display:none!important}
+  body.v483-dira .v483-brand{
+    display:inline-flex;align-items:center;
+    font:800 20px/1 var(--pf-font, inherit);letter-spacing:-.03em;
+    padding:0 8px;flex:0 0 auto;white-space:nowrap;
+  }
+  body.v483-dira #tabs .in{
+    display:flex;flex-wrap:nowrap;align-items:center;gap:4px;
+    max-width:none;margin:0;flex:1 1 auto;min-width:0;
+    grid-template-columns:none;
+  }
+  body.v483-dira #tabs button[data-go]{
+    flex-direction:row;justify-content:center;gap:8px;
+    min-height:44px;padding:0 12px;font-size:15px;border-radius:12px;
+    white-space:nowrap;flex:0 0 auto;
+  }
+  body.v483-dira #v483Star,
+  body.v483-dira #v483Back,
+  body.v483-dira #v483Priv{flex:0 0 auto}
+  body.v483-dira .app{
+    grid-column:1!important;grid-row:2!important;
+    max-width:none;min-width:640px;margin:0;padding:0 0 64px;
+  }
+  body.v483-dira.norail .app{
+    grid-column:1!important;
+    min-width:0;
+  }
+  body.v483-dira .rail{
+    grid-column:2!important;grid-row:2!important;
+    display:block;position:sticky;top:64px;max-height:calc(100vh - 64px);
+  }
+  body.v483-dira .sh .hchips .chip.info{
+    display:none!important;
+  }
+  body.v483-dira.norail .rail{display:none}
+  body.v483-dira #v483PhoneBar{display:none!important}
+  body.v483-dira .tabs{height:auto}
+}
+
+/* Beat the V4.4.1 1600px+ 3-column sidebar grid injected after this stylesheet. */
+@media (min-width:1600px){
+  body.v483-dira{
+    grid-template-columns:minmax(640px,1fr) minmax(300px, var(--rw, 380px))!important;
+    max-width:min(1760px,100%)!important;
+    margin:0 auto!important;
+  }
+  body.v483-dira.norail{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  body.v483-dira .app{
+    grid-column:1!important;
+    grid-row:2!important;
+    min-width:640px;
+  }
+  body.v483-dira .rail{
+    grid-column:2!important;
+    grid-row:2!important;
+  }
+}
+
+@media (min-width:1024px) and (max-width:1199px){
+  body.v483-dira #tabs button[data-go]{padding:0 8px;font-size:14px;gap:6px}
+  body.v483-dira #tabs button[data-go] .ico{width:18px;height:18px}
+  body.v483-dira #v483Star{font-size:12px;padding:0 8px}
+  body.v483-dira .v483-brand{font-size:18px;padding:0 4px}
+}
+
+/* Slop: quieter nested cards, one primary CTA emphasis */
+.v483-quiet-sub{display:none!important}
+#v450Eyebrow.v483-cut{display:none}
+.card .card{box-shadow:none}
+
+/* Full-row clickable lists keep inner buttons usable */
+#tmList li, #billMonths .mb-row, #v481Agenda .v481-row{cursor:pointer}
+#tmList li button, #billMonths .mb-row button, #v481Agenda .v481-row button{cursor:pointer}
+
+/* Icon-only controls */
+button.icbtn, .icbtn{min-width:44px;min-height:44px}
+
+:root[data-look="c"] #v482Bar{
+  background:color-mix(in srgb, var(--p-amber) 18%, var(--p-card))!important;
 }
 
 </style>
@@ -8892,7 +9075,7 @@ function pdHtml(P){
   h+='<div class="pdp-sub">'+sub.join(' · ')+'</div>';
   if(P.otWait.length){var w=0;P.otWait.forEach(function(x){w+=c36(x.amount);});h+='<p class="pdp-note" id="pdOtWait">'+pdM(w)+' overtime isn’t counted yet. It’s added to this check once you mark it received on Calendar.</p>';}
   if(P.before.length){var b=0;P.before.forEach(function(it){b+=c36(it.amt);});h+='<p class="pdp-note" id="pdBefore">Before then: '+pdM(b)+' ('+plural(P.before.length,'item')+') is still due by '+esc(dShort(addDays(D,-1)))+' from your current check.</p>';}
-  if(r.short)h+='<div class="pd-tight" role="note" id="pdTight"><b>Tight check: '+pdM(r.short)+' short.</b> Bills and minimums due before your next check come to '+pdM(r.step1)+'. Here’s the order that keeps everything on time.</div>';
+  if(r.short)h+='<div class="pd-tight" role="note" id="pdTight"><b>Tight: short '+pdM(r.short)+'</b> Bills and minimums due before your next check come to '+pdM(r.step1)+'. Here’s the order that keeps everything on time.</div>';
   h+=pdAheadHtml(P);
   var rows=pdRows(P);
   h+=rows?'<ol class="pdl" id="pdList">'+rows+'</ol>':'<p class="pdp-note" id="pdNone">Nothing is due from this check.</p>';
@@ -12414,7 +12597,7 @@ function v39EmitToday(P){
     /* V4.3.2 (N1): "still due" is the required amounts only; extra the plan wants to send before payday is said separately and is not counted as due */
     var bxN=Object.keys(bxIds),bxTxt=bx>0?' Your plan would also put an extra '+pdM(bx)+' on '+(bxN.length===1?esc(shortName(bxN[0])):'your cards and loans')+' in that stretch, but that part is not due.':'';
     h+='<p class="pdp-note" id="pdBefore">Before then: '+pdM(b)+' ('+plural(P.before.length,'item')+') is still due by '+esc(dShort(addDays(D,-1)))+' from your current check.'+bxTxt+'<span class="v39fixrow"><button type="button" class="btn v39fix" data-v39fix="due">Show what’s due</button></span></p>';}
-  if(r.short)h+='<div class="pd-tight" role="note" id="pdTight"><b>Tight check: '+pdM(r.short)+' short.</b> Bills and minimums due before your next check come to '+pdM(r.step1)+'. Here’s the order that keeps everything on time.<span class="v39fixrow">'+v39CuFixBtn(DS,r.short,have)+'</span></div>';
+  if(r.short)h+='<div class="pd-tight" role="note" id="pdTight"><b>Tight: short '+pdM(r.short)+'</b> Bills and minimums due before your next check come to '+pdM(r.step1)+'. Here’s the order that keeps everything on time.<span class="v39fixrow">'+v39CuFixBtn(DS,r.short,have)+'</span></div>';
   var ahead=pdAheadHtml(P);
   if(ahead){
     var T2=a&&a.st&&a.st[0]?iso(a.st[0].D):(r.short?DS:null),need2=a&&a.st&&a.st[0]?a.st[0].c:r.short;
@@ -14063,6 +14246,8 @@ liveWhatIf=function(){var r=_liveWhatIf392.apply(this,arguments);try{v392CoverDa
     m = t.match(/This check is\s+(\$[\d,.]+)\s+short/i);
     if (m) return 'This check is ' + m[1] + ' short';
     m = t.match(/Tight check:\s+(\$[\d,.]+)\s+short/i);
+    if (m) return 'This check is ' + m[1] + ' short';
+    m = t.match(/Tight:\s+short\s+(\$[\d,.]+)/i);
     if (m) return 'This check is ' + m[1] + ' short';
     m = t.match(/([A-Z][a-z]{2}\s+\d{1,2})\s+check will be\s+(\$[\d,.]+)\s+short/i);
     if (m) return m[1] + ' check is ' + m[2] + ' short';
@@ -22749,6 +22934,523 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
   });
 
   setTimeout(function(){try{after();}catch(e){}},0);
+})();
+
+/* V4.8.3 display layer. #141–#146, Direction A nav + add-ons #4–#7, slop cleanup.
+   Locked math files, sampleData, loadSample, and pdPlanPace are not redefined here.
+   Dollar figures are read from existing engine / payday-plan outputs only. */
+(function(){
+  if(window._V483)return;
+  window._V483=1;
+
+  /* #142: logged debt payments must stay paid after v481 applyState rewrites calItems. */
+  if(typeof calItems==='function'){
+    var _calItems483=calItems;
+    calItems=function(S,E,opts){
+      var out=_calItems483.apply(this,arguments)||[];
+      try{
+        out.forEach(function(it){
+          if(!it||it.skipped||!it.debt||(it.kind!=='debt'&&it.kind!=='fixed'))return;
+          var q=null;
+          try{q=typeof v438p46Eval==='function'?v438p46Eval(it.debt,it.origDate||it.date,it.kind==='fixed'?it.amt:0):null;}catch(e){q=null;}
+          if(q&&q.covered){
+            it.p46=q;
+            it.paid=true;
+            it.ask=false;
+            it.v481='paid';
+          }
+        });
+      }catch(e2){}
+      return out;
+    };
+  }
+
+  function money0n(n){return typeof money0==='function'?money0(n):('$'+Math.round(Number(n)||0));}
+  function pdMn(c){return typeof pdM==='function'?pdM(c):money0n((Number(c)||0)/100);}
+  function dMYn(d){return typeof dMYs==='function'?dMYs(d):(typeof dMY==='function'?dMY(d):'');}
+  function previewOn(){
+    var bar=document.getElementById('v482Bar');
+    return !!(bar&&!bar.hidden);
+  }
+  function previewSnap(){
+    try{
+      if(typeof computeCalendarWithWhatIf==='function')return computeCalendarWithWhatIf();
+    }catch(e){}
+    return null;
+  }
+  function savedShortInfo(){
+    var P=null,ah=null,short=0,when='this check';
+    try{if(typeof pdBuild==='function')P=pdBuild();}catch(e){}
+    try{if(P&&typeof pdAheadInfo==='function')ah=pdAheadInfo(P);}catch(e){}
+    if(P&&P.r&&P.r.short>0.5){short=P.r.short;when='this check';}
+    else if(ah&&ah.st&&ah.st.length&&ah.st[0].c>0.5){
+      short=ah.st[0].c;
+      when=(typeof dShort==='function'&&ah.st[0].D)?('your '+dShort(ah.st[0].D)+' check'):'an upcoming check';
+    }
+    return {short:short,when:when};
+  }
+  var SAVED_SHORT={short:0,when:'this check'};
+  function previewShortInfo(){
+    var hero=document.getElementById('v482HeroNums');
+    var t=hero?(hero.innerText||''):'';
+    var m=/Tight:\s*short\s+(\$[0-9,.]+)/.exec(t);
+    var name='';
+    var line=document.querySelector('#tab-cal .v47-short, #v481Now .v481-nowline');
+    if(line){
+      var nm=/^([^:]+):/.exec((line.textContent||'').trim());
+      if(nm)name=nm[1].trim();
+    }
+    if(m)return {short:0,when:name,hero:m[1],text:t};
+    var snap=null;
+    try{if(typeof computeCalendarWithWhatIf==='function')snap=computeCalendarWithWhatIf();}catch(e){}
+    if(snap&&snap.tight&&snap.tight.shortC>0){
+      return {short:snap.tight.shortC,when:snap.tight.name||name||'this check',hero:pdMn(snap.tight.shortC)};
+    }
+    return {short:0,when:name,hero:'',text:t};
+  }
+
+  /* ---------- #141 preview shortfall on Budget + Calendar ---------- */
+  function paint141(){
+    var banner=document.getElementById('v450Banner');
+    var note=document.getElementById('v482SavedNote');
+    if(!previewOn()){
+      SAVED_SHORT=savedShortInfo();
+      if(note&&/Preview shortfall/.test(note.textContent||''))note.remove();
+      var tag0=document.getElementById('v483PreviewTag');
+      if(tag0)tag0.remove();
+      return;
+    }
+    var saved=SAVED_SHORT&&SAVED_SHORT.short?SAVED_SHORT:savedShortInfo();
+    var prev=previewShortInfo();
+    var prevAmt=prev.hero|| (prev.short>0?pdMn(prev.short):'');
+    var savedAmt=saved.short>0?(typeof pdM==='function'?pdM(saved.short):money0n(saved.short/100)):'';
+    if(banner&&prevAmt){
+      var title=banner.querySelector('.v450-b-title');
+      var sub=banner.querySelector('.v450-b-sub');
+      if(title)title.textContent='Preview: short '+prevAmt+(prev.when?(' on '+prev.when):'');
+      if(sub){
+        var savedBit=savedAmt?('Saved calendar: short '+savedAmt+' on '+saved.when):'Saved calendar is unchanged';
+        sub.textContent=savedBit+' · this preview is not saved yet';
+      }
+      banner.classList.add('warn');
+    }
+    if(!note){
+      note=document.createElement('p');
+      note.id='v482SavedNote';
+      note.className='small muted';
+      var plan=document.getElementById('tab-plan');
+      if(plan)plan.insertBefore(note,plan.firstChild);
+    }
+    if(note){
+      note.textContent='Preview shortfall '+ (prevAmt||'') +
+        (savedAmt?('. Saved calendar still shows short '+savedAmt+' on '+saved.when):'. Saved calendar is unchanged')+
+        '. Reset returns to the saved numbers.';
+    }
+    var hero=document.getElementById('v482HeroNums');
+    if(hero&&!hero.querySelector('#v483PreviewTag')){
+      var tag=document.createElement('span');
+      tag.id='v483PreviewTag';
+      tag.textContent='Preview';
+      hero.insertBefore(tag,hero.firstChild);
+    }
+  }
+
+  /* ---------- #142 logged payment marks Bills + Calendar; Undo restores ---------- */
+  function debtCovered(d,date){
+    if(!d||typeof v438p46Eval!=='function')return null;
+    try{return v438p46Eval(d,date||today);}catch(e){return null;}
+  }
+  function paint142(){
+    document.querySelectorAll('#billMonths .mb-row').forEach(function(li){
+      var b=li.querySelector('[data-mbpaid]');if(!b)return;
+      var ok=b.getAttribute('data-mbpaid');
+      var it=null;try{it=typeof calItemByOkey==='function'?calItemByOkey(ok):null;}catch(e){}
+      if(!it||!it.debt)return;
+      var q=debtCovered(it.debt,it.date);
+      if(q&&q.covered){
+        li.classList.add('paid');
+        var pill=li.querySelector('.p-pill');
+        if(pill)pill.textContent='✓ Paid';
+      }
+    });
+    document.querySelectorAll('#v481Agenda .v481-row').forEach(function(row){
+      var ok=row.getAttribute('data-okey');
+      if(!ok)return;
+      var it=null;try{it=calItemByOkey(ok);}catch(e){}
+      if(!it||!it.debt)return;
+      var q=debtCovered(it.debt,it.date);
+      if(q&&q.covered){
+        row.classList.add('paid');
+        var st=row.querySelector('.v481-st');
+        if(st&&/Did you pay this\?|Upcoming|Past due/.test(st.textContent||'')){
+          st.textContent=(st.textContent||'').replace(/Did you pay this\?|Upcoming|Past due/g,'Paid');
+        }
+      }
+    });
+  }
+
+  /* ---------- #143 drop Did you pay this? once minimum paid is shown ---------- */
+  function paint143(){
+    document.querySelectorAll('#tmList li').forEach(function(li){
+      var sm=li.querySelector('.tm-t small, small');
+      if(!sm)return;
+      var t=sm.textContent||'';
+      var paidish=/minimum paid|payment made|logged this month|nothing more due/.test(t);
+      var name=((li.querySelector('.tm-t b, b')||{}).textContent||'');
+      var d=null;
+      try{planList().forEach(function(x){if(shortName(x.id)===name||String(x.name).split(' (')[0]===name||((typeof dispName==='function')&&dispName(x.name)===name))d=x;});}catch(e){}
+      if(!d){
+        try{(data.debts||[]).forEach(function(x){
+          var nm=String(x.name||'').split(' (')[0].replace(/\bSample\b/g,'Example');
+          if(nm===name||String(x.name).split(' (')[0]===name)d=x;
+        });}catch(e2){}
+      }
+      var q=d?debtCovered(d,today):null;
+      if((q&&q.covered)||paidish){
+        if(/Did you pay this\?/.test(t)){
+          sm.textContent=t.replace(/Did you pay this\?\s*·\s*/,'').replace(/Did you pay this\?/g,'').replace(/^\s*·\s*/,'').trim();
+        }
+        li.classList.remove('ask');
+      }
+    });
+  }
+
+  /* ---------- #144 Free to spend $0 → no room for optional extra ---------- */
+  function currentFreeCents(){
+    try{
+      var P=typeof pdBuild==='function'?pdBuild():null;
+      if(P&&P.r&&P.r.free!=null)return Math.round(Number(P.r.free)||0);
+    }catch(e){}
+    try{
+      var rows=typeof v39PeriodRows==='function'?v39PeriodRows(payPeriods(4)):null;
+      if(rows){
+        for(var i=0;i<rows.length;i++)if(rows[i]&&rows[i].cur&&rows[i].free!=null)return Math.round(rows[i].free);
+      }
+    }catch(e2){}
+    return null;
+  }
+  function paint144(){
+    var free=currentFreeCents();
+    if(free==null)return;
+    if(free>0)return;
+    document.querySelectorAll('[data-v473ex]').forEach(function(row){
+      var v=row.querySelector('.v, span.v, .num');
+      var txt='$0 · no room for optional extra';
+      if(v)v.textContent=txt;
+      else row.textContent='Optional plan extra (not required) '+txt;
+    });
+    document.querySelectorAll('[data-v481extra]').forEach(function(p){
+      var b=p.querySelector('b');
+      if(b)b.textContent='$0 · no room for optional extra';
+    });
+  }
+
+  /* ---------- #140 canonical shortfall wording ---------- */
+  function paint140(){
+    var nodes=document.querySelectorAll('#pdTight, #pdTight b, #pdAhead, #pdAhead b, .v4-short-under, .badge2, #v482HeroNums, .v47-short, #v481Now');
+    nodes.forEach(function(el){
+      var t=el.textContent||'';
+      var m=/Tight check:\s*(\$[\d,.]+)\s*short\.?/i.exec(t);
+      if(!m)return;
+      if(el.children.length===0 || el.tagName==='B'){
+        el.textContent=t.replace(/Tight check:\s*(\$[\d,.]+)\s*short\.?/i,'Tight: short $1');
+      }else{
+        el.innerHTML=el.innerHTML.replace(/Tight check:\s*(\$[\d,.]+)\s*short\.?/i,'Tight: short $1');
+      }
+    });
+  }
+
+  /* ---------- #145 90% warning names bills and minimums ---------- */
+  function paint145(){
+    document.querySelectorAll('.badge2').forEach(function(fl){
+      var t=(fl.textContent||'').trim();
+      if(t==='Close: 90% or more of this check'||/^Close:\s*90%/.test(t)){
+        fl.textContent='Tight: bills and minimums use 90%+ of this check';
+      }
+    });
+    document.querySelectorAll('#v481Now .v481-nowline, #v47Now, .pp-h').forEach(function(el){
+      if(/Close: 90% or more of this check/.test(el.textContent||'')){
+        el.innerHTML=el.innerHTML.replace(/Close: 90% or more of this check/g,'Tight: bills and minimums use 90%+ of this check');
+      }
+    });
+  }
+
+  /* ---------- #146 past-due counted under Past due, not upcoming ---------- */
+  function paint146(){
+    document.querySelectorAll('#billMonths .mb-sec').forEach(function(sec){
+      var rows=[].slice.call(sec.querySelectorAll('li.mb-row'));
+      var upcoming=0,paid=0,past=0,auto=0;
+      rows.forEach(function(li){
+        var txt=(li.innerText||'')+' '+((li.querySelector('.p-pill')||{}).textContent||'');
+        var isPaid=li.classList.contains('paid')||/✓ Paid|^Paid$/.test(((li.querySelector('.p-pill')||{}).textContent||'').trim());
+        var isAuto=li.classList.contains('v441-auto')||/Earlier this month/.test(txt);
+        var isPast=!isPaid&&(li.getAttribute('data-state')==='late'||/Past due|Did you pay this\?/.test(txt));
+        if(isPaid&&isAuto)auto++;
+        else if(isPaid)paid++;
+        else if(isPast)past++;
+        else upcoming++;
+      });
+      var key=sec.querySelector('.v441-mbkey');
+      if(!key)return;
+      var html='<span class="v441-k v441-ku">'+upcoming+' upcoming</span>'+
+        '<span class="v441-k v441-kp">✓ '+paid+' paid</span>';
+      if(past)html+='<span class="v441-k v441-kl">'+past+' past due</span>';
+      if(auto)html+='<span class="v441-k v441-ke">'+auto+' earlier this month</span>';
+      key.innerHTML=html;
+      key.setAttribute('aria-label',upcoming+' upcoming, '+paid+' paid'+(past?', '+past+' past due':'')+(auto?', '+auto+' earlier this month':''));
+    });
+  }
+
+  /* ---------- Direction A nav + #4–#7 ---------- */
+  function northStar(){
+    var tot=(typeof C!=='undefined'&&C)?C.total:0;
+    var date=(typeof C!=='undefined'&&C&&C.df&&C.df.date&&C.cur&&!C.cur.never)?C.df.date:null;
+    var left=money0n(tot);
+    var df=date?dMYn(date):'—';
+    return left+' · Debt-Free '+df;
+  }
+  function billsDueCount(){
+    var n=0;
+    try{
+      var cl=typeof checklist==='function'?checklist():(C&&C.cl);
+      (cl&&cl.items||[]).forEach(function(it){if(it&&!it.checked)n++;});
+    }catch(e){}
+    return n;
+  }
+  function budgetTight(){
+    var s=savedShortInfo();
+    return s.short>0.5;
+  }
+  function realBaseline(){
+    if(!data)return false;
+    var pays=(data.history||[]).some(function(h){return h&&h.type==='payment'&&(+h.amount||0)>0;});
+    if(data.sample)return pays;
+    var start=(data.debts||[]).some(function(d){return d&&(+d.start||0)>0.005;});
+    return start||pays;
+  }
+  function ensureNavBits(){
+    var tabs=document.getElementById('tabs');
+    if(!tabs)return;
+    document.body.classList.add('v483-dira');
+    if(!tabs.querySelector('.v483-brand')){
+      var brand=document.createElement('div');
+      brand.className='v483-brand';
+      brand.textContent='Payoff';
+      tabs.insertBefore(brand,tabs.firstChild);
+    }
+    if(!document.getElementById('v483Star')){
+      var star=document.createElement('button');
+      star.type='button';
+      star.id='v483Star';
+      star.setAttribute('aria-label','Open Pace');
+      tabs.appendChild(star);
+    }
+    if(!document.getElementById('v483Back')){
+      var bk=document.createElement('button');
+      bk.type='button';
+      bk.id='v483Back';
+      bk.textContent='Back up';
+      bk.setAttribute('aria-label','Back up my data');
+      tabs.appendChild(bk);
+    }
+    if(!document.getElementById('v483Priv')){
+      var pr=document.createElement('span');
+      pr.id='v483Priv';
+      pr.innerHTML='<svg class="ico" aria-hidden="true" style="width:16px;height:16px"><use href="#i-shield"/></svg>&nbsp;Private';
+      tabs.appendChild(pr);
+    }
+    var app=document.getElementById('app');
+    if(app&&!document.getElementById('v483PhoneBar')){
+      var pb=document.createElement('div');
+      pb.id='v483PhoneBar';
+      pb.innerHTML='<button type="button" id="v483PhoneStar" aria-label="Open Pace"></button>';
+      var sb=document.getElementById('sampleBar');
+      if(sb&&sb.parentNode===app)sb.insertAdjacentElement('afterend',pb);
+      else app.insertBefore(pb,app.firstChild);
+    }
+  }
+  function paintNav(){
+    ensureNavBits();
+    var star=document.getElementById('v483Star');
+    var pst=document.getElementById('v483PhoneStar');
+    var label=northStar();
+    if(star)star.textContent=label;
+    if(pst)pst.textContent=label;
+    var due=billsDueCount();
+    var tight=budgetTight();
+    document.querySelectorAll('#tabs button[data-go]').forEach(function(btn){
+      var go=btn.getAttribute('data-go');
+      var cue=btn.querySelector('.v483-cue');
+      var need=(go==='today'&&due>0)||(go==='budget'&&tight);
+      if(need){
+        if(!cue){
+          cue=document.createElement('i');
+          cue.className='v483-cue';
+          cue.setAttribute('aria-hidden','true');
+          btn.appendChild(cue);
+        }
+        cue.hidden=false;
+        btn.setAttribute('data-v483-cue',go==='today'?String(due):'tight');
+      }else if(cue)cue.hidden=true;
+    });
+    paintProgress();
+    paintHash();
+  }
+  function paintProgress(){
+    var show=realBaseline();
+    var ring=document.getElementById('ringCard');
+    if(ring){
+      ring.querySelectorAll('.prog, [role="progressbar"]').forEach(function(el){
+        if(el.id==='v483Prog')return;
+        if(!show)el.setAttribute('data-v483-hide','1');
+        else el.removeAttribute('data-v483-hide');
+        el.hidden=!show;
+      });
+      ring.querySelectorAll('.ring-sub').forEach(function(el){
+        if(!/paid off/.test(el.textContent||''))return;
+        if(!show){el.setAttribute('data-v483-hide','1');el.hidden=true;}
+        else{el.removeAttribute('data-v483-hide');el.hidden=false;}
+      });
+    }
+    var host=document.getElementById('v483Prog');
+    if(!show){if(host)host.hidden=true;return;}
+    if(!ring)return;
+    if(!host){
+      host=document.createElement('div');
+      host.id='v483Prog';
+      host.setAttribute('role','progressbar');
+      host.innerHTML='<i></i>';
+      ring.appendChild(host);
+    }
+    var pct=0;
+    try{pct=Math.max(0,Math.min(100,Math.round((C.progress||0)*100)));}catch(e){}
+    host.hidden=false;
+    host.setAttribute('aria-valuemin','0');
+    host.setAttribute('aria-valuemax','100');
+    host.setAttribute('aria-valuenow',String(pct));
+    host.setAttribute('aria-label','Paid down so far');
+    var i=host.querySelector('i');
+    if(i)i.style.width=pct+'%';
+  }
+
+  /* ---------- #6 drop duplicate Sep 2029 from Budget banner ---------- */
+  function paint6(){
+    var sub=document.querySelector('#v450Banner .v450-b-sub');
+    if(!sub)return;
+    var t=sub.textContent||'';
+    t=t.replace(/\s*·\s*Debt-free by [A-Za-z]+ \d{4}/g,'');
+    t=t.replace(/\s*·\s*Debt-Free [A-Za-z]+ \d{4}/g,'');
+    if(t!==sub.textContent)sub.textContent=t;
+    var chip=document.getElementById('v450DFChip');
+    if(chip)chip.hidden=true;
+  }
+
+  /* ---------- slop: filler copy, duplicate facts ---------- */
+  function paintSlop(){
+    var eye=document.getElementById('v450Eyebrow');
+    if(eye){eye.classList.add('v483-cut');eye.textContent='';}
+    document.querySelectorAll('#tab-plan p, #tab-plan .note, #v3Plan p, #cmpCard p, #cmpCard .note').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if(/debt-free date above/.test(t)){
+        el.textContent=t.replace(/\s*·\s*debt-free date above/g,'').replace(/\s*\(debt-free date above\)/g,'').trim();
+      }
+    });
+    document.querySelectorAll('button.icbtn, .icbtn').forEach(function(b){
+      if(!b.getAttribute('aria-label')&&b.getAttribute('data-v481m')==='-1')b.setAttribute('aria-label','Previous month');
+      if(!b.getAttribute('aria-label')&&b.getAttribute('data-v481m')==='1')b.setAttribute('aria-label','Next month');
+    });
+    var tog=document.getElementById('v450Tog');
+    if(tog)tog.querySelectorAll('button').forEach(function(b){
+      if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',(b.textContent||'').trim());
+    });
+  }
+
+  /* ---------- URL tab state, no financial data ---------- */
+  var HASHING=false;
+  function currentHash(){
+    var t=(data&&data.settings&&data.settings.tab)||'today';
+    if(document.body.classList.contains('v453-pace')||t==='pace')return '#pace';
+    if(t==='cal')return '#calendar';
+    if(t==='plan')return '#budget';
+    if(t==='money'||t==='debts')return '#accounts';
+    return '#today';
+  }
+  function paintHash(){
+    if(HASHING)return;
+    if(!data||!data.settings||!data.settings.onboarded)return;
+    var want=currentHash();
+    if(location.hash===want)return;
+    HASHING=true;
+    try{history.replaceState(null,'',location.pathname+location.search+want);}catch(e){try{location.hash=want;}catch(x){}}
+    HASHING=false;
+  }
+  function route483(){
+    if(HASHING)return;
+    var h=String(location.hash||'').replace(/^#\/?/,'').toLowerCase();
+    if(!h||!data||!data.settings||!data.settings.onboarded)return;
+    var map={today:'today',budget:'budget',plan:'budget',calendar:'cal',cal:'cal',pace:'pace',accounts:'money',money:'money'};
+    if(map[h]){
+      HASHING=true;
+      try{showTab(map[h]);}catch(e){}
+      HASHING=false;
+    }
+  }
+
+  function sweepSample(){
+    if(!data||!data.sample)return;
+    var walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    var n;
+    while((n=walk.nextNode())){
+      if(n.nodeValue&&/\bSample\b/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\bSample\b/g,'Example');
+    }
+  }
+  function paintAll(){
+    try{sweepSample();}catch(e){}
+    try{paint141();}catch(e){}
+    try{paint142();}catch(e){}
+    try{paint143();}catch(e){}
+    try{paint144();}catch(e){}
+    try{paint140();}catch(e){}
+    try{paint145();}catch(e){}
+    try{paint146();}catch(e){}
+    try{paint6();}catch(e){}
+    try{paintSlop();}catch(e){}
+    try{paintNav();}catch(e){}
+  }
+
+  function hook(name){
+    var fn=window[name];
+    if(typeof fn!=='function'||fn._v483)return;
+    var next=function(){
+      var r=fn.apply(this,arguments);
+      try{paintAll();}catch(e){}
+      return r;
+    };
+    next._v483=1;
+    window[name]=next;
+  }
+  hook('renderAll');
+  hook('renderTab');
+  hook('renderPlan');
+  hook('renderCal');
+  hook('renderMoney');
+  hook('showTab');
+  hook('renderBillMonths');
+
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#v483Star,#v483PhoneStar,#v483Back'):null;
+    if(!t)return;
+    e.preventDefault();
+    if(t.id==='v483Back'){
+      try{showTab('money');}catch(x){}
+      var b=document.getElementById('bkBtn')||document.getElementById('expBtn')||document.getElementById('v39BkBtn');
+      if(b)try{b.click();}catch(x2){}
+      return;
+    }
+    try{showTab('pace');}catch(x3){}
+  });
+  window.addEventListener('hashchange',route483);
+  setTimeout(function(){try{paintAll();route483();}catch(e){}},0);
 })();
 
 </script>

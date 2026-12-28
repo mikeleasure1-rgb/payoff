@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d131d" id="tcLook">
 <meta name="application-name" content="Payoff">
-<meta name="payoff-build" content="payoff-v4-8-3">
+<meta name="payoff-build" content="payoff-v4-8-4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payoff">
@@ -3282,6 +3282,30 @@ button.icbtn, .icbtn{min-width:44px;min-height:44px}
   background:color-mix(in srgb, var(--p-amber) 18%, var(--p-card))!important;
 }
 
+/* V4.8.4: toast Undo stays tappable above the Example data bar.
+   Tokens only. Inactive tabs stay closed. Never override [hidden] to show a closed tab. */
+
+#toast.toast{
+  z-index:100!important;
+}
+#toast.toast.show{
+  pointer-events:auto;
+}
+#toast.toast.show button{
+  pointer-events:auto;
+}
+#toast.toast:not(.show) button,
+#toast.toast button:disabled,
+#toast.toast button[aria-hidden="true"]{
+  display:none!important;
+  pointer-events:none!important;
+}
+@media (max-width:1023px){
+  #toast.toast{
+    top:calc(env(safe-area-inset-top,0px) + var(--sample-bar-h,46px) + 56px)!important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -4875,7 +4899,7 @@ function newDebtObj(){return {id:'n'+Date.now().toString(36)+Math.floor(Math.ran
 var toastT,toastUndo=null;
 function toast(m,o){
   o=o||{};var t=$('toast');$('toastT').textContent=m;var b=$('toastBtn');b.textContent=o.undo?'Undo':'';toastUndo=o.undo||null;
-  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');toastUndo=null;},o.undo?6500:2600);
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');toastUndo=null;var ub=$('toastBtn');if(ub)ub.textContent='';},o.undo?6500:2600);
 }
 function commit(msg,o){pruneWins();save();renderAll();if(msg)toast(msg,o);}
 
@@ -4908,7 +4932,7 @@ function toggleCheck(key){
   toast('Logged '+fm(amt)+' to '+d.name.split(' (')[0],{undo:function(){undoEntry(h.id);delete data.checked[key];save();renderAll();}});
   celebrateQueue(wins);
 }
-$('toastBtn').addEventListener('click',function(){var u=toastUndo;$('toast').classList.remove('show');toastUndo=null;if(u)u();});
+$('toastBtn').addEventListener('click',function(){var u=toastUndo;$('toast').classList.remove('show');toastUndo=null;this.textContent='';if(u)u();});
 
 /* ---------- wins ---------- */
 function extraPaid(){
@@ -12438,10 +12462,10 @@ function v39BarSync(){
 }
 toast=(function(prev){return function(m,o){
   var r=prev.apply(this,arguments);o=o||{};var t=$('toast');
-  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');toastUndo=null;},o.undo?5500:3000);
+  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');toastUndo=null;var ub=$('toastBtn');if(ub)ub.textContent='';},o.undo?5500:3000);
   return r;};})(toast);
 var _showTab39=showTab;
-showTab=function(t){var r=_showTab39.apply(this,arguments);if(!toastUndo){var e=$('toast');if(e)e.classList.remove('show');}return r;};
+showTab=function(t){var r=_showTab39.apply(this,arguments);if(!toastUndo){var e=$('toast');if(e)e.classList.remove('show');var ub=$('toastBtn');if(ub)ub.textContent='';}return r;};
 /* ---------- boot: pick up an Undo that survived a reload ---------- */
 setTimeout(function(){
   var s=v39StashGet();
@@ -13133,7 +13157,7 @@ function v39ToastEnsure(){
     if(!t){t=document.createElement('div');t.className='toast';t.id='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);}
     if(!$('toastT')){var s=document.createElement('span');s.id='toastT';t.insertBefore(s,t.firstChild);}
     if(!$('toastBtn')){var b=document.createElement('button');b.type='button';b.id='toastBtn';t.appendChild(b);
-      b.addEventListener('click',function(){var u=toastUndo;var e=$('toast');if(e)e.classList.remove('show');toastUndo=null;if(u)u();});}
+      b.addEventListener('click',function(){var u=toastUndo;var e=$('toast');if(e)e.classList.remove('show');toastUndo=null;b.textContent='';if(u)u();});}
   }catch(e){}
 }
 toast=(function(prev){return function(m,o){v39ToastEnsure();try{return prev.apply(this,arguments);}catch(e){try{var x=$('toastT');if(x)x.textContent=m;var t=$('toast');if(t)t.classList.add('show');}catch(e2){}}};})(toast);
@@ -23451,6 +23475,240 @@ document.addEventListener('input',function(e){var el=e.target;if(!el||!el.id)ret
   });
   window.addEventListener('hashchange',route483);
   setTimeout(function(){try{paintAll();route483();}catch(e){}},0);
+})();
+
+/* V4.8.4 display layer. #152–#156 and SETUP-EMPTY-CONTRADICTION.
+   Locked math files, sampleData, loadSample, and pdPlanPace are not redefined here.
+   Dollar figures are read from existing engine / setup inputs only. */
+(function(){
+  if(window._V484)return;
+  window._V484=1;
+
+  function money0n(n){return typeof money0==='function'?money0(n):('$'+Math.round(Number(n)||0));}
+  function dMYn(d){return typeof dMYs==='function'?dMYs(d):(typeof dMY==='function'?dMY(d):'');}
+  function setupOpen(){
+    var onb=document.getElementById('onb');
+    return !!(onb&&onb.open&&data&&data.settings&&!data.settings.onboarded);
+  }
+  function enteredDebts(){
+    var list=[];
+    try{(data.debts||[]).forEach(function(d){if(d&&!d.asBill&&(+d.balance||0)>0.005)list.push(d);});}catch(e){}
+    return list;
+  }
+  function enteredDebtTotal(){
+    var t=0;enteredDebts().forEach(function(d){t+=(+d.balance||0);});
+    return t;
+  }
+  function monthShort(d){
+    try{return d.toLocaleDateString('en-US',{month:'short'});}catch(e){return '';}
+  }
+  function toastEl(){return document.getElementById('toast');}
+  function toastBtn(){return document.getElementById('toastBtn');}
+  function toastShown(){
+    var t=toastEl();
+    return !!(t&&t.classList.contains('show'));
+  }
+  function syncToastUndo(){
+    var t=toastEl(), b=toastBtn();
+    if(!t||!b)return;
+    var live=toastShown()&&!!toastUndo&&(b.textContent||'').trim()==='Undo';
+    if(!toastShown()||!toastUndo){
+      if((b.textContent||'').trim())b.textContent='';
+      b.setAttribute('aria-hidden','true');
+      b.tabIndex=-1;
+      b.disabled=true;
+    }else if(live||toastUndo){
+      if((b.textContent||'').trim()!=='Undo')b.textContent='Undo';
+      b.removeAttribute('aria-hidden');
+      b.tabIndex=0;
+      b.disabled=false;
+    }
+  }
+  function watchToast(){
+    var t=toastEl();
+    if(!t||t._v484watch)return;
+    t._v484watch=1;
+    try{
+      new MutationObserver(function(){syncToastUndo();}).observe(t,{attributes:true,attributeFilter:['class'],childList:true,subtree:true,characterData:true});
+    }catch(e){}
+    syncToastUndo();
+  }
+  function stripEarlier(el){
+    if(!el)return;
+    var walk=function(node){
+      if(!node)return;
+      if(node.nodeType===3&&/earlier this month/i.test(node.nodeValue||'')){
+        node.nodeValue=node.nodeValue.replace(/\s*·\s*earlier this month/ig,'').replace(/earlier this month/ig,'');
+      }else if(node.childNodes){
+        [].slice.call(node.childNodes).forEach(walk);
+      }
+    };
+    walk(el);
+    if(/earlier this month/i.test(el.textContent||'')&&el.children.length===0){
+      el.textContent=(el.textContent||'').replace(/\s*·\s*earlier this month/ig,'').replace(/earlier this month/ig,'');
+    }
+  }
+
+  /* ---------- #152 toast Undo stays live on Calendar, and hides with the toast ---------- */
+  function paint152(){
+    watchToast();
+    syncToastUndo();
+  }
+  if(typeof toast==='function'&&!toast._v484){
+    var _toast484=toast;
+    toast=function(){
+      var r=_toast484.apply(this,arguments);
+      try{watchToast();syncToastUndo();}catch(e){}
+      return r;
+    };
+    toast._v484=1;
+  }
+  if(typeof showTab==='function'&&!showTab._v484toast){
+    var _showTab484=showTab;
+    showTab=function(){
+      var keep=!!toastUndo&&toastShown();
+      var msg='';
+      try{msg=(document.getElementById('toastT')||{}).textContent||'';}catch(e){}
+      var r=_showTab484.apply(this,arguments);
+      try{
+        if(keep&&toastUndo){
+          var t=toastEl();
+          if(t){
+            t.classList.add('show');
+            var lab=document.getElementById('toastT');
+            if(lab&&msg)lab.textContent=msg;
+          }
+        }
+        syncToastUndo();
+      }catch(e2){}
+      return r;
+    };
+    showTab._v484toast=1;
+  }
+
+  /* ---------- #153 unpaid Bills rows never say earlier this month ---------- */
+  function paint153(){
+    document.querySelectorAll('#billMonths .mb-row').forEach(function(li){
+      var pill=((li.querySelector('.p-pill')||{}).textContent||'').trim();
+      var txt=(li.innerText||'')+' '+pill;
+      var unpaid=!li.classList.contains('paid')&&/Did you pay this\?|Past due|unpaid/i.test(txt);
+      if(!unpaid)return;
+      if(!/earlier this month/i.test(txt))return;
+      stripEarlier(li);
+      var btn=li.querySelector('[data-mbpaid]');
+      if(btn){
+        var al=btn.getAttribute('aria-label')||'';
+        if(/earlier this month/i.test(al))btn.setAttribute('aria-label',al.replace(/\s*,?\s*earlier this month/ig,''));
+      }
+    });
+  }
+
+  /* ---------- #154 day panel names the month or omits earlier this month ---------- */
+  function paint154(){
+    var box=document.getElementById('calDay');
+    if(!box||box.hidden)return;
+    var day=null;
+    try{day=CAL&&CAL.day;}catch(e){}
+    var mon=day?monthShort(day):'';
+    var label=mon||'';
+    box.querySelectorAll('.ci .small, .ci-t .small, .small').forEach(function(el){
+      var t=el.textContent||'';
+      if(!/earlier this month/i.test(t))return;
+      var next=t.replace(/\s*·\s*earlier this month/ig,label?(' · '+label):'').replace(/earlier this month/ig,label);
+      if(next!==t)el.textContent=next.replace(/\s+·\s+$/,'').trim();
+    });
+  }
+
+  /* ---------- #155 / SETUP-EMPTY: setup header and empty state ---------- */
+  function paint155(){
+    if(!setupOpen()){
+      var et0=document.getElementById('emptyToday');
+      var ep0=document.getElementById('emptyPlan');
+      if(et0)et0.hidden=false;
+      if(ep0)ep0.hidden=false;
+      return;
+    }
+    var tot=enteredDebtTotal();
+    if(!(tot>0.005))return;
+    try{if(typeof compute==='function')compute();}catch(e){}
+    var shown=(typeof C!=='undefined'&&C&&C.total>0.005)?C.total:tot;
+    var date=(typeof C!=='undefined'&&C&&C.df&&C.df.date&&C.cur&&!C.cur.never)?C.df.date:null;
+    var label=money0n(shown)+' · Debt-Free '+(date?dMYn(date):'—');
+    var star=document.getElementById('v483Star');
+    var pst=document.getElementById('v483PhoneStar');
+    if(star)star.textContent=label;
+    if(pst)pst.textContent=label;
+    document.body.classList.remove('nodebt');
+    var et=document.getElementById('emptyToday');
+    var ep=document.getElementById('emptyPlan');
+    if(et){et.hidden=true;et.innerHTML='';}
+    if(ep){ep.hidden=true;ep.innerHTML='';}
+  }
+
+  /* ---------- #156 covered vs tight wording ---------- */
+  function hasDollarShort(){
+    var txt='';
+    try{txt=document.body.innerText||'';}catch(e){}
+    if(/Tight:\s*short\s+\$/.test(txt))return true;
+    var hero=document.getElementById('v482HeroNums');
+    if(hero&&/Tight:\s*short\s+\$/.test(hero.innerText||''))return true;
+    return false;
+  }
+  function hasNinety(){
+    return [].some.call(document.querySelectorAll('.badge2, #v481Now, #v482HeroNums, .pp-h'),function(el){
+      return /90%\+/.test(el.textContent||'');
+    });
+  }
+  function paint156(){
+    var hero=document.getElementById('v482HeroNums');
+    if(hero){
+      var heroTxt=hero.innerText||'';
+      var heroShort=/Tight:\s*short\s+\$/.test(heroTxt);
+      hero.querySelectorAll('.lab').forEach(function(lab){
+        if(!/Paycheck shortfall|Paycheck status/i.test(lab.textContent||''))return;
+        lab.textContent=heroShort?'Paycheck shortfall':'Paycheck status';
+      });
+    }
+    var adv=document.getElementById('v482Advisor');
+    if(adv&&/No tight paycheck bottlenecks this month/.test(adv.innerText||'')&&(hasNinety()||!hasDollarShort())){
+      var quiet=adv.querySelector('.v482-quiet, p');
+      var msg=hasNinety()
+        ?'No paycheck is short this month. One or more checks use 90% or more of the check.'
+        :'No paycheck is short this month.';
+      if(quiet)quiet.textContent=msg;
+      else adv.innerHTML='<p class="v482-quiet">'+msg+'</p>';
+    }
+  }
+
+  function paintAll(){
+    try{paint152();}catch(e){}
+    try{paint153();}catch(e){}
+    try{paint154();}catch(e){}
+    try{paint155();}catch(e){}
+    try{paint156();}catch(e){}
+  }
+
+  function hook(name){
+    var fn=window[name];
+    if(typeof fn!=='function'||fn._v484)return;
+    var next=function(){
+      var r=fn.apply(this,arguments);
+      try{paintAll();}catch(e){}
+      return r;
+    };
+    next._v484=1;
+    window[name]=next;
+  }
+  hook('renderAll');
+  hook('renderTab');
+  hook('renderCal');
+  hook('renderMoney');
+  hook('renderBillMonths');
+  hook('showTab');
+  hook('renderStep');
+  hook('renderOnb');
+
+  setTimeout(function(){try{paintAll();}catch(e){}},0);
 })();
 
 </script>
